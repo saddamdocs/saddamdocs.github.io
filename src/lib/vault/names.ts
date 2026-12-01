@@ -178,3 +178,28 @@ export function suffixedName(
     if (!clashes(candidate, kind, siblings, selfId)) return candidate;
   }
 }
+
+/**
+ * Fixes a name to the nearest valid one (PLAN 4.15): `_` for each forbidden or control character
+ * and for trailing dots and spaces, `_` after a reserved Windows name, and at most 200 characters.
+ *
+ * @param raw - The name from the source, without `.md` for notes.
+ * @param kind - The item's kind.
+ * @returns A valid name; the same string when it already was.
+ */
+export function fixName(raw: string, kind: 'folder' | 'note' | 'file'): string {
+  // eslint-disable-next-line no-control-regex -- replacing control characters is the point.
+  let name = normalizeName(raw).replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '_');
+  name = name.replace(/[. ]+$/, (tail) => '_'.repeat(tail.length));
+  if ([...name].length > MAX_NAME_LENGTH)
+    name = [...name]
+      .slice(0, MAX_NAME_LENGTH)
+      .join('')
+      .replace(/[. ]+$/, '');
+  if (name.trim() === '') name = '_';
+  if (nameProblem(name, kind) === 'reserved') {
+    const dot = kind === 'note' ? -1 : name.indexOf('.');
+    name = dot > 0 ? `${name.slice(0, dot)}_${name.slice(dot)}` : `${name}_`;
+  }
+  return name;
+}
