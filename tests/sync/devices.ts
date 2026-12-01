@@ -89,9 +89,10 @@ export interface Device {
  * Makes a device on the current vault.
  *
  * @param name - The device's name.
+ * @param cursor - The cursor it starts from: 0, or later to make it miss records (Repair sync).
  * @returns The device, its engine not started (tests call `syncNow`).
  */
-export async function device(name: string): Promise<Device> {
+export async function device(name: string, cursor = 0): Promise<Device> {
   const v = current;
   if (v === null) throw new Error('call useSyncVault() first');
   dbCount += 1;
@@ -103,7 +104,6 @@ export async function device(name: string): Promise<Device> {
   const online = { value: true };
   const notices: SyncNotice[] = [];
   const trash = { days: 30 };
-  let cursor = 0;
   const r = new Rest(
     { databaseUrl: EMULATOR_URL, namespace: v.ns, key: v.key },
     () => online.value,

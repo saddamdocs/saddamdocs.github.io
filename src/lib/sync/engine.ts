@@ -170,6 +170,8 @@ export class SyncEngine {
   private cursor: number;
   private stopped = false;
   private problem: string | null = null;
+  /** True during a reconcile, whose base rule for never-uploaded items differs (PLAN 6.3). */
+  private reconciling = false;
   private moved = false;
   private movedInvalid = false;
   private running = false;
@@ -742,15 +744,37 @@ export class SyncEngine {
   }
 
   /**
-   * The full download used when connecting (PLAN 6.3, "Reconcile", for a device with no notes).
+   * Reconcile (PLAN 6.3, "Reconcile (full)"), for "Connect to my vault", "Repair sync" and a new
+   * key: downloads every item with progress, pulls every record, marks every local item the
+   * database lacks to upload as new (nothing local is ever deleted because the database lacks it),
+   * runs the rules of a catch-up, and uploads. Runs alone: it waits for a running pump to finish.
    *
    * @param progress - Bytes received so far, and the total when known.
-   * @returns Resolves when every record is applied.
+   * @returns Resolves when the download is applied and the uploads are queued.
+   * @throws RestFailure when the database cannot be reached.
    */
-  async downloadAll(progress?: (done: number, total: number | null) => void): Promise<void> {
-    const arrived = newArrived();
-    await this.applyAll(await this.rest.allItems(progress), arrived);
-    await this.afterCatchUp(arrived);
+  async reconcile(progress?: (done: number, total: number | null) => void): Promise<void> {
+    while (this.running) await new Promise((resolve) => setTimeout(resolve, 5));
+    this.running = true;
+    this.emit();
+    try {
+      if (!(await this.checkMoved())) return;
+      const records = await this.rest.allItems(progress);
+      const arrived = newArrived();
+      this.reconciling = true;
+      try {
+        await this.applyAll(records, arrived);
+      } finally {
+        this.reconciling = false;
+      }
+      await this.vault.prepareMissing(new Set(Object.keys(records)));
+      await this.afterCatchUp(arrived);
+      this.lastSync = this.clock();
+    } finally {
+      this.running = false;
+      this.emit();
+    }
+    this.uploadNow();
   }
 
   /** Applies records in `ts` order, in chunks that yield, and moves the cursor. */
@@ -911,7 +935,13 @@ export class SyncEngine {
     // too, with its stored text as the base.
     let baseMeta = item.dirty ? item.base : metaOf(item);
     let baseText = item.dirty ? (stored?.baseText ?? storedText) : storedText;
-    if (item.rev === 0) {
+    if (item.rev === 0 && this.reconciling) {
+      // Reconcile (PLAN 6.3, step 3): an item not uploaded under this key merges with the record,
+      // with its base text if it is dirty, or its own text if it is clean, because a clean item's
+      // text is the last version it synced.
+      baseMeta = item.base ?? (item.dirty ? null : metaOf(item));
+      baseText = item.dirty ? (stored?.baseText ?? null) : storedText;
+    } else if (item.rev === 0) {
       // This device never recorded an upload of the item, yet the database has it: its upload
       // reached the database and the page closed before the local commit. Revision 1 is exactly
       // that upload, so it is the base and the edits made since win. A later revision was built on

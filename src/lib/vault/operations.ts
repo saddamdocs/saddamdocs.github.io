@@ -1146,6 +1146,58 @@ export class Vault {
   }
 
   /**
+   * Prepares connecting to a key other than the one this device last used (PLAN 6.3, "Reconcile"):
+   * every item's `rev` becomes 0 and its database time is forgotten, so everything merges with
+   * the new vault's records or uploads as new. `base` and `baseText` are kept. Local tombstones,
+   * which mean nothing under another key, are removed.
+   *
+   * @returns Resolves when stored.
+   */
+  resetSync(): Promise<void> {
+    return this.run(async () => {
+      const put: ItemRecord[] = [];
+      const remove: string[] = [];
+      for (const item of this.items.values()) {
+        if (item.gone) remove.push(item.id);
+        else put.push({ ...item, rev: 0, ts: null, unreadable: false, deletedHere: false });
+      }
+      if (put.length > 0 || remove.length > 0) await this.commit(put, [], remove, [], [], 'sync');
+    });
+  }
+
+  /**
+   * Reconcile step 4 (PLAN 6.3): every local item the database lacks uploads as new (`rev` 0,
+   * dirty); a local tombstone of an item the database never had is removed. Nothing local is ever
+   * deleted because the database lacks it.
+   *
+   * @param present - Ids of every item in the database.
+   * @returns Resolves when stored.
+   */
+  prepareMissing(present: ReadonlySet<string>): Promise<void> {
+    return this.run(async () => {
+      const now = this.clock();
+      const put: ItemRecord[] = [];
+      const remove: string[] = [];
+      for (const item of this.items.values()) {
+        if (present.has(item.id)) continue;
+        if (item.gone) remove.push(item.id);
+        else if (item.rev !== 0 || !item.dirty)
+          put.push({
+            ...item,
+            rev: 0,
+            ts: null,
+            dirty: true,
+            dirtySince: item.dirtySince ?? now,
+            base: null,
+            seq: item.seq + 1,
+            needsBlob: false,
+          });
+      }
+      if (put.length > 0 || remove.length > 0) await this.commit(put, [], remove, [], [], 'local');
+    });
+  }
+
+  /**
    * Records, on a folder whose deletion is about to go up, the latest database time this device
    * has seen (PLAN 6.3, F3). Sync bookkeeping only: the item's `seq` does not move.
    *
