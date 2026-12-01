@@ -23,6 +23,9 @@ interface Device {
   requests: string[];
 }
 
+/** Every device of the running test, for the I6 check after it. */
+const devicesOfTest: Device[] = [];
+
 async function newDevice(browser: Browser, tall = false): Promise<Device> {
   // A tall window keeps every line of a long note drawn: CodeMirror draws only what is in view.
   const context = await browser.newContext({
@@ -34,8 +37,18 @@ async function newDevice(browser: Browser, tall = false): Promise<Device> {
   page.on('request', (r) => {
     if (r.url().startsWith('http://127.0.0.1:9000/')) requests.push(r.url());
   });
-  return { context, page, requests };
+  const device = { context, page, requests };
+  devicesOfTest.push(device);
+  return device;
 }
+
+// I6 over the whole suite (PLAN 8): every request any device sent to the database went to
+// `/tamandua/<a 32-character key>`, the branch itself or a path below it.
+test.afterEach(() => {
+  const branch = /^http:\/\/127\.0\.0\.1:9000\/tamandua\/[A-Za-z0-9]{32}(\.json|\/)/;
+  for (const d of devicesOfTest.splice(0))
+    for (const url of d.requests) expect(url, url).toMatch(branch);
+});
 
 /** A starts a synced vault from the welcome screen and returns the key it shows. */
 async function startVault(device: Device): Promise<string> {
