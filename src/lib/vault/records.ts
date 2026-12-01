@@ -106,6 +106,8 @@ export function changed(
   return {
     ...old,
     ...patch,
+    // Out of the Trash, a folder's deletion is no longer this device's (PLAN 6.3, F4).
+    deletedHere: patch.deleted === false ? false : old.deletedHere,
     updated: now,
     device,
     dirty: true,

@@ -1117,15 +1117,16 @@ Every rule compares three versions of one item: the base (the last revision both
 
 **Folders: a deletion against changes inside (`folders.ts`)**
 
-Deleting a folder marks only the folder (4.3), so the merge table alone cannot see a change that another device made inside it. Three rules cover that. In them, "an item inside" is any note, file or folder below the deleted folder, at any depth, that is not marked deleted itself.
+Deleting a folder marks only the folder (4.3), so the merge table alone cannot see a change that another device made inside it. Four rules cover that. In them, "an item inside" is any note, file or folder below the deleted folder, at any depth, that is not marked deleted itself.
 
 | Rule | Situation | What this device does |
 |---|---|---|
 | F1 | A folder's deletion arrives from the database, and this device has changes inside the folder that are not uploaded yet: an edit, a new item, or an item moved in | The folder comes back. `deleted` is cleared on it and on every deleted folder between it and the changed item, and they upload as ordinary changes. |
 | F2 | This device deleted a folder and has not uploaded that yet, and a catch-up brings a newer revision of an item inside it, or a new item inside it | The deletion is cancelled on this device and is never uploaded. The snackbar names the item that kept the folder. |
 | F3 | After a catch-up, a deleted folder holds an item whose database time (`ts`) is later than the database time of the folder's deletion | The folder comes back, as in F1. Every device applies this rule to the same two database times, so they agree. |
+| F4 | This device's deletion of a folder, to the Trash or forever, reached the database, and a later catch-up brings a new item inside it, or a newer revision of one | The folder comes back, as in F1. The device remembers locally that the deletion was its own; it catches up right after uploading such a deletion, and a folder deleted forever first uploads its Trash state, so the rule has its chance before the tombstone goes. (Added at M3b, asked, after the simulation found the race below.) |
 
-Why three rules are enough: a device that knows a folder is deleted cannot change anything inside it, because the Trash hides it. A change inside a deleted folder was therefore always made by a device that had not seen the deletion. F1 catches it when the change is still waiting on this device, F2 when the deletion is, and F3 when both reached the database before either device saw the other's. The upload order of 5.8, a folder's deletion after this device's own changes inside it, keeps a device's earlier edits from looking like later ones: a note edited and then deleted with its folder on the same device stays deleted.
+Why these rules are enough: a device that knows a folder is deleted cannot change anything inside it, because the Trash hides it. A change inside a deleted folder was therefore always made by a device that had not seen the deletion. F1 catches it when the change is still waiting on this device, F2 when the deletion is, and F3 when both reached the database before either device saw the other's and the change came second. F4 covers the change that came first: a device pulls before it pushes, but another device's upload can land between its catch-up and its deletion's upload, and only the deleting device knows it had not seen that change. The upload order of 5.8, a folder's deletion after this device's own changes inside it, keeps a device's earlier edits from looking like later ones: a note edited and then deleted with its folder on the same device stays deleted.
 
 **Tree repair after pulling**
 

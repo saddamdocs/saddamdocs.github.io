@@ -22,6 +22,7 @@ import { SETTINGS_ID } from '../store/schema.ts';
 import { newId } from './ids.ts';
 import { freeName, normalizeName, suffixedName, validateName, type NameProblem } from './names.ts';
 import { rewriteLinksForMove } from './links.ts';
+import type { MergeOutcome, TombstoneAction } from '../sync/merge.ts';
 import { changed, metaOf, newRecord, utf8Size } from './records.ts';
 import { VaultIndex } from './tree.ts';
 
@@ -70,6 +71,18 @@ export interface UploadSource {
   readonly text: string | null;
   /** A file's bytes, read for its first upload only; else null. */
   readonly bytes: Uint8Array<ArrayBuffer> | null;
+}
+
+/** A record from the database, opened: what `applyMerge` stores as the new base. */
+export interface RemoteVersion {
+  readonly rev: number;
+  /** Its database time, in ms. */
+  readonly ts: number;
+  readonly meta: ItemMeta;
+  /** The text of a note or of the settings item; null for folders and files. */
+  readonly text: string | null;
+  /** Plaintext size in bytes. */
+  readonly size: number;
 }
 
 /** Milliseconds in a day. */
@@ -714,8 +727,8 @@ export class Vault {
   }
 
   /**
-   * Reads an item, its text and, for a file never uploaded, its bytes, in one transaction
-   * (PLAN 6.3, "Push" step 1).
+   * Reads an item, its text and, for a file never uploaded or whose bytes must go up again, its
+   * bytes, in one transaction (PLAN 6.3, "Push" step 1).
    *
    * @param id - The item.
    * @returns What to upload, or null when the item no longer exists.
@@ -729,7 +742,9 @@ export class Vault {
         item.kind === 'note' || item.kind === 'settings'
           ? tx.objectStore('texts').get(id)
           : undefined,
-        item.kind === 'file' && item.rev === 0 ? tx.objectStore('files').get(id) : undefined,
+        item.kind === 'file' && (item.rev === 0 || item.needsBlob === true)
+          ? tx.objectStore('files').get(id)
+          : undefined,
         tx.done,
       ]);
       const bytes = file === undefined ? null : new Uint8Array(await file.blob.arrayBuffer());
@@ -752,9 +767,24 @@ export class Vault {
       const current = this.items.get(id);
       if (current === undefined) return;
       const same = current.seq === seq;
+      // PLAN 6.3, F4: this upload carried this device's deletion of a folder.
+      const sent = uploaded.item;
+      const deletedHere =
+        sent.kind === 'folder' && sent.deleted && !sent.gone && sent.base?.deleted !== true
+          ? true
+          : current.deletedHere;
+      // The bytes went up with this revision, whatever happened meanwhile.
       const record: ItemRecord = same
-        ? { ...current, rev, dirty: false, dirtySince: null, base: null }
-        : { ...current, rev, base: metaOf(uploaded.item) };
+        ? {
+            ...current,
+            rev,
+            dirty: false,
+            dirtySince: null,
+            base: null,
+            needsBlob: false,
+            deletedHere,
+          }
+        : { ...current, rev, base: metaOf(uploaded.item), needsBlob: false, deletedHere };
       const texts: TextRecord[] = [];
       if (uploaded.text !== null) {
         const stored = await this.db.get('texts', id);
@@ -801,6 +831,8 @@ export class Vault {
         dirtySince: null,
         base: null,
         unreadable: false,
+        // Another device's version: a deletion in it is not this device's (PLAN 6.3, F4).
+        deletedHere: false,
       };
       const texts: TextRecord[] = text === null ? [] : [{ id, text, baseText: null }];
       await this.commit([record], texts, [], [], [], 'remote');
@@ -823,6 +855,268 @@ export class Vault {
   }
 
   /**
+   * Stores the result of a merge (PLAN 6.3, "Pull" step 5) in one transaction: the item takes the
+   * record's revision and database time, `base` and `baseText` become the record's, and it stays
+   * dirty only when the result differs from the record. A conflict copy, when the texts overlapped,
+   * is created in the same transaction beside the note, holding the record's text.
+   *
+   * Call it synchronously right after reading "ours" from an open editor: operations run in the
+   * order they were asked for, so a save of later typing is stored after it (PLAN 6.3, "Applying
+   * to an open note").
+   *
+   * @param id - The item.
+   * @param remote - The record: revision, database time, its metadata and text.
+   * @param outcome - What `mergeItem` decided.
+   * @param copyName - The conflict copy's name before the clash rule, when there is a copy.
+   * @returns The id of the conflict copy, or null.
+   */
+  applyMerge(
+    id: string,
+    remote: RemoteVersion,
+    outcome: MergeOutcome,
+    copyName: string | null,
+  ): Promise<string | null> {
+    return this.run(async () => {
+      const current = this.items.get(id);
+      if (current === undefined) return null;
+      const now = this.clock();
+      const records: ItemRecord[] = [];
+      const texts: TextRecord[] = [];
+      const drop: string[] = [];
+      if (outcome.result === 'gone') {
+        // Both sides deleted it: the local tombstone stays and uploads as the next revision.
+        records.push({
+          ...current,
+          rev: remote.rev,
+          ts: remote.ts,
+          base: remote.meta,
+          seq: current.seq + 1,
+        });
+      } else {
+        const differs =
+          !sameMeta(outcome.meta, remote.meta) ||
+          (outcome.text !== null && outcome.text !== remote.text);
+        const meta = differs ? outcome.meta : remote.meta;
+        const text = outcome.text ?? null;
+        // PLAN 6.3, F4: this device's pending deletion of a folder met a deletion in the database
+        // (its own upload from a page that closed, or another device's): it stands as this
+        // device's deletion too. Out of the Trash, the mark goes.
+        const ownDeletion =
+          current.kind === 'folder' &&
+          current.deleted &&
+          current.dirty &&
+          current.base?.deleted !== true;
+        const deletedHere = meta.deleted ? ownDeletion || current.deletedHere === true : false;
+        records.push({
+          ...current,
+          ...meta,
+          gone: false,
+          rev: remote.rev,
+          ts: remote.ts,
+          size: text === null ? remote.size : utf8Size(text),
+          dirty: differs,
+          dirtySince: differs ? (current.dirtySince ?? now) : null,
+          seq: current.seq + 1,
+          base: differs ? remote.meta : null,
+          unreadable: false,
+          needsBlob: current.kind === 'file' && current.gone ? false : current.needsBlob,
+          deletedHere,
+        });
+        if (text !== null) texts.push({ id, text, baseText: differs ? remote.text : null });
+      }
+      let copyId: string | null = null;
+      if (outcome.conflictText !== null && copyName !== null && outcome.result === 'keep') {
+        const parent = this.isFolderTarget(outcome.meta.parent) ? outcome.meta.parent : '';
+        const name = suffixedName(copyName, 'note', this.siblings(parent));
+        const copy = newRecord(
+          { id: newId(now), kind: 'note', name, parent, size: utf8Size(outcome.conflictText) },
+          now,
+          this.device(),
+        );
+        copyId = copy.id;
+        records.push(copy);
+        texts.push({ id: copy.id, text: outcome.conflictText, baseText: null });
+      }
+      await this.commit(records, texts, [], drop, [], 'remote');
+      return copyId;
+    });
+  }
+
+  /**
+   * Applies a tombstone from the database (PLAN 6.3, "Deleted forever"), as `tombstoneAction`
+   * decided: `delete` removes the local copy, its file and its snapshots and keeps a local
+   * tombstone (created when this device never had the item); `trash` moves the item to the Trash
+   * as a change of this device; `revive` keeps the local edit. Both of these upload as the next
+   * revision, a file with its bytes, because the tombstone removed them from the database.
+   *
+   * @param id - The item.
+   * @param kind - Its kind, from the record.
+   * @param rev - The tombstone's revision.
+   * @param ts - Its database time.
+   * @param action - What to do.
+   * @returns Resolves when stored.
+   */
+  applyTombstone(
+    id: string,
+    kind: ItemRecord['kind'],
+    rev: number,
+    ts: number,
+    action: TombstoneAction,
+  ): Promise<void> {
+    return this.run(async () => {
+      const current = this.items.get(id);
+      const now = this.clock();
+      if (action === 'delete' || current === undefined) {
+        const base = current ?? newRecord({ id, kind, name: '', parent: '' }, now, '');
+        const record: ItemRecord = {
+          ...base,
+          gone: true,
+          deleted: true,
+          rev,
+          ts,
+          dirty: false,
+          dirtySince: null,
+          base: null,
+          unreadable: false,
+          needsBlob: false,
+        };
+        await this.commit([record], [], [], [id], [], 'remote');
+        return;
+      }
+      const needsBlob = current.kind === 'file';
+      const record =
+        action === 'trash'
+          ? changed(current, { deleted: true, deletedAt: now }, now, this.device())
+          : current;
+      // The old base described an earlier revision, not this tombstone: it no longer says what the
+      // database holds, so nothing may treat the item as matching it (F2's cancel, a later merge).
+      await this.commit([
+        {
+          ...record,
+          rev,
+          ts,
+          needsBlob,
+          dirty: true,
+          dirtySince: record.dirtySince ?? now,
+          base: null,
+        },
+      ]);
+    });
+  }
+
+  /**
+   * Brings folders back out of the Trash as ordinary changes that upload (PLAN 6.3, F1, F3, F4).
+   *
+   * @param ids - Folders marked deleted.
+   * @returns Resolves when stored.
+   */
+  restoreFolders(ids: Iterable<string>): Promise<void> {
+    return this.run(async () => {
+      const now = this.clock();
+      const records = [...ids]
+        .map((id) => this.items.get(id))
+        .filter(
+          (i): i is ItemRecord =>
+            i !== undefined &&
+            i.kind === 'folder' &&
+            (i.deleted || (i.gone && i.deletedHere === true)),
+        )
+        // A folder this device deleted forever comes back too (F4): its record still holds its
+        // name and place, and folders have no content to lose.
+        .map((i) =>
+          changed(i, { deleted: false, deletedAt: null, gone: false }, now, this.device()),
+        );
+      if (records.length > 0) await this.commit(records);
+    });
+  }
+
+  /**
+   * Records that a folder this device deleted forever reached the database as a deletion to the
+   * Trash first (PLAN 6.3, F4): `rev` and `base` move to that upload, and the item stays dirty, a
+   * local tombstone still to upload once the catch-up after it has found nothing new inside.
+   *
+   * @param id - The folder.
+   * @param rev - The revision just written (the Trash state).
+   * @param uploaded - What was uploaded, as read for the upload.
+   * @returns Resolves when stored.
+   */
+  markTrashUploaded(id: string, rev: number, uploaded: UploadSource): Promise<void> {
+    return this.run(async () => {
+      const current = this.items.get(id);
+      if (current === undefined) return;
+      const base = { ...metaOf(uploaded.item), deleted: true };
+      await this.commit([{ ...current, rev, base, deletedHere: true }], [], [], [], [], 'sync');
+    });
+  }
+
+  /**
+   * Cancels this device's deletions of folders, to the Trash or forever, that were not uploaded
+   * yet (PLAN 6.3, F2): the deletion goes, and a folder whose only change was that deletion becomes
+   * the database's version again, clean, so nothing of it is ever uploaded.
+   *
+   * @param ids - Folders deleted here and not uploaded.
+   * @returns Resolves when stored.
+   */
+  cancelDeletions(ids: Iterable<string>): Promise<void> {
+    return this.run(async () => {
+      const records: ItemRecord[] = [];
+      for (const id of ids) {
+        const item = this.items.get(id);
+        if (item === undefined || item.kind !== 'folder' || !(item.deleted || item.gone)) continue;
+        const base = item.base;
+        if (
+          base !== null &&
+          item.rev > 0 &&
+          base.name === item.name &&
+          base.parent === item.parent
+        ) {
+          // The deletion was the only change: back to the database's version, clean.
+          records.push({
+            ...item,
+            ...base,
+            gone: false,
+            dirty: false,
+            dirtySince: null,
+            base: null,
+            seq: item.seq + 1,
+          });
+        } else {
+          // Other changes stay and upload; only the deletion goes. A folder deleted forever comes
+          // back out of the Trash with it.
+          records.push({
+            ...item,
+            gone: false,
+            // It stays in the Trash only when the database already has it there (F3 may then
+            // bring it out); this device's own deletion is what is cancelled.
+            deleted: base?.deleted === true,
+            deletedAt: base?.deleted === true ? item.deletedAt : null,
+            seq: item.seq + 1,
+          });
+        }
+      }
+      if (records.length > 0) await this.commit(records);
+    });
+  }
+
+  /**
+   * Moves items to the root as ordinary changes that upload: the tree repair for parent loops
+   * (PLAN 6.3, "Cycles").
+   *
+   * @param ids - Items chosen by `cycleBreaks`.
+   * @returns Resolves when stored.
+   */
+  moveToRoot(ids: readonly string[]): Promise<void> {
+    return this.run(async () => {
+      const now = this.clock();
+      const records = ids
+        .map((id) => this.items.get(id))
+        .filter((i): i is ItemRecord => i !== undefined && !i.gone && i.parent !== '')
+        .map((i) => changed(i, { parent: '' }, now, this.device()));
+      if (records.length > 0) await this.commit(records);
+    });
+  }
+
+  /**
    * Records the database time of the revision this device already has (PLAN 6.3, "Pull" step 1:
    * an upload with `print=silent` does not return it), or marks an item unreadable.
    *
@@ -837,6 +1131,16 @@ export class Vault {
       await this.commit([{ ...current, ...patch }], [], [], [], [], 'sync');
     });
   }
+}
+
+/** Whether two versions of metadata agree on everything the merge rules decide (PLAN 6.3). */
+function sameMeta(a: ItemMeta, b: ItemMeta): boolean {
+  return (
+    a.name === b.name &&
+    a.parent === b.parent &&
+    a.deleted === b.deleted &&
+    JSON.stringify(a.extra) === JSON.stringify(b.extra)
+  );
 }
 
 /** The placement and deletion state of an item, for an undo token. */
@@ -864,11 +1168,14 @@ function textAfterChange(
   stored: TextRecord | undefined,
   text: string,
 ): TextRecord {
-  const baseText = item.dirty
-    ? (stored?.baseText ?? null)
-    : item.rev > 0
-      ? (stored?.text ?? null)
-      : null;
+  // A dirty item whose text has not changed yet (a rename came first) has no `baseText`: its stored
+  // text is still the base, so capture it now.
+  const baseText =
+    item.rev === 0
+      ? null
+      : item.dirty
+        ? (stored?.baseText ?? stored?.text ?? null)
+        : (stored?.text ?? null);
   return { id: item.id, text, baseText };
 }
 

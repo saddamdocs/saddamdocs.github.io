@@ -23,8 +23,12 @@ interface Device {
   requests: string[];
 }
 
-async function newDevice(browser: Browser): Promise<Device> {
-  const context = await browser.newContext({ baseURL: APP });
+async function newDevice(browser: Browser, tall = false): Promise<Device> {
+  // A tall window keeps every line of a long note drawn: CodeMirror draws only what is in view.
+  const context = await browser.newContext({
+    baseURL: APP,
+    ...(tall ? { viewport: { width: 1280, height: 2000 } } : {}),
+  });
   const page = await context.newPage();
   const requests: string[] = [];
   page.on('request', (r) => {
@@ -156,6 +160,149 @@ test('a wrong passphrase is refused before anything is downloaded', async ({ bro
   await b.page.getByTestId('sync-submit').click();
   await expect(b.page.getByRole('alert')).toHaveText('The passphrase does not open this vault.');
   expect(b.requests.filter((u) => u.includes('/items'))).toEqual([]);
+  await a.context.close();
+  await b.context.close();
+});
+
+/** A note named `name` on A with `text`, synced, and open on both A and B. */
+async function sharedOpenNote(browser: Browser, name: string, text: string) {
+  const a = await newDevice(browser, true);
+  const b = await newDevice(browser, true);
+  const key = await startVault(a);
+  await a.page.getByTestId('new-note').click();
+  await typeName(a.page, name);
+  await a.page.locator('.cm-content').click();
+  await a.page.keyboard.insertText(text);
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await connect(b, key);
+  await treeRow(b.page, name).click();
+  await expect(b.page.locator('.cm-line')).toHaveCount(text.split('\n').length);
+  return { a, b };
+}
+
+/** The tree row of a conflict copy of the note "Mesma". */
+function conflictRow(page: Page) {
+  return page.locator('[role="treeitem"] .name', { hasText: /^Mesma \(conflict / });
+}
+
+/** The open editor's whole text, line breaks included. */
+function editorText(page: Page): Promise<string> {
+  return page
+    .locator('.cm-content')
+    .evaluate((el) => [...el.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\n'));
+}
+
+/** Puts the cursor at the end of a line (1-based) of the open editor. */
+async function endOfLine(page: Page, line: number): Promise<void> {
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Control+Home');
+  for (let i = 1; i < line; i += 1) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
+}
+
+test('open on both, offline edits to line 2 and line 40 merge in place, with no banner', async ({
+  browser,
+}) => {
+  const lines = Array.from({ length: 40 }, (_, i) => `line ${String(i + 1)}`);
+  const { a, b } = await sharedOpenNote(browser, 'Quarenta', lines.join('\n'));
+  await a.context.setOffline(true);
+  await b.context.setOffline(true);
+  await endOfLine(a.page, 2);
+  await a.page.keyboard.type(' from A');
+  await endOfLine(b.page, 40);
+  await b.page.keyboard.type(' from B');
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Offline · 1 waiting', {
+    timeout: 5000,
+  });
+  await expect(b.page.getByTestId('sync-chip')).toHaveText('Offline · 1 waiting', {
+    timeout: 5000,
+  });
+  await a.context.setOffline(false);
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await b.context.setOffline(false);
+  await expect(b.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await a.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const both = lines.map((l, i) => (i === 1 ? `${l} from A` : i === 39 ? `${l} from B` : l));
+  await expect.poll(() => editorText(a.page), { timeout: 10_000 }).toBe(both.join('\n'));
+  await expect.poll(() => editorText(b.page), { timeout: 10_000 }).toBe(both.join('\n'));
+  // B merged into its open editor; Ctrl+Z there undoes only B's own typing (PLAN 6.2).
+  await b.page.locator('.cm-content').click();
+  await b.page.keyboard.press('Control+z');
+  await expect
+    .poll(() => editorText(b.page))
+    .toBe(lines.map((l, i) => (i === 1 ? `${l} from A` : l)).join('\n'));
+  for (const d of [a, b]) await expect(d.page.getByTestId('conflict-banner')).toHaveCount(0);
+  await a.context.close();
+  await b.context.close();
+});
+
+test('open on both, offline edits to the same line: a conflict copy and its banner', async ({
+  browser,
+}) => {
+  const { a, b } = await sharedOpenNote(browser, 'Mesma', 'one line');
+  await a.context.setOffline(true);
+  await b.context.setOffline(true);
+  await endOfLine(a.page, 1);
+  await a.page.keyboard.type(' A');
+  await endOfLine(b.page, 1);
+  await b.page.keyboard.type(' B');
+  await expect(b.page.getByTestId('sync-chip')).toHaveText('Offline · 1 waiting', {
+    timeout: 5000,
+  });
+  await a.context.setOffline(false);
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await b.context.setOffline(false);
+  // B lost the race: it keeps its own text and shows the banner (PLAN 4.5).
+  const banner = b.page.getByTestId('conflict-banner');
+  await expect(banner).toBeVisible({ timeout: 10_000 });
+  if (process.env.SCREENSHOT_DIR !== undefined)
+    await b.page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/conflict-banner.png` });
+  expect(await editorText(b.page)).toBe('one line B');
+  await expect(conflictRow(b.page)).toBeVisible();
+  await banner.getByRole('button', { name: 'Open the other version' }).click();
+  await expect.poll(() => editorText(b.page)).toBe('one line A');
+  // Once B has uploaded the copy too, A catches up: the note holds B's text and the copy holds
+  // A's; nothing is lost (I5).
+  await expect(b.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await a.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => editorText(a.page), { timeout: 10_000 }).toBe('one line B');
+  await expect(conflictRow(a.page)).toBeVisible({ timeout: 10_000 });
+  await a.context.close();
+  await b.context.close();
+});
+
+test("two uploads to one open note within a second: each shows the other's edit", async ({
+  browser,
+}) => {
+  const { a, b } = await sharedOpenNote(browser, 'Corrida', 'first\nsecond\nthird');
+  await endOfLine(a.page, 1);
+  await a.page.keyboard.type(' (A)');
+  await endOfLine(b.page, 3);
+  await b.page.keyboard.type(' (B)');
+  // Ctrl+S uploads at once (PLAN 4.4): both within a second.
+  await a.page.keyboard.press('Control+s');
+  await b.page.keyboard.press('Control+s');
+  const both = 'first (A)\nsecond\nthird (B)';
+  await expect.poll(() => editorText(a.page), { timeout: 6000 }).toBe(both);
+  await expect.poll(() => editorText(b.page), { timeout: 6000 }).toBe(both);
+  await a.context.close();
+  await b.context.close();
+});
+
+test('a note open on B and deleted on A closes on B, and Undo brings it back', async ({
+  browser,
+}) => {
+  const { a, b } = await sharedOpenNote(browser, 'Apagada', 'some text');
+  await treeRow(a.page, 'Apagada').click({ button: 'right' });
+  await a.page.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  // The open note on B catches up within 250 ms (PLAN 5.8): its tab closes and B is told.
+  const snack = b.page.getByText('“Apagada” was deleted on another device');
+  await expect(snack).toBeVisible({ timeout: 10_000 });
+  await expect(b.page.getByTestId('editor')).toHaveCount(0);
+  await b.page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => editorText(b.page), { timeout: 5000 }).toBe('some text');
+  await expect(treeRow(b.page, 'Apagada')).toBeVisible();
   await a.context.close();
   await b.context.close();
 });

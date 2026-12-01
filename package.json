@@ -20,6 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:unit": "vitest run --project unit",
+    "test:sim": "vitest run --project sim",
     "test:rules": "firebase emulators:exec --project demo-tamandua --only database \"vitest run --project rules\"",
     "test:ui": "npm run build:next && npm run build:emulator && firebase emulators:exec --project demo-tamandua --only database \"playwright test --project chromium\"",
     "test:brave": "npm run build:next && npm run build:emulator && firebase emulators:exec --project demo-tamandua --only database \"playwright test --project brave\"",
@@ -41,6 +42,7 @@
     "@lezer/markdown": "1.8.1",
     "fflate": "0.8.3",
     "idb": "8.0.4",
+    "node-diff3": "4.0.0",
     "svelte": "5.58.0",
     "workbox-window": "7.4.1"
   },

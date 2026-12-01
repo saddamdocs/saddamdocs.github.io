@@ -22,7 +22,7 @@ import { zip, unzip } from '../transfer/zip.ts';
 import { exportName } from '../vault/names.ts';
 import type { EditorView } from '@codemirror/view';
 import { applyRemoteText } from '../editor/setup.ts';
-import type { ChipState, SyncDetails, SyncEngine } from '../sync/engine.ts';
+import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
 import { countWords } from '../editor/words.ts';
 import { CLEAN, type SaveState } from '../autosave/machine.ts';
 import { WORKSPACE_PROMPT_SAVE_MS, WORKSPACE_SAVE_DELAY_MS } from '../config.ts';
@@ -35,6 +35,7 @@ import {
   transfer as transferText,
   problems,
   sidebar as sidebarText,
+  syncText,
 } from '../strings.ts';
 import type { OpProblem, OpResult, Vault } from '../vault/operations.ts';
 import { VaultIndex } from '../vault/tree.ts';
@@ -84,6 +85,11 @@ export class Session {
    * move, PLAN 4.3); the shell keys the editor on it, so the editor reloads the text.
    */
   textEpoch: Record<string, number> = $state({});
+  /**
+   * Notes whose merge made a conflict copy, with the copy's id (PLAN 4.5): the note shows a banner
+   * offering "Open the other version" until dismissed. Kept for this session only.
+   */
+  conflicts: Record<string, string> = $state({});
   /** The tab whose History view is open, or null (PLAN 4.3). */
   historyTab: string | null = $state(null);
   /** The section of the Settings dialog that is open, or null when it is closed. */
@@ -139,9 +145,10 @@ export class Session {
       (id) => vault.index.isLive(id),
       (id) => exists(vault.index, id),
     ).workspace;
-    vault.subscribe(() => {
+    vault.subscribe((change) => {
       this.index = vault.index;
       this.updateReminder();
+      const before = this.workspace;
       const { workspace: next, closed } = closeMissing(
         this.workspace,
         (id) => this.index.isLive(id),
@@ -154,6 +161,7 @@ export class Session {
       ) {
         this.setWorkspace(next);
       }
+      if (change.origin === 'remote' && closed.length > 0) this.closedElsewhere(closed, before);
     });
     settingsStore.subscribe((s) => (this.settings = s));
   }
@@ -334,6 +342,38 @@ export class Session {
               panes: before.panes,
               focused: before.focused,
             }),
+          (error: unknown) => this.fail('undo-failed', error),
+        );
+      },
+    });
+  }
+
+  /**
+   * Another device deleted notes open here, directly or with a folder (PLAN 4.5): their tabs have
+   * closed, and the snackbar says so. While the note is only in the Trash, Undo restores the entry
+   * that hid it and reopens the tabs.
+   *
+   * @param closed - The tabs that closed.
+   * @param before - The workspace before they closed.
+   */
+  private closedElsewhere(closed: readonly { itemId: string }[], before: Workspace): void {
+    const first = closed[0];
+    const item = first === undefined ? undefined : this.index.get(first.itemId);
+    if (first === undefined || item === undefined) return;
+    if (item.gone) {
+      this.notify(noticeText.deletedElsewhere(item.name));
+      return;
+    }
+    // The Trash entry that hides it: the note itself, or the outermost deleted folder above it.
+    const deletedAbove = this.index.ancestors(item.id).filter((a) => a.deleted);
+    const entry = deletedAbove.at(-1) ?? item;
+    this.notify(noticeText.deletedElsewhere(item.name), {
+      label: noticeText.undo,
+      run: () => {
+        this.notices.dismiss();
+        void this.vault.restore(entry.id).then(
+          () =>
+            this.setWorkspace({ ...this.workspace, panes: before.panes, focused: before.focused }),
           (error: unknown) => this.fail('undo-failed', error),
         );
       },
@@ -671,22 +711,71 @@ export class Session {
   }
 
   /**
-   * Puts another device's text into an open note, in place (PLAN 4.5, 6.3): the cursor, the scroll
-   * position and the undo history survive, and Ctrl+Z does not undo it.
+   * Waits until no save of an open note is pending or running (PLAN 6.3, "Applying to an open
+   * note": wait for any save of that note to finish).
    *
    * @param itemId - The note.
-   * @param text - The remote text, which the engine stores right after.
-   * @returns False when the editor holds edits not saved yet; the engine then leaves the note.
+   * @returns Resolves when its saver is idle; at once when it is not open.
    */
-  applyRemoteText(itemId: string, text: string): boolean {
+  async flushNote(itemId: string): Promise<void> {
+    if (this.focusedEditor?.itemId !== itemId) return;
+    await this.focusedSaver?.flushAndWait();
+  }
+
+  /**
+   * The text in a note's editor now, typing not saved yet included.
+   *
+   * @param itemId - The note.
+   * @returns The text, or null when the note is not open in an editor.
+   */
+  editorText(itemId: string): string | null {
     const editor = this.focusedEditor;
-    if (editor === null || editor.itemId !== itemId) return true;
-    const saver = this.focusedSaver;
-    if (saver !== null && saver.current.status !== 'clean') return false;
+    return editor === null || editor.itemId !== itemId ? null : editor.view.state.doc.toString();
+  }
+
+  /**
+   * Puts a text from sync (another device's, or a merge) into an open note, in place (PLAN 4.5,
+   * 6.3): one minimal change, so the cursor and scroll position survive, kept out of the undo
+   * history so Ctrl+Z never undoes it. Sync stores the same text right after, so the saver has
+   * nothing pending; typing that follows is saved after that write.
+   *
+   * @param itemId - The note.
+   * @param text - The new text.
+   */
+  setEditorText(itemId: string, text: string): void {
+    const editor = this.focusedEditor;
+    if (editor === null || editor.itemId !== itemId) return;
     applyRemoteText(editor.view, text);
-    saver?.remoteApplied();
+    this.focusedSaver?.remoteApplied();
     this.wordCount = countWords(text);
-    return true;
+  }
+
+  /**
+   * Shows what sync did that the user must know (PLAN 4.3, 4.5): a conflict copy's banner, or the
+   * snackbar when a folder's deletion was cancelled or folders came back from the Trash.
+   *
+   * @param notice - From the sync engine.
+   */
+  onSyncNotice(notice: SyncNotice): void {
+    const name = (id: string): string => this.index.get(id)?.name ?? '';
+    if (notice.kind === 'conflict') {
+      this.conflicts = { ...this.conflicts, [notice.noteId]: notice.copyId };
+    } else if (notice.kind === 'deletion-cancelled') {
+      this.notices.notify(syncText.deletionCancelled(name(notice.folderId), name(notice.itemId)));
+    } else {
+      this.notices.notify(syncText.foldersRestored(notice.folderIds.map(name)));
+    }
+  }
+
+  /**
+   * Hides a note's conflict banner.
+   *
+   * @param itemId - The note.
+   */
+  dismissConflict(itemId: string): void {
+    const next = { ...this.conflicts };
+    delete next[itemId];
+    this.conflicts = next;
   }
 
   /** Ctrl+S, blur, hiding: save every open note, then upload at once (PLAN 4.4, 5.8). */

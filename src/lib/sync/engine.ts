@@ -3,20 +3,31 @@
  * every kind of item with file blobs, catch-up, the stream, own uploads, retries, and the chip's
  * state. It runs in the page that holds the one-window lock and never blocks the interface.
  *
- * Until M3b, a record from the database that meets local changes not yet uploaded is not applied:
- * the item is listed as waiting for a merge and is neither pulled nor pushed. One case is settled at
- * once: when the record's content equals the local copy (a page closed between an upload and its
- * local commit), the record is adopted, so nothing uploads twice.
+ * Part 2 (M3b): a record that meets local changes not uploaded yet is merged (`sync/merge.ts`),
+ * a tombstone is applied by the rules of "Deleted forever", and after each catch-up the folder
+ * rules F1 to F3 (`sync/folders.ts`), the tree repair and the purge by the database's time
+ * (`sync/purge.ts`) run, in that order. A merge into an open note happens in one synchronous step
+ * with the editor, outside its undo history (PLAN 6.3, "Applying to an open note").
  *
  * Talks to: `sync/rest.ts` (requests), `sync/stream.ts` (head events), `sync/format.ts` and
- * `sync/crypto.ts` (seals), `vault/operations.ts` (local items), and its host (open editors,
- * the cursor).
+ * `sync/crypto.ts` (seals), `sync/merge.ts`, `sync/folders.ts` and `sync/purge.ts` (rules),
+ * `vault/operations.ts` (local items), and its host (open editors, notices, settings, the cursor).
  */
 
+import { PURGE_INTERVAL_MS } from '../config.ts';
 import { logEvent } from '../store/log.ts';
 import type { ItemRecord } from '../store/schema.ts';
 import type { Vault, VaultChange } from '../vault/operations.ts';
+import { metaOf } from '../vault/records.ts';
 import { OpenError } from './crypto.ts';
+import {
+  cycleBreaks,
+  f1Restores,
+  f2Cancels,
+  f3Restores,
+  f4Restores,
+  folderMustWait,
+} from './folders.ts';
 import {
   FormatError,
   decodeItem,
@@ -24,7 +35,10 @@ import {
   encodeTombstone,
   openBlob,
   sealBlob,
+  type DecodedItem,
 } from './format.ts';
+import { conflictName, mergeItem, tombstoneAction, type TombstoneLocal } from './merge.ts';
+import { expiredBySync } from './purge.ts';
 import { RestFailure, type Rest, type RemoteHead } from './rest.ts';
 import { HeadStream } from './stream.ts';
 
@@ -39,8 +53,6 @@ export type ChipState =
 
 /** What the chip's details show. */
 export interface SyncDetails {
-  /** Items whose newer remote version waits for the merge of M3b. */
-  readonly waitingForMerge: readonly string[];
   /** Items whose remote version does not open (PLAN 5.6, I7). */
   readonly unreadable: readonly string[];
   /** Notes over 4,000,000 bytes, kept on this device only (PLAN 5.5). */
@@ -53,17 +65,49 @@ export interface SyncDetails {
   readonly lastSync: number | null;
 }
 
+/** Something the user is told about (PLAN 4.3, 4.5). */
+export type SyncNotice =
+  /** Two edits of a note overlapped: the note kept this device's text, the copy holds theirs. */
+  | { readonly kind: 'conflict'; readonly noteId: string; readonly copyId: string }
+  /** F2: this device's deletion of a folder was cancelled because of an item inside. */
+  | { readonly kind: 'deletion-cancelled'; readonly folderId: string; readonly itemId: string }
+  /** F1 and F3: folders came back out of the Trash because of changes inside them. */
+  | { readonly kind: 'folders-restored'; readonly folderIds: readonly string[] };
+
 /** What the engine needs from the page around it. */
 export interface EngineHost {
   /** Whether a note is open in an editor (a change to it is caught up after 250 ms, PLAN 5.8). */
   isOpen: (id: string) => boolean;
+  /** Waits until no save of an open note is pending or running (PLAN 6.3). */
+  flushNote: (id: string) => Promise<void>;
+  /** The open editor's current text, or null when the note is not open. Synchronous. */
+  editorText: (id: string) => string | null;
   /**
-   * Puts a remote text into an open note's editor (PLAN 6.3, "Applying to an open note").
-   * Returns false when the editor holds edits not yet saved; the engine then leaves the note.
+   * Puts a text into an open note's editor as one minimal change, marked remote and outside the
+   * undo history (PLAN 6.2, 6.3). The engine stores the same text right after, so the editor's
+   * saver has nothing left to save. Synchronous.
    */
-  applyToEditor: (id: string, text: string) => boolean;
+  setEditorText: (id: string, text: string) => void;
   /** Stores the cursor, the latest database time seen. */
   saveCursor: (cursor: number) => Promise<void>;
+  /** The "Keep items in the Trash for" setting, in days (PLAN 4.13). */
+  trashDays: () => number;
+  /** Tells the user about a conflict copy or a folder rule. */
+  notify: (notice: SyncNotice) => void;
+}
+
+/** The requests the engine sends; `Rest` in the app, a simulated database in `tests/sim/`. */
+export type Transport = Pick<
+  Rest,
+  'isOnline' | 'url' | 'getHead' | 'putItem' | 'getItem' | 'itemsSince' | 'allItems' | 'getBlob'
+>;
+
+/** What one catch-up applied, for the rules that run after it (PLAN 6.3). */
+interface Arrived {
+  /** Items whose records were applied or merged and that are not deleted forever. */
+  readonly items: Set<string>;
+  /** Folders whose record marked them deleted. */
+  readonly deletedFolders: Set<string>;
 }
 
 /** Timing of PLAN 5.8, in ms. */
@@ -117,9 +161,9 @@ export class SyncEngine {
   private retryUntil = 0;
   private streamConnected = false;
   private hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+  private purgeTimer: ReturnType<typeof setInterval> | undefined;
   private readonly lastChange = new Map<string, number>();
   private readonly own = new Map<string, number>();
-  private readonly waiting = new Set<string>();
   private readonly unreadable = new Set<string>();
   private readonly tooLarge = new Set<string>();
   private readonly blobQueue: string[] = [];
@@ -133,7 +177,7 @@ export class SyncEngine {
 
   /**
    * @param vault - The vault on this device.
-   * @param rest - The REST client of the vault's branch.
+   * @param rest - The REST client of the vault's branch, or a simulated one.
    * @param key - The derived vault key.
    * @param host - Open editors and cursor storage.
    * @param cursor - The cursor stored on this device.
@@ -142,7 +186,7 @@ export class SyncEngine {
    */
   constructor(
     private readonly vault: Vault,
-    private readonly rest: Rest,
+    private readonly rest: Transport,
     private readonly key: CryptoKey,
     private readonly host: EngineHost,
     cursor: number,
@@ -174,6 +218,12 @@ export class SyncEngine {
     if (typeof document === 'undefined' || document.visibilityState === 'visible')
       this.stream.open();
     this.requestCatchUp(0);
+    // PLAN 6.3: the purge runs after each catch-up and once a day while the app stays open.
+    this.purgeTimer = setInterval(() => {
+      void this.purge()
+        .then(() => this.wake())
+        .catch((error: unknown) => this.handleFailure(error));
+    }, PURGE_INTERVAL_MS);
   }
 
   /** Stops syncing: closes the stream and every timer. The vault stays as it is. */
@@ -184,6 +234,7 @@ export class SyncEngine {
     clearTimeout(this.wakeTimer);
     clearTimeout(this.catchUpTimer);
     clearTimeout(this.hiddenTimer);
+    clearInterval(this.purgeTimer);
     this.emit();
   }
 
@@ -219,7 +270,6 @@ export class SyncEngine {
   /** The chip's details. */
   get details(): SyncDetails {
     return {
-      waitingForMerge: [...this.waiting],
       unreadable: [...this.unreadable],
       tooLarge: [...this.tooLarge],
       lastError: this.lastError,
@@ -359,11 +409,9 @@ export class SyncEngine {
     return Math.min(last + this.timing.quiet, since + this.timing.maxWait);
   }
 
-  /** Whether an item may be uploaded now (not held, not unreadable, not too large). */
+  /** Whether an item may be uploaded now (not unreadable, not too large). */
   private uploadable(item: ItemRecord): boolean {
-    return (
-      !this.waiting.has(item.id) && !this.unreadable.has(item.id) && !this.tooLarge.has(item.id)
-    );
+    return !this.unreadable.has(item.id) && !this.tooLarge.has(item.id);
   }
 
   /** Catches up if wanted, then uploads what is due, in order. One run at a time. */
@@ -438,27 +486,48 @@ export class SyncEngine {
 
   /** Uploads every due item, oldest change first (PLAN 5.8, "Order of uploads"). */
   private async pushDue(): Promise<void> {
+    // An item that could not upload this round (its bytes are missing) is not tried again in it.
+    const tried = new Set<string>();
     for (;;) {
-      const now = this.clock();
-      const due = this.vault
-        .dirtyItems()
-        .filter((i) => this.uploadable(i) && this.dueAt(i) <= now && !this.deletionMustWait(i))
-        .sort((a, b) => (a.dirtySince ?? 0) - (b.dirtySince ?? 0));
-      const next = due[0];
+      const next = this.nextToPush(tried);
       if (next === undefined) return;
+      tried.add(next.id);
       await this.pushOne(next.id);
     }
   }
 
+  /** The dirty item due first, in the order of PLAN 5.8, or undefined. */
+  private nextToPush(skip: ReadonlySet<string> = new Set()): ItemRecord | undefined {
+    const now = this.clock();
+    const index = this.vault.index;
+    return this.vault
+      .dirtyItems()
+      .filter(
+        (i) =>
+          !skip.has(i.id) &&
+          this.uploadable(i) &&
+          this.dueAt(i) <= now &&
+          // PLAN 5.8: a folder's deletion waits for the changes inside it (F3 relies on it).
+          !folderMustWait(index, i, (d) => this.uploadable(d)),
+      )
+      .sort((a, b) => (a.dirtySince ?? 0) - (b.dirtySince ?? 0))[0];
+  }
+
   /**
-   * PLAN 5.8: a folder's deletion is never uploaded while this device still has changes to upload
-   * for items inside that folder (rule F3 of PLAN 6.3 relies on it).
+   * Uploads the next due item, if any (the simulation's "upload one item" step).
+   *
+   * @returns True when an item was uploaded or its upload was resolved.
    */
-  private deletionMustWait(item: ItemRecord): boolean {
-    if (item.kind !== 'folder' || !item.deleted || item.base?.deleted === true) return false;
-    return this.vault.index
-      .descendantsDeepestFirst(item.id)
-      .some((d) => d.dirty && this.uploadable(d));
+  async pushNext(): Promise<boolean> {
+    this.uploadAll = true;
+    try {
+      const next = this.nextToPush();
+      if (next === undefined) return false;
+      await this.pushOne(next.id);
+      return true;
+    } finally {
+      this.uploadAll = false;
+    }
   }
 
   /** Uploads one item (PLAN 6.3, "Push"). */
@@ -469,13 +538,26 @@ export class SyncEngine {
     const rev = item.rev + 1;
     let blob: string | null | undefined;
     let record;
+    // PLAN 6.3, F4: a folder deleted forever whose deletion to the Trash is not in the database yet
+    // first uploads that Trash state, so the catch-up after it can still bring it back when it
+    // finds a change inside it that this device had not seen. The tombstone follows.
+    const trashFirst =
+      item.gone && item.kind === 'folder' && item.rev > 0 && item.base?.deleted !== true;
     try {
-      if (item.gone) {
+      if (trashFirst) {
+        record = await encodeItem(
+          this.key,
+          { ...item, gone: false, deleted: true, deletedAt: item.deletedAt ?? item.updated },
+          null,
+          rev,
+        );
+      } else if (item.gone) {
         record = await encodeTombstone(this.key, id, item.kind, rev);
         if (item.kind === 'file') blob = null;
       } else {
         record = await encodeItem(this.key, item, source.text, rev);
-        if (item.kind === 'file' && item.rev === 0) {
+        // A new file, or one whose bytes a tombstone removed from the database (PLAN 6.3).
+        if (item.kind === 'file' && (item.rev === 0 || item.needsBlob === true)) {
           if (source.bytes === null) return; // Bytes not on this device: nothing to upload yet.
           blob = await sealBlob(this.key, id, source.bytes);
         }
@@ -499,7 +581,18 @@ export class SyncEngine {
       }
       throw error;
     }
+    if (trashFirst) {
+      await this.vault.markTrashUploaded(id, rev, source);
+      await this.catchUp();
+      return;
+    }
     await this.vault.markUploaded(id, rev, item.seq, source);
+    if (item.kind === 'folder' && item.deleted && !item.gone && item.base?.deleted !== true) {
+      // PLAN 6.3, F4: a change inside the folder that reached the database just before this
+      // deletion was not seen when deleting. Catch up at once, so F4 finds it while this device
+      // is still online, before anyone can purge the folder.
+      await this.catchUp();
+    }
   }
 
   /** After a 401: another device wrote first, or the rules refused (PLAN 6.3, "Push" step 5). */
@@ -508,7 +601,9 @@ export class SyncEngine {
     const remoteRev =
       raw !== null && typeof raw === 'object' ? (raw as { rev?: unknown }).rev : undefined;
     if (typeof remoteRev === 'number' && remoteRev !== item.rev) {
-      await this.pull(id, raw);
+      const arrived = newArrived();
+      await this.pull(id, raw, arrived);
+      await this.afterCatchUp(arrived);
       return;
     }
     throw new RestFailure('refused', 'PATCH item', 401);
@@ -522,10 +617,21 @@ export class SyncEngine {
 
   // ----- pull ---------------------------------------------------------------------------------
 
-  /** Catch-up (PLAN 6.3): every item changed since the cursor, in `ts` order. */
+  /** Catch-up (PLAN 6.3): every item changed since the cursor, in `ts` order, then the rules. */
   private async catchUp(): Promise<void> {
     const records = await this.rest.itemsSince(this.cursor);
-    await this.applyAll(records);
+    const arrived = newArrived();
+    await this.applyAll(records, arrived);
+    await this.afterCatchUp(arrived);
+  }
+
+  /**
+   * Catches up now, without uploading (the simulation's "catch up" step; tests).
+   *
+   * @returns Resolves when the records and the rules after them are applied.
+   */
+  async catchUpNow(): Promise<void> {
+    await this.catchUp();
   }
 
   /**
@@ -535,15 +641,17 @@ export class SyncEngine {
    * @returns Resolves when every record is applied.
    */
   async downloadAll(progress?: (done: number, total: number | null) => void): Promise<void> {
-    await this.applyAll(await this.rest.allItems(progress));
+    const arrived = newArrived();
+    await this.applyAll(await this.rest.allItems(progress), arrived);
+    await this.afterCatchUp(arrived);
   }
 
   /** Applies records in `ts` order, in chunks that yield, and moves the cursor. */
-  private async applyAll(records: Record<string, unknown>): Promise<void> {
+  private async applyAll(records: Record<string, unknown>, arrived: Arrived): Promise<void> {
     const entries = Object.entries(records).sort(([, a], [, b]) => tsOf(a) - tsOf(b));
     let count = 0;
     for (const [id, raw] of entries) {
-      await this.pull(id, raw);
+      await this.pull(id, raw, arrived);
       count += 1;
       // PLAN 6.3, "Performance": yield every 50 items so no task blocks input.
       if (count % 50 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
@@ -556,13 +664,47 @@ export class SyncEngine {
   }
 
   /**
+   * What runs when all the records of a catch-up are applied (PLAN 6.3): the folder rules (F1 to
+   * F4), the tree repair and the purge, in that order.
+   */
+  private async afterCatchUp(arrived: Arrived): Promise<void> {
+    // F2 first: a cancelled deletion is never uploaded, so F1 and F3 must not see it as one.
+    const cancels = f2Cancels(this.vault.index, arrived.items);
+    if (cancels.size > 0) {
+      await this.vault.cancelDeletions(cancels.keys());
+      for (const [folderId, itemId] of cancels)
+        this.host.notify({ kind: 'deletion-cancelled', folderId, itemId });
+    }
+    const index = this.vault.index;
+    const restore = new Set([
+      ...f1Restores(index, arrived.deletedFolders),
+      ...f3Restores(index),
+      ...f4Restores(index, arrived.items),
+    ]);
+    if (restore.size > 0) {
+      await this.vault.restoreFolders(restore);
+      this.host.notify({ kind: 'folders-restored', folderIds: [...restore] });
+    }
+    const breaks = cycleBreaks(this.vault.index);
+    if (breaks.length > 0) await this.vault.moveToRoot(breaks);
+    await this.purge();
+  }
+
+  /** Deletes forever what stayed in the Trash past the setting, by the database's time (I9). */
+  private async purge(): Promise<void> {
+    const expired = expiredBySync(this.vault.index, this.cursor, this.host.trashDays());
+    if (expired.length > 0) await this.vault.deleteForever(expired);
+  }
+
+  /**
    * Applies one record from the database (PLAN 6.3, "Pull").
    *
    * @param id - The item.
    * @param raw - The record as parsed.
-   * @returns Resolves when applied, skipped or reported.
+   * @param arrived - Collects what the rules after the catch-up need; a fresh one by default.
+   * @returns Resolves when applied, merged, skipped or reported.
    */
-  async pull(id: string, raw: unknown): Promise<void> {
+  async pull(id: string, raw: unknown, arrived: Arrived = newArrived()): Promise<void> {
     if (raw === null || typeof raw !== 'object') return;
     const rec = raw as { rev?: unknown; ts?: unknown };
     const rev = typeof rec.rev === 'number' ? rec.rev : 0;
@@ -579,7 +721,8 @@ export class SyncEngine {
       decoded = await decodeItem(this.key, id, raw);
     } catch (error) {
       if (error instanceof OpenError || error instanceof FormatError) {
-        // Step 2 and I7: never applied; the local copy stays and the chip reports it.
+        // Step 2 and I7: never applied, a tombstone included; the local copy stays and the chip
+        // reports it.
         this.unreadable.add(id);
         if (local !== undefined) await this.vault.setSyncFields(id, { unreadable: true });
         void logEvent(this.vault.db, 'warn', 'record-unreadable', `${id} ${error.name}`);
@@ -590,64 +733,162 @@ export class SyncEngine {
     }
     this.unreadable.delete(id);
     if (decoded.gone) {
-      // Deletions forever are applied by the rules of M3b (PLAN 6.3).
-      if (local === undefined || local.dirty) this.waiting.add(id);
+      await this.pullTombstone(id, decoded.kind, rev, ts, arrived);
       return;
     }
-    if (local !== undefined && local.dirty) {
-      if (await this.sameAsLocal(local, decoded.meta, decoded.text)) {
-        // A page closed between an upload and its local commit: this record is that upload.
-        await this.vault.applyRemote(
-          id,
-          decoded.kind,
-          rev,
-          ts,
-          decoded.meta,
-          decoded.text,
-          decoded.size,
-        );
-        this.waiting.delete(id);
-        return;
-      }
-      // M3b merges this; until then the record waits and the item neither pulls nor pushes.
-      this.waiting.add(id);
-      this.emit();
+    if (decoded.kind === 'folder' && decoded.deleted) arrived.deletedFolders.add(id);
+    if (local === undefined || (local.gone && !local.dirty)) {
+      // Step 3: new here (or deleted forever here and brought back elsewhere): create it.
+      await this.vault.applyRemote(
+        id,
+        decoded.kind,
+        rev,
+        ts,
+        decoded.meta,
+        decoded.text,
+        decoded.size,
+      );
+      arrived.items.add(id);
+      if (decoded.kind === 'file') this.queueBlob(id);
       return;
     }
-    if (decoded.text !== null && local !== undefined && this.host.isOpen(id)) {
-      // An open note with no unsynced edits updates in place (PLAN 4.5).
-      if (!this.host.applyToEditor(id, decoded.text)) {
-        this.waiting.add(id);
-        this.emit();
-        return;
-      }
-    }
-    await this.vault.applyRemote(
-      id,
-      decoded.kind,
-      rev,
-      ts,
-      decoded.meta,
-      decoded.text,
-      decoded.size,
-    );
-    this.waiting.delete(id);
-    if (decoded.kind === 'file') {
-      this.blobQueue.push(id);
-      this.pumpBlobs();
-    }
+    await this.pullInto(id, decoded);
+    if (this.vault.index.get(id)?.gone !== true) arrived.items.add(id);
   }
 
-  /** Whether a remote version equals the local item's name, place, deletion state and text. */
-  private async sameAsLocal(
-    local: ItemRecord,
-    meta: { name: string; parent: string; deleted: boolean },
-    text: string | null,
-  ): Promise<boolean> {
-    if (local.name !== meta.name || local.parent !== meta.parent || local.deleted !== meta.deleted)
-      return false;
-    if (text === null) return true;
-    return (await this.vault.readText(local.id)) === text;
+  /**
+   * Steps 4 and 5 of "Pull" for an item this device has: replace a clean item, merge a dirty one.
+   * For an open note this is one synchronous step from reading the editor's text to queueing the
+   * write (PLAN 6.3, "Applying to an open note").
+   */
+  private async pullInto(
+    id: string,
+    decoded: Extract<DecodedItem, { gone: false }>,
+  ): Promise<void> {
+    const hasText = decoded.text !== null;
+    const open = decoded.kind === 'note' && this.host.isOpen(id);
+    if (open) await this.host.flushNote(id);
+    const stored = hasText ? await this.vault.db.get('texts', id) : undefined;
+    // From here to the vault calls: no await, so no keystroke lands between "ours" and the write.
+    const item = this.vault.index.get(id);
+    if (item === undefined || decoded.rev <= item.rev) return;
+    const storedText = stored?.text ?? null;
+    const ours = (open ? this.host.editorText(id) : null) ?? storedText;
+    const remote = {
+      rev: decoded.rev,
+      ts: decoded.ts,
+      meta: decoded.meta,
+      text: decoded.text,
+      size: decoded.size,
+    };
+    if (!item.dirty && !item.gone && ours === storedText) {
+      // Step 4: a clean item takes the record; a note's old text is snapshotted first when the
+      // 10-minute rule allows (PLAN 4.3).
+      if (ours !== null && decoded.text !== null && ours !== decoded.text) {
+        this.snapshot(id, ours, 'remote', false);
+        if (open) this.host.setEditorText(id, decoded.text);
+      }
+      await this.vault.applyRemote(
+        id,
+        decoded.kind,
+        remote.rev,
+        remote.ts,
+        remote.meta,
+        remote.text,
+        remote.size,
+      );
+      if (decoded.kind === 'file') this.queueBlob(id);
+      return;
+    }
+    // Step 5: merge against the base. A clean item whose editor holds typing not saved yet merges
+    // too, with its stored text as the base.
+    let baseMeta = item.dirty ? item.base : metaOf(item);
+    let baseText = item.dirty ? (stored?.baseText ?? storedText) : storedText;
+    if (item.rev === 0) {
+      // This device never recorded an upload of the item, yet the database has it: its upload
+      // reached the database and the page closed before the local commit. Revision 1 is exactly
+      // that upload, so it is the base and the edits made since win. A later revision was built on
+      // it by another device; the base is then unknown, and an empty one makes any disagreement a
+      // conflict copy rather than a loss (I5).
+      const own = decoded.rev === 1;
+      baseMeta = own ? decoded.meta : null;
+      baseText = decoded.text === null ? null : own ? decoded.text : '';
+    }
+    const outcome = mergeItem({
+      kind: decoded.kind,
+      baseMeta,
+      baseText,
+      ours: { meta: metaOf(item), text: ours },
+      oursGone: item.gone,
+      theirs: { meta: decoded.meta, text: decoded.text },
+    });
+    // PLAN 4.3: a merge always snapshots the text first.
+    if (ours !== null && decoded.kind === 'note') this.snapshot(id, ours, 'merge', true);
+    if (open && outcome.result === 'keep' && outcome.text !== null && outcome.text !== ours)
+      this.host.setEditorText(id, outcome.text);
+    const copyName =
+      outcome.conflictText === null
+        ? null
+        : conflictName(outcome.meta.name, new Date(this.clock()), decoded.meta.device);
+    const copyId = await this.vault.applyMerge(id, remote, outcome, copyName);
+    if (copyId !== null) this.host.notify({ kind: 'conflict', noteId: id, copyId });
+    if (decoded.kind === 'file' && outcome.result === 'keep') this.queueBlob(id);
+  }
+
+  /** A tombstone that opened (PLAN 6.3, "Deleted forever"). */
+  private async pullTombstone(
+    id: string,
+    kind: ItemRecord['kind'],
+    rev: number,
+    ts: number,
+    arrived: Arrived,
+  ): Promise<void> {
+    if (kind === 'note' && this.host.isOpen(id)) await this.host.flushNote(id);
+    const item = this.vault.index.get(id);
+    let local: TombstoneLocal | undefined;
+    if (item !== undefined) {
+      const stored = item.kind === 'note' ? await this.vault.db.get('texts', id) : undefined;
+      const base = item.base;
+      const textEdited =
+        stored !== undefined && stored.baseText !== null && stored.baseText !== stored.text;
+      const edited =
+        item.dirty &&
+        !item.gone &&
+        (base === null || base.name !== item.name || base.parent !== item.parent || textEdited);
+      local = {
+        kind: item.kind,
+        gone: item.gone,
+        edited,
+        inTrash: this.vault.index.inTrash(id),
+        hasBytes: item.kind !== 'file' || (await this.vault.readFile(id)) !== null,
+      };
+    }
+    const action = tombstoneAction(local);
+    await this.vault.applyTombstone(id, kind, rev, ts, action);
+    // A folder that only moved to the Trash here is a folder deletion that arrived: rule F1 brings
+    // it back when this device has changes inside it that are not uploaded yet.
+    if (action === 'trash' && kind === 'folder') arrived.deletedFolders.add(id);
+  }
+
+  /**
+   * Queues a snapshot without waiting for it (it must be queued in the same synchronous step as
+   * the write that follows). A failed snapshot is logged; it never stops sync.
+   */
+  private snapshot(id: string, text: string, reason: 'remote' | 'merge', force: boolean): void {
+    this.vault.snapshot(id, text, reason, force).catch((error: unknown) => {
+      void logEvent(
+        this.vault.db,
+        'warn',
+        'snapshot-failed',
+        error instanceof Error ? error.name : '',
+      );
+    });
+  }
+
+  /** Queues a file's bytes for download. */
+  private queueBlob(id: string): void {
+    this.blobQueue.push(id);
+    this.pumpBlobs();
   }
 
   /** Downloads files' bytes in the background, two at a time (PLAN 6.3, "Pull" step 3). */
@@ -686,6 +927,11 @@ export class SyncEngine {
       );
     }
   }
+}
+
+/** An empty record of what a catch-up applied. */
+function newArrived(): Arrived {
+  return { items: new Set(), deletedFolders: new Set() };
 }
 
 /** The `ts` of a raw record, or 0. */
