@@ -67,6 +67,8 @@ export class SimTransport implements Transport {
   online = true;
   /** The next upload reaches the database, then the page "dies" before its local commit. */
   crashNextPut = false;
+  /** Runs just before this device's next upload reaches the database (a race in a test). */
+  beforeNextPut: (() => Promise<void>) | null = null;
 
   /** @param db - The shared database. */
   constructor(private readonly db: SimDatabase) {}
@@ -92,16 +94,18 @@ export class SimTransport implements Transport {
   }
 
   /** Uploads one item (PLAN 5.8): a 401 when a rule refuses it. */
-  putItem(id: string, item: RemoteItem, blob?: string | null): Promise<void> {
+  async putItem(id: string, item: RemoteItem, blob?: string | null): Promise<void> {
     this.check('PATCH item');
+    const before = this.beforeNextPut;
+    this.beforeNextPut = null;
+    if (before !== null) await before();
     if (!this.db.put(id, item, blob)) {
-      return Promise.reject(new RestFailure('refused', 'PATCH item', 401));
+      throw new RestFailure('refused', 'PATCH item', 401);
     }
     if (this.crashNextPut) {
       this.crashNextPut = false;
-      return Promise.reject(new RestFailure('retry', 'PATCH item', 0));
+      throw new RestFailure('retry', 'PATCH item', 0);
     }
-    return Promise.resolve();
   }
 
   /** @returns One item record, or null. */

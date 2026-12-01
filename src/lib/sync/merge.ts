@@ -221,6 +221,7 @@ export function mergeItem(input: MergeInput): MergeOutcome {
     device: newer.device,
     deleted,
     deletedAt: deletedFrom?.deletedAt ?? null,
+    deletionSeen: deletedFrom?.deletionSeen ?? null,
     mime: theirs.meta.mime ?? ours.meta.mime,
     sha256: theirs.meta.sha256 ?? ours.meta.sha256,
     // Unknown fields: the union, theirs winning a clash (PLAN 6.3).

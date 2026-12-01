@@ -257,6 +257,23 @@ describe('the deleted mark (PLAN 6.3)', () => {
   });
 });
 
+describe('the deletion seen time (M3c)', () => {
+  it('follows the side whose deletion stands', () => {
+    const outcome = mergeItem(
+      note({ text: 'x' }, { text: 'x' }, { meta: { deleted: true, deletionSeen: 42 }, text: 'x' }),
+    );
+    expect(outcome.meta).toMatchObject({ deleted: true, deletionSeen: 42 });
+    const restored = mergeItem(
+      note(
+        { text: 'x' },
+        { text: 'edited' },
+        { meta: { deleted: true, deletionSeen: 42 }, text: 'x' },
+      ),
+    );
+    expect(restored.meta).toMatchObject({ deleted: false, deletionSeen: null });
+  });
+});
+
 describe('deleted forever on this device, not uploaded (PLAN 6.3, I8)', () => {
   function gone(theirs: Partial<ItemMeta>, base: Partial<ItemMeta> = { deleted: true }) {
     return mergeItem({

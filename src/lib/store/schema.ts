@@ -36,6 +36,13 @@ export interface ItemMeta {
   deleted: boolean;
   /** Device time of the deletion, in ms, while deleted; null otherwise. For display only. */
   deletedAt: number | null;
+  /**
+   * For a deleted folder: the latest database time the deleting device had seen when its deletion
+   * went up (its cursor, after a catch-up made just before). A change inside the folder with a
+   * later database time was not seen, so the folder comes back (PLAN 6.3, F3). Absent or null on
+   * other items and on deletions made before M3c, where the deletion's own time is used.
+   */
+  deletionSeen?: number | null;
   /** For files: the MIME type; null for other kinds. */
   mime: string | null;
   /** For files: hex SHA-256 of the bytes; null for other kinds. */
