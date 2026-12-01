@@ -19,7 +19,7 @@ import { logEvent } from '../store/log.ts';
 import type { ItemRecord } from '../store/schema.ts';
 import type { Vault, VaultChange } from '../vault/operations.ts';
 import { metaOf } from '../vault/records.ts';
-import { OpenError } from './crypto.ts';
+import { OpenError, verifyMovedCheck } from './crypto.ts';
 import {
   cycleBreaks,
   f1Restores,
@@ -49,6 +49,8 @@ export type ChipState =
   | { readonly kind: 'syncing'; readonly count: number }
   | { readonly kind: 'offline'; readonly waiting: number }
   | { readonly kind: 'paused' }
+  /** The vault moved to a new key on another device (PLAN 4.5); sync has stopped. */
+  | { readonly kind: 'moved' }
   | { readonly kind: 'problem'; readonly message: string };
 
 /** What the chip's details show. */
@@ -61,6 +63,10 @@ export interface SyncDetails {
   readonly lastError: string | null;
   /** The answer of `GET head` after the stream failed three times (PLAN 5.8). */
   readonly streamCheck: string | null;
+  /** A `moved` marker is set but does not open: reported, not believed (PLAN 6.3, I7). */
+  readonly movedInvalid: boolean;
+  /** Sync stopped on a problem that Retry may clear (PLAN 4.5). */
+  readonly stopped: boolean;
   /** Device time of the last successful catch-up or upload. */
   readonly lastSync: number | null;
 }
@@ -99,7 +105,15 @@ export interface EngineHost {
 /** The requests the engine sends; `Rest` in the app, a simulated database in `tests/sim/`. */
 export type Transport = Pick<
   Rest,
-  'isOnline' | 'url' | 'getHead' | 'putItem' | 'getItem' | 'itemsSince' | 'allItems' | 'getBlob'
+  | 'isOnline'
+  | 'url'
+  | 'getHead'
+  | 'getMoved'
+  | 'putItem'
+  | 'getItem'
+  | 'itemsSince'
+  | 'allItems'
+  | 'getBlob'
 >;
 
 /** What one catch-up applied, for the rules that run after it (PLAN 6.3). */
@@ -139,6 +153,12 @@ export const TIMING: EngineTiming = {
   ownMemory: 60_000,
 };
 
+/** The chip's message for a `moved` marker that does not open (PLAN 6.3, "Catch-up" step 1). */
+export const MOVED_INVALID_MESSAGE = "This vault's 'moved' marker is not valid";
+
+/** The chip's message while an item in the database cannot be read (PLAN 4.5, I7). */
+export const UNREADABLE_MESSAGE = 'An item in the database could not be read';
+
 /** Message of a write the rules refused for another reason than a conflict (PLAN 5.8). */
 export const REFUSED_MESSAGE = 'The database refused a change: check the rules and the key';
 
@@ -150,6 +170,8 @@ export class SyncEngine {
   private cursor: number;
   private stopped = false;
   private problem: string | null = null;
+  private moved = false;
+  private movedInvalid = false;
   private running = false;
   private rerun = false;
   private catchUpWanted = true;
@@ -210,6 +232,10 @@ export class SyncEngine {
   /** Starts syncing: listens to the vault, opens the stream, catches up and uploads. */
   start(): void {
     this.unsubscribe = this.vault.subscribe((change) => this.onVaultChange(change));
+    // Items an earlier session could not read stay listed until a readable revision or an
+    // overwrite (PLAN 6.3, "Pull" step 2).
+    for (const item of this.vault.index.byId.values())
+      if (item.unreadable) this.unreadable.add(item.id);
     // Files whose bytes this device does not have yet (an earlier session was interrupted).
     for (const item of this.vault.index.byId.values()) {
       if (item.kind === 'file' && !item.gone && item.rev > 0) this.blobQueue.push(item.id);
@@ -255,8 +281,12 @@ export class SyncEngine {
 
   /** The chip's state (PLAN 4.5). */
   get chip(): ChipState {
+    if (this.moved) return { kind: 'moved' };
     if (this.problem !== null) return { kind: 'problem', message: this.problem };
     if (this.stopped) return { kind: 'off' };
+    // Reported while sync carries on (PLAN 4.5, 6.3).
+    if (this.movedInvalid) return { kind: 'problem', message: MOVED_INVALID_MESSAGE };
+    if (this.unreadable.size > 0) return { kind: 'problem', message: UNREADABLE_MESSAGE };
     const dirty = this.vault.dirtyItems().filter((i) => this.uploadable(i)).length;
     if (!this.isOnline()) return { kind: 'offline', waiting: dirty };
     if (this.running || dirty > 0 || this.catchUpWanted || this.blobsRunning > 0) {
@@ -275,6 +305,8 @@ export class SyncEngine {
       lastError: this.lastError,
       streamCheck: this.streamCheck,
       lastSync: this.lastSync,
+      movedInvalid: this.movedInvalid,
+      stopped: this.problem !== null,
     };
   }
 
@@ -379,7 +411,7 @@ export class SyncEngine {
 
   /** Runs the pump after a delay, or at the next due upload. */
   private wake(delay?: number): void {
-    if (this.stopped) return;
+    if (this.stopped || this.moved) return;
     clearTimeout(this.wakeTimer);
     const wait = delay ?? this.nextDue();
     if (wait === Infinity) {
@@ -416,7 +448,7 @@ export class SyncEngine {
 
   /** Catches up if wanted, then uploads what is due, in order. One run at a time. */
   async pump(): Promise<void> {
-    if (this.stopped || this.problem !== null) return;
+    if (this.stopped || this.moved || this.problem !== null) return;
     if (this.running) {
       this.rerun = true;
       return;
@@ -435,8 +467,10 @@ export class SyncEngine {
           this.catchUpWanted = false;
           await this.catchUp();
         }
+        // PLAN 6.3: once the vault has moved, nothing more is written under this key.
+        if (this.moved) break;
         await this.pushDue();
-      } while (this.rerun && !this.stopped);
+      } while (this.rerun && !this.stopped && !this.moved);
       this.retryIndex = 0;
       this.lastSync = this.clock();
     } catch (error) {
@@ -489,7 +523,7 @@ export class SyncEngine {
     // An item that could not upload this round (its bytes are missing) is not tried again in it.
     const tried = new Set<string>();
     for (;;) {
-      const next = this.nextToPush(tried);
+      const next = this.moved ? undefined : this.nextToPush(tried);
       if (next === undefined) return;
       tried.add(next.id);
       await this.pushOne(next.id);
@@ -519,6 +553,7 @@ export class SyncEngine {
    * @returns True when an item was uploaded or its upload was resolved.
    */
   async pushNext(): Promise<boolean> {
+    if (this.moved) return false;
     this.uploadAll = true;
     try {
       const next = this.nextToPush();
@@ -537,7 +572,7 @@ export class SyncEngine {
       // Catch up first, so that time is as late as possible and any change inside that arrives is
       // handled (F2 may cancel the deletion) before the deletion goes up.
       await this.catchUp();
-      if (!pendingFolderDeletion(this.vault.index.get(id))) return;
+      if (this.moved || !pendingFolderDeletion(this.vault.index.get(id))) return;
       await this.vault.setDeletionSeen(id, this.cursor);
     }
     const source = await this.vault.readForUpload(id);
@@ -627,10 +662,74 @@ export class SyncEngine {
 
   /** Catch-up (PLAN 6.3): every item changed since the cursor, in `ts` order, then the rules. */
   private async catchUp(): Promise<void> {
+    if (!(await this.checkMoved())) return;
     const records = await this.rest.itemsSince(this.cursor);
     const arrived = newArrived();
     await this.applyAll(records, arrived);
     await this.afterCatchUp(arrived);
+  }
+
+  /**
+   * Catch-up step 1 (PLAN 6.3): a `moved` marker that opens stops sync for good on this key; one
+   * that does not open is reported and not believed (I7).
+   *
+   * @returns False when the vault has moved and nothing more may be done under this key.
+   */
+  private async checkMoved(): Promise<boolean> {
+    const moved = await this.rest.getMoved();
+    const check = moved?.check;
+    if (typeof check !== 'string') {
+      this.movedInvalid = false;
+      return true;
+    }
+    if (await verifyMovedCheck(this.key, check)) {
+      this.moved = true;
+      this.stream.close();
+      clearTimeout(this.wakeTimer);
+      clearTimeout(this.catchUpTimer);
+      clearInterval(this.purgeTimer);
+      void logEvent(this.vault.db, 'warn', 'vault-moved', '');
+      this.emit();
+      return false;
+    }
+    if (!this.movedInvalid) void logEvent(this.vault.db, 'warn', 'moved-invalid', '');
+    this.movedInvalid = true;
+    this.emit();
+    return true;
+  }
+
+  /**
+   * Retry in the chip's details (PLAN 4.5): clears a stop and tries again at once.
+   *
+   * @returns Nothing; the pump reports what happens next.
+   */
+  retry(): void {
+    if (this.moved) return;
+    this.problem = null;
+    this.retryIndex = 0;
+    this.retryUntil = 0;
+    this.catchUpWanted = true;
+    if (typeof document === 'undefined' || document.visibilityState === 'visible')
+      this.stream.open();
+    this.wake(0);
+  }
+
+  /**
+   * "Overwrite with this device's copy" for an item whose version in the database cannot be read
+   * (PLAN 4.5, 6.3 "Pull" step 2): this device's version uploads as the record's revision + 1.
+   *
+   * @param id - An item listed as unreadable that this device has.
+   * @returns Resolves when the upload is queued.
+   * @throws RestFailure when the database cannot be reached.
+   */
+  async overwriteWithLocal(id: string): Promise<void> {
+    const raw = await this.rest.getItem(id);
+    const rev =
+      raw !== null && typeof raw === 'object' ? (raw as { rev?: unknown }).rev : undefined;
+    if (typeof rev !== 'number') return;
+    if (!(await this.vault.prepareOverwrite(id, rev))) return;
+    this.unreadable.delete(id);
+    this.uploadNow();
   }
 
   /**

@@ -768,6 +768,20 @@ export class Session {
   }
 
   /**
+   * "Overwrite with this device's copy" from the sync details (PLAN 4.5).
+   *
+   * @param itemId - An item whose version in the database cannot be read.
+   * @returns Resolves when the upload is queued; a failure is reported.
+   */
+  async overwriteWithLocal(itemId: string): Promise<void> {
+    try {
+      await this.sync?.overwriteWithLocal(itemId);
+    } catch (error) {
+      this.fail('overwrite-failed', error);
+    }
+  }
+
+  /**
    * Hides a note's conflict banner.
    *
    * @param itemId - The note.

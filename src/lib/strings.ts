@@ -263,12 +263,19 @@ export const syncText = {
     syncing: 'Syncing…',
     offline: (n: number) => (n === 0 ? 'Offline' : `Offline · ${String(n)} waiting`),
     paused: 'Paused · passphrase needed',
+    moved: 'Moved · new key needed',
     problem: 'Sync problem',
   },
   detailsTitle: 'Sync',
   unreadable: 'Could not be read from the database (this device keeps its copy):',
   tooLarge: 'Too large to sync (over 4 MB of text), kept on this device:',
   lastError: 'Last error:',
+  retry: 'Retry',
+  overwrite: "Overwrite with this device's copy",
+  movedDetails:
+    'Your vault moved to a new key on another device. Sync has stopped here; get the new key and passphrase from that device and connect with them in Settings → Sync.',
+  movedInvalid:
+    "This vault's 'moved' marker is not valid, so it is not believed and sync carries on.",
   streamCheck: 'Change stream:',
   pending: (n: number) => (n === 1 ? '1 change to upload' : `${String(n)} changes to upload`),
   conflictBanner: (copy: string) =>
