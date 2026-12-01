@@ -59,12 +59,6 @@
       <div class="details" role="dialog" aria-label={t.detailsTitle} data-testid="sync-details">
         {#if session.chip.kind === 'problem'}<p class="problem">{session.chip.message}</p>{/if}
         <p>{t.lastSync(d.lastSync === null ? null : timeFormat.format(d.lastSync))}</p>
-        {#if d.waitingForMerge.length > 0}
-          <p>{t.waitingForMerge}</p>
-          <ul>
-            {#each names(d.waitingForMerge) as n (n)}<li>{n}</li>{/each}
-          </ul>
-        {/if}
         {#if d.unreadable.length > 0}
           <p>{t.unreadable}</p>
           <ul>

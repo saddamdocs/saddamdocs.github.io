@@ -107,8 +107,11 @@ async function startSession(db: VaultDb, notices: Notices): Promise<Session> {
     await loadWorkspace(db),
     notices,
   );
-  // PLAN 4.3, 6.3: purge at start and once a day while open. With sync off, by the device clock.
+  // PLAN 4.3, 6.3: purge at start and once a day while open. With sync off, by the device clock;
+  // with sync on, the engine purges by the database's time and the device clock is never used (I9).
+  const synced = (await db.get('state', 'vaultMode'))?.value === 'synced';
   const purge = (): void => {
+    if (synced || session.sync !== null) return;
     vault.purgeExpired(settings.current.trashDays).catch((error: unknown) => {
       void logEvent(db, 'error', 'purge-failed', error instanceof Error ? error.name : '');
     });
@@ -116,7 +119,7 @@ async function startSession(db: VaultDb, notices: Notices): Promise<Session> {
   purge();
   setInterval(purge, PURGE_INTERVAL_MS);
   await session.loadExportState();
-  if ((await db.get('state', 'vaultMode'))?.value === 'synced') await attachSync(session, db, true);
+  if (synced) await attachSync(session, db, true);
   // PLAN 4.16: at every start until granted. Never awaited: start-up does not wait for it.
   void requestPersistence(db).then((state) => (session.persistState = state));
   return session;
@@ -152,8 +155,12 @@ export async function attachSync(
     stored.key,
     {
       isOpen: (id) => session.isOpenInEditor(id),
-      applyToEditor: (id, text) => session.applyRemoteText(id, text),
+      flushNote: (id) => session.flushNote(id),
+      editorText: (id) => session.editorText(id),
+      setEditorText: (id, text) => session.setEditorText(id, text),
       saveCursor: (value) => writeState(db, 'cursor', value),
+      trashDays: () => session.settings.trashDays,
+      notify: (notice) => session.onSyncNotice(notice),
     },
     cursor ?? 0,
   );
