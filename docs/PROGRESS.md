@@ -10,7 +10,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M1         | Accepted by Felipe on 24 November 2026, with the tree indent and gear changes; tagged `m1`           |
 | M2         | Accepted by Felipe on 25 November 2026, with the tree layout of his Obsidian screenshot; tagged `m2` |
 | M3a        | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
-| M3b        | Built; waiting for Felipe's checks                                                                   |
+| M3b        | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
 | M3c to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -100,8 +100,7 @@ Branch `m3b-merges`.
 
 ## Next
 
-- Felipe runs the M3b checks (F-M3b-1 to F-M3b-8).
-- After acceptance: tag `m3b`, then M3c (whole-vault flows).
+- M3c: whole-vault flows, and closing the remaining F4 gap with a recorded "seen" time (approved).
 
 ## Blockers
 
