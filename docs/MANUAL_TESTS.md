@@ -95,11 +95,10 @@ The next channel has no notes yet, so it opens on the welcome screen.
       message. Press "Use it here" in the window to take it back.
 - [x] **F-M1-8 Offline.** Turn the network off, reopen the app: the tree and the notes are all there
       and editable.
-- [x] **F-M1-9 Look.** Compare the window with the screenshots in `docs/screenshots/m1/` and with
-      Obsidian's proportions (tree spacing, tab bar, status bar, text column). Approve the welcome
+- [x] **F-M1-9 Look.** Compare the window with the screenshots in `docs/screenshots/m1/` and with Obsidian's proportions (tree spacing, tab bar, status bar, text column). Approve the welcome
       screen, the empty shell and the tree, or say what to change (PLAN 7, M1 gate). **Felipe said:** proposed change is on the Plan file M1 gate table.
       Done: notes flush with the folders' chevrons, and a cogwheel for Settings (DECISIONS, M1).
-- [x] **F-M1-10 Sharpness.** At your 150% scaling on the 4K screen, the interface text (Inter) and the note text are sharp, and the window title reads "<note> — Tamanduá (next)".
+- [x] **F-M1-10 Sharpness.** At your 150% scaling on the 4K screen, the interface text (Inter) and the note text are sharp, and the window title reads "note Tamanduá (next)".
 
 ## M2: saving, history, and plain Markdown in and out
 
@@ -148,28 +147,29 @@ Appendix B) and press Publish. Do not touch the production project.
 
 ### Fedora
 
-- [ ] **F-M3a-1 Start syncing.** Profile 1, NEXT_URL: Settings → Sync → fill in a test passphrase
+- [x] **F-M3a-1 Start syncing.** Profile 1, NEXT_URL: Settings → Sync → fill in a test passphrase
       twice → "Create the vault". The key appears in groups of four with "Copy key"; save the key and
       the passphrase in your password manager (Brave offers to save the form). The status bar chip
       goes "Syncing…" then "Synced".
-- [ ] **F-M3a-2 Connect.** Profile 2, NEXT_URL: "Connect to my vault", paste the key (spaces are
+- [x] **F-M3a-2 Connect.** Profile 2, NEXT_URL: "Connect to my vault", paste the key (spaces are
       fine), the passphrase, a device name. A wrong passphrase is refused with a message first. With
       the right one, the tree fills in, images included (open one with "Show all files").
-- [ ] **F-M3a-3 Live edits.** Open the same note in both windows. Type in profile 1: within about 5 s
+- [x] **F-M3a-3 Live edits.** Open the same note in both windows. Type in profile 1: within about 5 s
       the text appears in profile 2 without a reload, and its cursor stays where it was. Ctrl+Z in
       profile 2 does not undo profile 1's typing.
-- [ ] **F-M3a-4 Tree changes.** Rename, create and move notes in profile 1: profile 2's tree follows
+- [x] **F-M3a-4 Tree changes.** Rename, create and move notes in profile 1: profile 2's tree follows
       within 30 s, and at once when you click into its window.
-- [ ] **F-M3a-5 Offline.** Turn the network off, edit in profile 1: the chip says "Offline · 1
+- [x] **F-M3a-5 Offline.** Turn the network off, edit in profile 1: the chip says "Offline · 1
       waiting". Turn it back on: "Synced", and the edit reaches profile 2.
-- [ ] **F-M3a-6 A conflict waits.** Turn the network off, edit the same note in both profiles, turn
+- [x] **F-M3a-6 A conflict waits.** Turn the network off, edit the same note in both profiles, turn
       it on. One profile's chip details list the note as "waiting for a merge" and nothing is lost on
       either side. (Merging arrives in M3b.)
-- [ ] **F-M3a-7 The database holds only ciphertext.** In the Firebase console → test database →
+- [x] **F-M3a-7 The database holds only ciphertext.** In the Firebase console → test database →
       Data, open `/tamandua/<your key>/items`: names and texts are unreadable base64; only ids,
       revisions, times, sizes and kinds are plain.
-- [ ] **F-M3a-8 Recovery tool.** From the repository folder, run the command below and type the
-      passphrase. The folder holds your test notes as `.md` files.
+- [x] **F-M3a-8 Recovery tool.** From the repository folder, run the command below with `<key>`
+      replaced by the key itself (32 characters, no spaces, no angle brackets; "Copy key" gives that
+      form), and type the passphrase. The folder holds your test notes as `.md` files.
 
       ```bash
       node tools/recover.mjs --key <key> --out ~/recovered-test \
