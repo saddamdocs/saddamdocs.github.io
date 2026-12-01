@@ -94,6 +94,7 @@ export const sidebar = {
 export const notices = {
   undo: 'Undo',
   movedToTrash: (name: string) => `“${name}” moved to the Trash`,
+  deletedElsewhere: (name: string) => `“${name}” was deleted on another device`,
   moved: (name: string) => `“${name}” moved`,
   restored: (name: string) => `“${name}” restored`,
   deletedForever: (n: number) =>
@@ -271,13 +272,13 @@ export const syncText = {
   streamCheck: 'Change stream:',
   pending: (n: number) => (n === 1 ? '1 change to upload' : `${String(n)} changes to upload`),
   conflictBanner: (copy: string) =>
-    `Another device changed the same lines of this note. This device's text stays here; the other version is in "${copy}".`,
+    `Another device changed the same lines of this note. This device's text stays here; the other version is in “${copy}”.`,
   openOther: 'Open the other version',
   dismiss: 'Dismiss',
   deletionCancelled: (folder: string, item: string) =>
-    `"${folder}" was not deleted: "${item}" inside it was changed on another device.`,
+    `“${folder}” was not deleted: “${item}” inside it was changed on another device.`,
   foldersRestored: (names: readonly string[]) =>
     names.length === 1
-      ? `"${names[0] ?? ''}" came back from the Trash: something inside it was changed on a device that had not seen the deletion.`
+      ? `“${names[0] ?? ''}” came back from the Trash: something inside it was changed on a device that had not seen the deletion.`
       : `${String(names.length)} folders came back from the Trash: things inside them were changed on a device that had not seen the deletion.`,
 } as const;
