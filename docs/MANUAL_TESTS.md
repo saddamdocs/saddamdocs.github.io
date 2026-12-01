@@ -201,8 +201,8 @@ the new behaviour, not a fault.
 - [ ] **F-M3b-2 A deliberate conflict.** Open one note in both profiles. Both offline. Change the same
       line differently in each. Both online, click into each window. In one profile a gold banner at
       the top of the note says "Another device changed the same lines of this note…", the note keeps
-      that profile's text, and the tree has a new note `<name> (conflict <date> <time>, <other
-    device>)`. "Open the other version" opens it with the other profile's text. The other profile
+      that profile's text, and the tree has a new note named "(name) (conflict (date) (time), (other
+      device))". "Open the other version" opens it with the other profile's text. The other profile
       shows the same note and the same copy, with no banner. Neither text is lost.
 - [ ] **F-M3b-3 History before a merge.** In the profile that showed the banner in F-M3b-2, open the
       note's History (tab menu): the newest entry says "before a merge" and holds that profile's text
