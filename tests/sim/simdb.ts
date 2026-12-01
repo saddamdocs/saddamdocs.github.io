@@ -22,6 +22,8 @@ export class SimDatabase {
   readonly items = new Map<string, Stored>();
   readonly blobs = new Map<string, string>();
   head: { ts: number; id: string; rev: number } | null = null;
+  /** The `moved` marker, once written. */
+  moved: { ts: number; check: string } | null = null;
   /** The server clock, in ms. */
   time = 1_800_000_000_000;
   /** Raised by every accepted write; the settle loop watches it. */
@@ -91,6 +93,12 @@ export class SimTransport implements Transport {
   getHead(): Promise<unknown> {
     this.check('GET head');
     return Promise.resolve(structuredClone(this.db.head));
+  }
+
+  /** @returns The `moved` marker, or null. */
+  getMoved(): Promise<Record<string, unknown> | null> {
+    this.check('GET moved');
+    return Promise.resolve(structuredClone(this.db.moved));
   }
 
   /** Uploads one item (PLAN 5.8): a 401 when a rule refuses it. */

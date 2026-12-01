@@ -1,8 +1,9 @@
 <!--
   @component
   The sync chip in the status bar (PLAN 4.5, 4.9): "Synced", "Syncing…", "Offline · 3 waiting",
-  "Paused · passphrase needed", or "Sync problem" in red. Clicking it opens the details: what waits
-  for a merge, what could not be read, what is too large, the last error, and the last sync.
+  "Paused · passphrase needed", "Moved · new key needed", or "Sync problem" in red. Clicking it opens
+  the details: what could not be read (with "Overwrite with this device's copy"), what is too large,
+  the last error, Retry after a stop, and the last sync.
 
   Talks to: `app/session.svelte.ts` (`chip`, `syncDetails`), `strings.ts`.
 -->
@@ -30,6 +31,8 @@
         return t.chip.offline(chip.waiting);
       case 'paused':
         return t.chip.paused;
+      case 'moved':
+        return t.chip.moved;
       case 'problem':
         return t.chip.problem;
       default:
@@ -58,11 +61,32 @@
       {@const d = session.syncDetails}
       <div class="details" role="dialog" aria-label={t.detailsTitle} data-testid="sync-details">
         {#if session.chip.kind === 'problem'}<p class="problem">{session.chip.message}</p>{/if}
+        {#if session.chip.kind === 'moved'}<p>{t.movedDetails}</p>{/if}
+        {#if d.movedInvalid}<p>{t.movedInvalid}</p>{/if}
+        {#if d.stopped}
+          <button type="button" class="secondary" onclick={() => session.sync?.retry()}>
+            {t.retry}
+          </button>
+        {/if}
         <p>{t.lastSync(d.lastSync === null ? null : timeFormat.format(d.lastSync))}</p>
         {#if d.unreadable.length > 0}
           <p>{t.unreadable}</p>
           <ul>
-            {#each names(d.unreadable) as n (n)}<li>{n}</li>{/each}
+            {#each d.unreadable as id (id)}
+              <li>
+                {names([id])[0]}
+                {#if session.index.get(id) !== undefined && session.index.get(id)?.gone !== true}
+                  <button
+                    type="button"
+                    class="secondary"
+                    data-testid="overwrite"
+                    onclick={() => void session.overwriteWithLocal(id)}
+                  >
+                    {t.overwrite}
+                  </button>
+                {/if}
+              </li>
+            {/each}
           </ul>
         {/if}
         {#if d.tooLarge.length > 0}
@@ -93,7 +117,8 @@
   .chip:hover {
     background: var(--hover);
   }
-  .chip.paused {
+  .chip.paused,
+  .chip.moved {
     color: var(--text);
   }
   .chip.problem {

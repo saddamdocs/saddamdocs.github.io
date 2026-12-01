@@ -1117,6 +1117,35 @@ export class Vault {
   }
 
   /**
+   * Prepares "Overwrite with this device's copy" (PLAN 4.5, 6.3): the item takes the unreadable
+   * record's revision, so its next upload is that revision + 1, and it becomes dirty with no base,
+   * because the database's version could not be read.
+   *
+   * @param id - The item.
+   * @param rev - The revision of the record that does not open.
+   * @returns False when this device has no copy to send.
+   */
+  prepareOverwrite(id: string, rev: number): Promise<boolean> {
+    return this.run(async () => {
+      const current = this.items.get(id);
+      if (current === undefined || current.gone) return false;
+      const now = this.clock();
+      await this.commit([
+        {
+          ...current,
+          rev,
+          unreadable: false,
+          dirty: true,
+          dirtySince: current.dirtySince ?? now,
+          base: null,
+          seq: current.seq + 1,
+        },
+      ]);
+      return true;
+    });
+  }
+
+  /**
    * Records, on a folder whose deletion is about to go up, the latest database time this device
    * has seen (PLAN 6.3, F3). Sync bookkeeping only: the item's `seq` does not move.
    *
