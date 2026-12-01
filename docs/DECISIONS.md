@@ -411,5 +411,18 @@ M1 accepted with these changes.
 
 - The stream against the real `NEXT_DB`: Firebase may redirect an `EventSource` to another server;
   the CSP allows any `*.firebasedatabase.app` host, but only Felipe's test shows the real behaviour.
+  Settled at the gate: F-M3a-3 (an open note updating within about 5 s) passed in Brave.
 - In a Settings screenshot the first section button looked tinted after typing elsewhere; the
   computed style in tests is transparent. Cosmetic; noted for M8, which rebuilds Settings.
+
+### At the M3a gate (Felipe, 1 December 2026)
+
+All eight Fedora checks passed against the test database. Two points came up on the way:
+
+- **A note waiting for a merge leaves the chip at "Synced"**; only the chip's details name it. This
+  is as built (the chip counts items that can upload), and it goes away in M3b, where such a record
+  is merged instead of held.
+- **F-M3a-8's `<key>`** was typed literally, which the shell reads as a redirection. The check's text
+  should say to replace it with the key without spaces.
+
+M3a accepted.
