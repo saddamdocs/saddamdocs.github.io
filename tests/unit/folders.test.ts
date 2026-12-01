@@ -125,6 +125,22 @@ describe('F4: a deletion this device uploaded meets a change inside it, unseen',
   });
 });
 
+describe('F3 with the time the deletion had seen (M3c)', () => {
+  it('compares with deletionSeen rather than the deletion time', () => {
+    const index = new VaultIndex([
+      item('f', 'folder', '', { deleted: true, ts: 300, deletionSeen: 100 }),
+      item('n', 'note', F, { ts: 200 }),
+    ]);
+    // Older than the deletion, but not seen by the deleting device: the folder comes back.
+    expect(f3Restores(index)).toEqual(new Set([F]));
+    const seen = new VaultIndex([
+      item('f', 'folder', '', { deleted: true, ts: 300, deletionSeen: 250 }),
+      item('n', 'note', F, { ts: 200 }),
+    ]);
+    expect(f3Restores(seen).size).toBe(0);
+  });
+});
+
 describe('tree repair: cycles', () => {
   it('moves the smallest id of a loop to the root, the same on every device', () => {
     const index = new VaultIndex([

@@ -35,6 +35,13 @@ ends, `afterCatchUp` runs the folder rules F1 to F4 (`sync/folders.ts`), the cyc
 purge by the database's time (`sync/purge.ts`). What the user must know arrives as a `SyncNotice`
 (`Session.onSyncNotice`: the conflict banner, the snackbar).
 
+Whole-vault flows go through `SyncEngine.reconcile`: download everything, merge each record, mark
+what the database lacks to upload, run the rules, upload. "Connect to my vault" on the welcome
+screen (`boot.connectVault`) and in Settings → Sync (`boot.connectHere`, which first resets
+revisions for a key other than the last one), and "Repair sync", all use it. The other Settings →
+Sync flows (`checkPassphrase`, `forgetPassphrase`, `resumeSync`, `disconnectDevice`) and Settings →
+Data's `removeAllData` are in `app/boot.ts`, beside starting and connecting.
+
 A user action goes: component → `Session` method → `Vault` operation (one strict IndexedDB
 transaction) → the vault's listeners → `Session.index` replaced → components update. Typing goes:
 CodeMirror → `NoteSaver.edit()` → timer → `Vault.saveText()`.
@@ -93,9 +100,9 @@ CodeMirror → `NoteSaver.edit()` → timer → `Vault.saveText()`.
 | `src/lib/sync/crypto.ts`          | Key derivation, seal and open, deflate (PLAN 5.6)                                                                                           |
 | `src/lib/sync/format.ts`          | Local items ↔ database records, validation, limits                                                                                          |
 | `src/lib/sync/keys.ts`            | "Start a new synced vault", "Connect to my vault"                                                                                           |
-| `src/lib/sync/engine.ts`          | `SyncEngine`: upload schedule, push, pull, merges, tombstones, the rules after a catch-up, the chip                                         |
+| `src/lib/sync/engine.ts`          | `SyncEngine`: upload schedule, push, pull, merges, tombstones, the rules after a catch-up, the `moved` check, reconcile, the chip           |
 | `src/lib/sync/merge.ts`           | The merge table of PLAN 6.3 as pure functions; conflict copy names                                                                          |
-| `src/lib/sync/folders.ts`         | F1 to F4, the cycle repair, the upload order around deleted folders                                                                         |
+| `src/lib/sync/folders.ts`         | F1 to F4 (F3 with `deletionSeen`), the cycle repair, the upload order around deleted folders                                                |
 | `src/lib/sync/purge.ts`           | Which Trash entries are past their time by the database's clock (I9)                                                                        |
 | `src/lib/probe/`                  | Spike B and D probe page (next channel only)                                                                                                |
 | `src/lib/ui/`                     | Components: Shell, Sidebar, FileTree, TrashView, TabBar, NoteEditor, StatusBar, Welcome, Screen, Snackbar, ConfirmDialog, ContextMenu, Icon |
@@ -105,6 +112,7 @@ CodeMirror → `NoteSaver.edit()` → timer → `Vault.saveText()`.
 | `tests/rules/`                    | Vitest against the emulator                                                                                                                 |
 | `tests/sync/`                     | Vitest: two or three devices' engines against the emulator                                                                                  |
 | `tests/sim/`                      | The three-device simulation on a simulated database (PLAN 8), its regressions, and a seed replayer                                          |
+| `tests/perf/`                     | Budget measurements in Playwright (`npm run test:perf`, not in CI): the initial sync of 5,000 notes                                         |
 | `tests/ui/`                       | Playwright against `vite preview` of the next and emulator builds                                                                           |
 | `tests/support/`                  | Emulator helpers and UI helpers                                                                                                             |
 

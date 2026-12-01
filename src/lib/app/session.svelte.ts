@@ -85,6 +85,8 @@ export class Session {
    * move, PLAN 4.3); the shell keys the editor on it, so the editor reloads the text.
    */
   textEpoch: Record<string, number> = $state({});
+  /** This device's name, recorded on every change and in conflict copies (PLAN 4.13). */
+  deviceName = $state('');
   /**
    * Notes whose merge made a conflict copy, with the copy's id (PLAN 4.5): the note shows a banner
    * offering "Open the other version" until dismissed. Kept for this session only.
@@ -136,7 +138,9 @@ export class Session {
     readonly saves: SaveRegistry,
     workspace: Workspace,
     readonly notices: Notices,
+    private readonly device: { name: string } = { name: '' },
   ) {
+    this.deviceName = device.name;
     this.index = vault.index;
     this.settings = settingsStore.current;
     // PLAN 4.6: a tab whose note no longer exists is skipped silently on start-up.
@@ -701,6 +705,42 @@ export class Session {
   }
 
   /**
+   * Disconnects the interface from sync (Disconnect, Forget the passphrase).
+   */
+  detachSync(): void {
+    this.sync = null;
+    this.syncKey = null;
+    this.syncDetails = null;
+    this.chip = { kind: 'off' };
+  }
+
+  /**
+   * Renames this device (PLAN 4.13, "Device name"): later changes record the new name.
+   *
+   * @param name - The new name; blank names are refused.
+   * @returns Resolves when stored.
+   */
+  async setDeviceName(name: string): Promise<void> {
+    const trimmed = name.trim();
+    if (trimmed === '') return;
+    this.device.name = trimmed;
+    this.deviceName = trimmed;
+    await this.vault.db.put('state', { name: 'deviceName', value: trimmed });
+  }
+
+  /**
+   * An estimate of what this vault stores in the database (PLAN 4.5, Settings → Sync): every
+   * item's size, sealed (base64 adds a third) plus its metadata, against the free plan's 1 GB.
+   *
+   * @returns Bytes.
+   */
+  databaseEstimate(): number {
+    let bytes = 0;
+    for (const item of this.index.byId.values()) bytes += item.gone ? 300 : 400 + item.size * 1.34;
+    return Math.round(bytes);
+  }
+
+  /**
    * Whether a note is open in an editor now (PLAN 5.8: a change to it is caught up within 250 ms).
    *
    * @param itemId - The note.
@@ -764,6 +804,20 @@ export class Session {
       this.notices.notify(syncText.deletionCancelled(name(notice.folderId), name(notice.itemId)));
     } else {
       this.notices.notify(syncText.foldersRestored(notice.folderIds.map(name)));
+    }
+  }
+
+  /**
+   * "Overwrite with this device's copy" from the sync details (PLAN 4.5).
+   *
+   * @param itemId - An item whose version in the database cannot be read.
+   * @returns Resolves when the upload is queued; a failure is reported.
+   */
+  async overwriteWithLocal(itemId: string): Promise<void> {
+    try {
+      await this.sync?.overwriteWithLocal(itemId);
+    } catch (error) {
+      this.fail('overwrite-failed', error);
     }
   }
 

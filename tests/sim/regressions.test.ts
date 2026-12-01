@@ -208,4 +208,30 @@ describe('regressions found by the simulation (M3b)', () => {
       expect(await d.vault.readText(n.id)).toBe('B wrote this');
     }
   });
+
+  it('a change that lands between the deleting catch-up and the deletion survives a purge (M3c)', async () => {
+    const b = await device('B');
+    const c = await device('C');
+    const f = ok(await c.vault.createFolder('', 'f1'));
+    await settle(b, c);
+    ok(await c.vault.delete(f.id));
+    const n = ok(await b.vault.createNote(f.id, 'n'));
+    await b.vault.saveText(n.id, 'B wrote this');
+    // B's upload lands after C's catch-up and before C's deletion, and C's network drops in the
+    // same instant, before the catch-up that follows its upload (F4's blind spot); C then stays away.
+    c.transport.beforeNextPut = async () => {
+      await pushAll(b);
+      c.transport.online = false;
+    };
+    await expect(c.engine.pushNext()).rejects.toBeInstanceOf(RestFailure);
+    expect(db.items.get(f.id)?.deleted).toBe(true);
+    expect(c.vault.index.get(f.id)?.deletionSeen).toBeLessThan(db.items.get(n.id)?.ts ?? 0);
+    // Past the Trash time, B catches up: the deletion had not seen B's note, so B brings the
+    // folder back (F3) before any purge.
+    db.advance(31 * DAY);
+    ok(await b.vault.createNote('', 'later'));
+    await settle(b);
+    expect(b.vault.index.isLive(f.id)).toBe(true);
+    expect(await b.vault.readText(n.id)).toBe('B wrote this');
+  });
 });

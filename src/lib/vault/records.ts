@@ -26,6 +26,7 @@ export function metaOf(item: ItemRecord): ItemMeta {
     device: item.device,
     deleted: item.deleted,
     deletedAt: item.deletedAt,
+    deletionSeen: item.deletionSeen ?? null,
     mime: item.mime,
     sha256: item.sha256,
     extra: { ...item.extra },
@@ -106,8 +107,10 @@ export function changed(
   return {
     ...old,
     ...patch,
-    // Out of the Trash, a folder's deletion is no longer this device's (PLAN 6.3, F4).
+    // Out of the Trash, a folder's deletion is no longer this device's (PLAN 6.3, F4); a new
+    // deletion records what was seen only when it goes up (F3).
     deletedHere: patch.deleted === false ? false : old.deletedHere,
+    deletionSeen: patch.deleted === undefined ? old.deletionSeen : null,
     updated: now,
     device,
     dirty: true,

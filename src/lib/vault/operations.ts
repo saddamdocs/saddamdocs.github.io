@@ -1117,6 +1117,103 @@ export class Vault {
   }
 
   /**
+   * Prepares "Overwrite with this device's copy" (PLAN 4.5, 6.3): the item takes the unreadable
+   * record's revision, so its next upload is that revision + 1, and it becomes dirty with no base,
+   * because the database's version could not be read.
+   *
+   * @param id - The item.
+   * @param rev - The revision of the record that does not open.
+   * @returns False when this device has no copy to send.
+   */
+  prepareOverwrite(id: string, rev: number): Promise<boolean> {
+    return this.run(async () => {
+      const current = this.items.get(id);
+      if (current === undefined || current.gone) return false;
+      const now = this.clock();
+      await this.commit([
+        {
+          ...current,
+          rev,
+          unreadable: false,
+          dirty: true,
+          dirtySince: current.dirtySince ?? now,
+          base: null,
+          seq: current.seq + 1,
+        },
+      ]);
+      return true;
+    });
+  }
+
+  /**
+   * Prepares connecting to a key other than the one this device last used (PLAN 6.3, "Reconcile"):
+   * every item's `rev` becomes 0 and its database time is forgotten, so everything merges with
+   * the new vault's records or uploads as new. `base` and `baseText` are kept. Local tombstones,
+   * which mean nothing under another key, are removed.
+   *
+   * @returns Resolves when stored.
+   */
+  resetSync(): Promise<void> {
+    return this.run(async () => {
+      const put: ItemRecord[] = [];
+      const remove: string[] = [];
+      for (const item of this.items.values()) {
+        if (item.gone) remove.push(item.id);
+        else put.push({ ...item, rev: 0, ts: null, unreadable: false, deletedHere: false });
+      }
+      if (put.length > 0 || remove.length > 0) await this.commit(put, [], remove, [], [], 'sync');
+    });
+  }
+
+  /**
+   * Reconcile step 4 (PLAN 6.3): every local item the database lacks uploads as new (`rev` 0,
+   * dirty); a local tombstone of an item the database never had is removed. Nothing local is ever
+   * deleted because the database lacks it.
+   *
+   * @param present - Ids of every item in the database.
+   * @returns Resolves when stored.
+   */
+  prepareMissing(present: ReadonlySet<string>): Promise<void> {
+    return this.run(async () => {
+      const now = this.clock();
+      const put: ItemRecord[] = [];
+      const remove: string[] = [];
+      for (const item of this.items.values()) {
+        if (present.has(item.id)) continue;
+        if (item.gone) remove.push(item.id);
+        else if (item.rev !== 0 || !item.dirty)
+          put.push({
+            ...item,
+            rev: 0,
+            ts: null,
+            dirty: true,
+            dirtySince: item.dirtySince ?? now,
+            base: null,
+            seq: item.seq + 1,
+            needsBlob: false,
+          });
+      }
+      if (put.length > 0 || remove.length > 0) await this.commit(put, [], remove, [], [], 'local');
+    });
+  }
+
+  /**
+   * Records, on a folder whose deletion is about to go up, the latest database time this device
+   * has seen (PLAN 6.3, F3). Sync bookkeeping only: the item's `seq` does not move.
+   *
+   * @param id - The folder.
+   * @param seen - This device's cursor, just after a catch-up.
+   * @returns Resolves when stored.
+   */
+  setDeletionSeen(id: string, seen: number): Promise<void> {
+    return this.run(async () => {
+      const current = this.items.get(id);
+      if (current === undefined || !current.deleted) return;
+      await this.commit([{ ...current, deletionSeen: seen }], [], [], [], [], 'sync');
+    });
+  }
+
+  /**
    * Records the database time of the revision this device already has (PLAN 6.3, "Pull" step 1:
    * an upload with `print=silent` does not return it), or marks an item unreadable.
    *

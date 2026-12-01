@@ -71,13 +71,24 @@ describe('round trips (PLAN 5.5)', () => {
     expect(d.ts).toBe(1_800_000_000_000);
   });
 
-  it('a deleted folder keeps deletedAt; a file keeps its type and hash; settings keep their text', async () => {
+  it('a deleted folder keeps deletedAt and deletionSeen; a file keeps its type and hash; settings keep their text', async () => {
     const folder = await decodeItem(
       key,
       'mi0abcde0000000000aa',
-      stored(await encodeItem(key, rec('folder', { deleted: true, deletedAt: 30 }), null, 2)),
+      stored(
+        await encodeItem(
+          key,
+          rec('folder', { deleted: true, deletedAt: 30, deletionSeen: 1_800_000_000_000 }),
+          null,
+          2,
+        ),
+      ),
     );
-    expect(folder).toMatchObject({ deleted: true, text: null, meta: { deletedAt: 30 } });
+    expect(folder).toMatchObject({
+      deleted: true,
+      text: null,
+      meta: { deletedAt: 30, deletionSeen: 1_800_000_000_000, extra: {} },
+    });
     const file = await decodeItem(
       key,
       'mi0abcde0000000000aa',

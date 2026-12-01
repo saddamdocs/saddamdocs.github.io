@@ -236,3 +236,31 @@ export async function verifyCheck(key: CryptoKey, check: string): Promise<boolea
     return false;
   }
 }
+
+/**
+ * Seals the marker written under the old key when the vault moves (PLAN 5.6, 6.3: "Move to a new
+ * key"). Used by M11's move, and by tests.
+ *
+ * @param key - The old vault's key.
+ * @returns The value for `moved.check`.
+ */
+export function makeMovedCheck(key: CryptoKey): Promise<string> {
+  return seal(key, encoder.encode(MOVED_PLAINTEXT), AAD.moved);
+}
+
+/**
+ * Checks a `moved` marker (PLAN 6.3, "Catch-up" step 1; I7): only a marker sealed with the vault's
+ * key is believed.
+ *
+ * @param key - The vault's key.
+ * @param check - `moved.check`.
+ * @returns True when the marker opens.
+ */
+export async function verifyMovedCheck(key: CryptoKey, check: string): Promise<boolean> {
+  try {
+    return new TextDecoder().decode(await open(key, check, AAD.moved)) === MOVED_PLAINTEXT;
+  } catch {
+    // A marker that does not open is not believed (I7); the caller reports it.
+    return false;
+  }
+}
