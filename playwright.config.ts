@@ -51,6 +51,8 @@ export default defineConfig({
   ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // PLAN 8, "Budgets": measurements, run only by `npm run test:perf`.
+    { name: 'perf', testDir: 'tests/perf', use: { ...devices['Desktop Chrome'] } },
     ...(existsSync(BRAVE_PATH)
       ? [
           {

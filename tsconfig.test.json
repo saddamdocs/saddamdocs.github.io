@@ -11,6 +11,7 @@
     "tests/unit/**/*.ts",
     "tests/sync/**/*.ts",
     "tests/sim/**/*.ts",
+    "tests/perf/**/*.ts",
     "scripts/format1-fixture.ts"
   ]
 }
