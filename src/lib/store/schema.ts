@@ -79,6 +79,12 @@ export interface ItemRecord extends ItemMeta {
    * written before M3b, which reads as false.
    */
   needsBlob?: boolean;
+  /**
+   * For folders marked deleted: this device made that deletion and it reached the database, so a
+   * change inside the folder that arrives later is one this device had not seen (PLAN 6.3, F4).
+   * Local only, never uploaded; absent reads as false.
+   */
+  deletedHere?: boolean;
 }
 
 /** One record of the `texts` store: the text of a note or of the settings item. */

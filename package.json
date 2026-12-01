@@ -20,6 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:unit": "vitest run --project unit",
+    "test:sim": "vitest run --project sim",
     "test:rules": "firebase emulators:exec --project demo-tamandua --only database \"vitest run --project rules\"",
     "test:ui": "npm run build:next && npm run build:emulator && firebase emulators:exec --project demo-tamandua --only database \"playwright test --project chromium\"",
     "test:brave": "npm run build:next && npm run build:emulator && firebase emulators:exec --project demo-tamandua --only database \"playwright test --project brave\"",

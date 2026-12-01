@@ -20,7 +20,14 @@ import type { ItemRecord } from '../store/schema.ts';
 import type { Vault, VaultChange } from '../vault/operations.ts';
 import { metaOf } from '../vault/records.ts';
 import { OpenError } from './crypto.ts';
-import { cycleBreaks, f1Restores, f2Cancels, f3Restores, folderMustWait } from './folders.ts';
+import {
+  cycleBreaks,
+  f1Restores,
+  f2Cancels,
+  f3Restores,
+  f4Restores,
+  folderMustWait,
+} from './folders.ts';
 import {
   FormatError,
   decodeItem,
@@ -531,8 +538,20 @@ export class SyncEngine {
     const rev = item.rev + 1;
     let blob: string | null | undefined;
     let record;
+    // PLAN 6.3, F4: a folder deleted forever whose deletion to the Trash is not in the database yet
+    // first uploads that Trash state, so the catch-up after it can still bring it back when it
+    // finds a change inside it that this device had not seen. The tombstone follows.
+    const trashFirst =
+      item.gone && item.kind === 'folder' && item.rev > 0 && item.base?.deleted !== true;
     try {
-      if (item.gone) {
+      if (trashFirst) {
+        record = await encodeItem(
+          this.key,
+          { ...item, gone: false, deleted: true, deletedAt: item.deletedAt ?? item.updated },
+          null,
+          rev,
+        );
+      } else if (item.gone) {
         record = await encodeTombstone(this.key, id, item.kind, rev);
         if (item.kind === 'file') blob = null;
       } else {
@@ -562,7 +581,18 @@ export class SyncEngine {
       }
       throw error;
     }
+    if (trashFirst) {
+      await this.vault.markTrashUploaded(id, rev, source);
+      await this.catchUp();
+      return;
+    }
     await this.vault.markUploaded(id, rev, item.seq, source);
+    if (item.kind === 'folder' && item.deleted && !item.gone && item.base?.deleted !== true) {
+      // PLAN 6.3, F4: a change inside the folder that reached the database just before this
+      // deletion was not seen when deleting. Catch up at once, so F4 finds it while this device
+      // is still online, before anyone can purge the folder.
+      await this.catchUp();
+    }
   }
 
   /** After a 401: another device wrote first, or the rules refused (PLAN 6.3, "Push" step 5). */
@@ -634,8 +664,8 @@ export class SyncEngine {
   }
 
   /**
-   * What runs when all the records of a catch-up are applied (PLAN 6.3): the folder rules, the
-   * tree repair and the purge, in that order.
+   * What runs when all the records of a catch-up are applied (PLAN 6.3): the folder rules (F1 to
+   * F4), the tree repair and the purge, in that order.
    */
   private async afterCatchUp(arrived: Arrived): Promise<void> {
     // F2 first: a cancelled deletion is never uploaded, so F1 and F3 must not see it as one.
@@ -646,7 +676,11 @@ export class SyncEngine {
         this.host.notify({ kind: 'deletion-cancelled', folderId, itemId });
     }
     const index = this.vault.index;
-    const restore = new Set([...f1Restores(index, arrived.deletedFolders), ...f3Restores(index)]);
+    const restore = new Set([
+      ...f1Restores(index, arrived.deletedFolders),
+      ...f3Restores(index),
+      ...f4Restores(index, arrived.items),
+    ]);
     if (restore.size > 0) {
       await this.vault.restoreFolders(restore);
       this.host.notify({ kind: 'folders-restored', folderIds: [...restore] });
@@ -699,7 +733,7 @@ export class SyncEngine {
     }
     this.unreadable.delete(id);
     if (decoded.gone) {
-      await this.pullTombstone(id, decoded.kind, rev, ts);
+      await this.pullTombstone(id, decoded.kind, rev, ts, arrived);
       return;
     }
     if (decoded.kind === 'folder' && decoded.deleted) arrived.deletedFolders.add(id);
@@ -768,10 +802,21 @@ export class SyncEngine {
     }
     // Step 5: merge against the base. A clean item whose editor holds typing not saved yet merges
     // too, with its stored text as the base.
-    const baseText = item.dirty ? (stored?.baseText ?? storedText) : storedText;
+    let baseMeta = item.dirty ? item.base : metaOf(item);
+    let baseText = item.dirty ? (stored?.baseText ?? storedText) : storedText;
+    if (item.rev === 0) {
+      // This device never recorded an upload of the item, yet the database has it: its upload
+      // reached the database and the page closed before the local commit. Revision 1 is exactly
+      // that upload, so it is the base and the edits made since win. A later revision was built on
+      // it by another device; the base is then unknown, and an empty one makes any disagreement a
+      // conflict copy rather than a loss (I5).
+      const own = decoded.rev === 1;
+      baseMeta = own ? decoded.meta : null;
+      baseText = decoded.text === null ? null : own ? decoded.text : '';
+    }
     const outcome = mergeItem({
       kind: decoded.kind,
-      baseMeta: item.dirty ? item.base : metaOf(item),
+      baseMeta,
       baseText,
       ours: { meta: metaOf(item), text: ours },
       oursGone: item.gone,
@@ -796,6 +841,7 @@ export class SyncEngine {
     kind: ItemRecord['kind'],
     rev: number,
     ts: number,
+    arrived: Arrived,
   ): Promise<void> {
     if (kind === 'note' && this.host.isOpen(id)) await this.host.flushNote(id);
     const item = this.vault.index.get(id);
@@ -817,7 +863,11 @@ export class SyncEngine {
         hasBytes: item.kind !== 'file' || (await this.vault.readFile(id)) !== null,
       };
     }
-    await this.vault.applyTombstone(id, kind, rev, ts, tombstoneAction(local));
+    const action = tombstoneAction(local);
+    await this.vault.applyTombstone(id, kind, rev, ts, action);
+    // A folder that only moved to the Trash here is a folder deletion that arrived: rule F1 brings
+    // it back when this device has changes inside it that are not uploaded yet.
+    if (action === 'trash' && kind === 'folder') arrived.deletedFolders.add(id);
   }
 
   /**

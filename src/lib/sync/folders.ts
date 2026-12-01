@@ -1,5 +1,5 @@
 /**
- * A folder's deletion against changes inside it (PLAN 6.3, rules F1 to F3), the tree repair after
+ * A folder's deletion against changes inside it (PLAN 6.3, rules F1 to F3, and F4 added at M3b), the tree repair after
  * pulling (cycles), and the upload order around deleted folders (PLAN 5.8). Deleting a folder
  * marks only the folder, so the merge table alone cannot see a change another device made inside
  * it; these rules can.
@@ -66,9 +66,9 @@ export function f1Restores(index: VaultIndex, arrived: Iterable<string>): Set<st
 }
 
 /**
- * Rule F2: this device deleted a folder and has not uploaded that yet, and a catch-up brought a
- * newer revision of an item inside it, or a new item inside it. The deletion is cancelled on this
- * device and never uploaded.
+ * Rule F2: this device deleted a folder, to the Trash or forever, and has not uploaded that yet,
+ * and a catch-up brought a newer revision of an item inside it, or a new item inside it. The
+ * deletion is cancelled on this device and never uploaded.
  *
  * @param index - The vault after the catch-up's records were applied.
  * @param arrived - Items whose records this catch-up applied.
@@ -79,10 +79,16 @@ export function f2Cancels(index: VaultIndex, arrived: Iterable<string>): Map<str
   for (const id of arrived) {
     const item = index.get(id);
     if (item === undefined || item.gone || item.deleted) continue;
-    for (const ancestor of index.ancestors(id)) {
-      if (ancestor.deleted && ancestor.dirty && ancestor.base?.deleted !== true) {
-        if (!cancel.has(ancestor.id)) cancel.set(ancestor.id, id);
-      }
+    // Follow the stored parents, not the tree's: a folder this device deleted forever (a local
+    // tombstone not uploaded yet) is no longer in the tree, but its deletion must be cancelled too.
+    let parent = item.parent;
+    for (let steps = 0; parent !== '' && steps <= index.byId.size; steps += 1) {
+      const folder = index.get(parent);
+      if (folder === undefined || folder.kind !== 'folder') break;
+      const pending =
+        folder.dirty && (folder.gone || (folder.deleted && folder.base?.deleted !== true));
+      if (pending && !cancel.has(folder.id)) cancel.set(folder.id, id);
+      parent = folder.parent;
     }
   }
   return cancel;
@@ -104,6 +110,39 @@ export function f3Restores(index: VaultIndex): Set<string> {
     const deletedAt = folder.ts;
     if (inside(index, folder.id).some((i) => i.ts !== null && i.ts > deletedAt))
       restore.add(folder.id);
+  }
+  return restore;
+}
+
+/**
+ * Rule F4 (asked, 1 December 2026): this device deleted a folder, to the Trash or forever, and
+ * that deletion reached the database, and a catch-up then brings a new item inside it, or a newer
+ * revision of one. The
+ * change was made before the deletion reached the database (F3 covers the later ones) and this
+ * device had not seen it when it deleted, so the folder comes back, with every deleted folder
+ * between it and the item, as in F1. Only the deleting device can know what it had seen; the
+ * restore then reaches the others as an ordinary change.
+ *
+ * @param index - The vault after the catch-up's records were applied.
+ * @param arrived - Items whose records this catch-up applied.
+ * @returns Folders to bring back out of the Trash.
+ */
+export function f4Restores(index: VaultIndex, arrived: Iterable<string>): Set<string> {
+  const restore = new Set<string>();
+  for (const id of arrived) {
+    const item = index.get(id);
+    if (item === undefined || item.gone || item.deleted) continue;
+    // Follow the stored parents: a folder this device deleted forever is no longer in the tree.
+    const chain: ItemRecord[] = [];
+    let parent = item.parent;
+    for (let steps = 0; parent !== '' && steps <= index.byId.size; steps += 1) {
+      const folder = index.get(parent);
+      if (folder === undefined || folder.kind !== 'folder') break;
+      if (folder.deleted || folder.gone) chain.push(folder);
+      if ((folder.deleted || folder.gone) && folder.deletedHere === true)
+        for (const f of chain) restore.add(f.id);
+      parent = folder.parent;
+    }
   }
   return restore;
 }

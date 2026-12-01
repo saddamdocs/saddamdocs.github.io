@@ -10,6 +10,7 @@ import {
   f1Restores,
   f2Cancels,
   f3Restores,
+  f4Restores,
   folderMustWait,
 } from '../../src/lib/sync/folders.ts';
 import { DAY_MS, expiredBySync } from '../../src/lib/sync/purge.ts';
@@ -98,6 +99,29 @@ describe('F3: an item inside a deleted folder is newer than the deletion', () =>
       item('n', 'note', F, { ts: 300, deleted: true }),
     ]);
     expect(f3Restores(selfDeleted).size).toBe(0);
+  });
+});
+
+describe('F4: a deletion this device uploaded meets a change inside it, unseen', () => {
+  it('brings the folder back, also when it was deleted forever here', () => {
+    const trashed = new VaultIndex([
+      item('f', 'folder', '', { deleted: true, deletedHere: true }),
+      item('n', 'note', F, { rev: 1 }),
+    ]);
+    expect(f4Restores(trashed, [N])).toEqual(new Set([F]));
+    const gone = new VaultIndex([
+      item('f', 'folder', '', { deleted: true, gone: true, deletedHere: true }),
+      item('n', 'note', F, { rev: 1 }),
+    ]);
+    expect(f4Restores(gone, [N])).toEqual(new Set([F]));
+  });
+
+  it("leaves another device's deletion alone (that one is F3's)", () => {
+    const index = new VaultIndex([
+      item('f', 'folder', '', { deleted: true }),
+      item('n', 'note', F, { rev: 1 }),
+    ]);
+    expect(f4Restores(index, [N]).size).toBe(0);
   });
 });
 

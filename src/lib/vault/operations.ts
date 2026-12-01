@@ -767,10 +767,24 @@ export class Vault {
       const current = this.items.get(id);
       if (current === undefined) return;
       const same = current.seq === seq;
+      // PLAN 6.3, F4: this upload carried this device's deletion of a folder.
+      const sent = uploaded.item;
+      const deletedHere =
+        sent.kind === 'folder' && sent.deleted && !sent.gone && sent.base?.deleted !== true
+          ? true
+          : current.deletedHere;
       // The bytes went up with this revision, whatever happened meanwhile.
       const record: ItemRecord = same
-        ? { ...current, rev, dirty: false, dirtySince: null, base: null, needsBlob: false }
-        : { ...current, rev, base: metaOf(uploaded.item), needsBlob: false };
+        ? {
+            ...current,
+            rev,
+            dirty: false,
+            dirtySince: null,
+            base: null,
+            needsBlob: false,
+            deletedHere,
+          }
+        : { ...current, rev, base: metaOf(uploaded.item), needsBlob: false, deletedHere };
       const texts: TextRecord[] = [];
       if (uploaded.text !== null) {
         const stored = await this.db.get('texts', id);
@@ -817,6 +831,8 @@ export class Vault {
         dirtySince: null,
         base: null,
         unreadable: false,
+        // Another device's version: a deletion in it is not this device's (PLAN 6.3, F4).
+        deletedHere: false,
       };
       const texts: TextRecord[] = text === null ? [] : [{ id, text, baseText: null }];
       await this.commit([record], texts, [], [], [], 'remote');
@@ -882,6 +898,15 @@ export class Vault {
           (outcome.text !== null && outcome.text !== remote.text);
         const meta = differs ? outcome.meta : remote.meta;
         const text = outcome.text ?? null;
+        // PLAN 6.3, F4: this device's pending deletion of a folder met a deletion in the database
+        // (its own upload from a page that closed, or another device's): it stands as this
+        // device's deletion too. Out of the Trash, the mark goes.
+        const ownDeletion =
+          current.kind === 'folder' &&
+          current.deleted &&
+          current.dirty &&
+          current.base?.deleted !== true;
+        const deletedHere = meta.deleted ? ownDeletion || current.deletedHere === true : false;
         records.push({
           ...current,
           ...meta,
@@ -895,6 +920,7 @@ export class Vault {
           base: differs ? remote.meta : null,
           unreadable: false,
           needsBlob: current.kind === 'file' && current.gone ? false : current.needsBlob,
+          deletedHere,
         });
         if (text !== null) texts.push({ id, text, baseText: differs ? remote.text : null });
       }
@@ -962,14 +988,24 @@ export class Vault {
         action === 'trash'
           ? changed(current, { deleted: true, deletedAt: now }, now, this.device())
           : current;
+      // The old base described an earlier revision, not this tombstone: it no longer says what the
+      // database holds, so nothing may treat the item as matching it (F2's cancel, a later merge).
       await this.commit([
-        { ...record, rev, ts, needsBlob, dirty: true, dirtySince: record.dirtySince ?? now },
+        {
+          ...record,
+          rev,
+          ts,
+          needsBlob,
+          dirty: true,
+          dirtySince: record.dirtySince ?? now,
+          base: null,
+        },
       ]);
     });
   }
 
   /**
-   * Brings folders back out of the Trash as ordinary changes that upload (PLAN 6.3, F1 and F3).
+   * Brings folders back out of the Trash as ordinary changes that upload (PLAN 6.3, F1, F3, F4).
    *
    * @param ids - Folders marked deleted.
    * @returns Resolves when stored.
@@ -979,16 +1015,44 @@ export class Vault {
       const now = this.clock();
       const records = [...ids]
         .map((id) => this.items.get(id))
-        .filter((i): i is ItemRecord => i !== undefined && !i.gone && i.deleted)
-        .map((i) => changed(i, { deleted: false, deletedAt: null }, now, this.device()));
+        .filter(
+          (i): i is ItemRecord =>
+            i !== undefined &&
+            i.kind === 'folder' &&
+            (i.deleted || (i.gone && i.deletedHere === true)),
+        )
+        // A folder this device deleted forever comes back too (F4): its record still holds its
+        // name and place, and folders have no content to lose.
+        .map((i) =>
+          changed(i, { deleted: false, deletedAt: null, gone: false }, now, this.device()),
+        );
       if (records.length > 0) await this.commit(records);
     });
   }
 
   /**
-   * Cancels this device's deletions of folders that were not uploaded yet (PLAN 6.3, F2): the mark
-   * goes, and a folder whose only change was that deletion becomes clean again, so nothing of it
-   * is ever uploaded.
+   * Records that a folder this device deleted forever reached the database as a deletion to the
+   * Trash first (PLAN 6.3, F4): `rev` and `base` move to that upload, and the item stays dirty, a
+   * local tombstone still to upload once the catch-up after it has found nothing new inside.
+   *
+   * @param id - The folder.
+   * @param rev - The revision just written (the Trash state).
+   * @param uploaded - What was uploaded, as read for the upload.
+   * @returns Resolves when stored.
+   */
+  markTrashUploaded(id: string, rev: number, uploaded: UploadSource): Promise<void> {
+    return this.run(async () => {
+      const current = this.items.get(id);
+      if (current === undefined) return;
+      const base = { ...metaOf(uploaded.item), deleted: true };
+      await this.commit([{ ...current, rev, base, deletedHere: true }], [], [], [], [], 'sync');
+    });
+  }
+
+  /**
+   * Cancels this device's deletions of folders, to the Trash or forever, that were not uploaded
+   * yet (PLAN 6.3, F2): the deletion goes, and a folder whose only change was that deletion becomes
+   * the database's version again, clean, so nothing of it is ever uploaded.
    *
    * @param ids - Folders deleted here and not uploaded.
    * @returns Resolves when stored.
@@ -998,15 +1062,37 @@ export class Vault {
       const records: ItemRecord[] = [];
       for (const id of ids) {
         const item = this.items.get(id);
-        if (item === undefined || item.gone || !item.deleted) continue;
+        if (item === undefined || item.kind !== 'folder' || !(item.deleted || item.gone)) continue;
         const base = item.base;
-        const unchanged =
-          base !== null && item.rev > 0 && base.name === item.name && base.parent === item.parent;
-        records.push(
-          unchanged
-            ? { ...item, ...base, dirty: false, dirtySince: null, base: null, seq: item.seq + 1 }
-            : { ...item, deleted: false, deletedAt: null, seq: item.seq + 1 },
-        );
+        if (
+          base !== null &&
+          item.rev > 0 &&
+          base.name === item.name &&
+          base.parent === item.parent
+        ) {
+          // The deletion was the only change: back to the database's version, clean.
+          records.push({
+            ...item,
+            ...base,
+            gone: false,
+            dirty: false,
+            dirtySince: null,
+            base: null,
+            seq: item.seq + 1,
+          });
+        } else {
+          // Other changes stay and upload; only the deletion goes. A folder deleted forever comes
+          // back out of the Trash with it.
+          records.push({
+            ...item,
+            gone: false,
+            // It stays in the Trash only when the database already has it there (F3 may then
+            // bring it out); this device's own deletion is what is cancelled.
+            deleted: base?.deleted === true,
+            deletedAt: base?.deleted === true ? item.deletedAt : null,
+            seq: item.seq + 1,
+          });
+        }
       }
       if (records.length > 0) await this.commit(records);
     });
