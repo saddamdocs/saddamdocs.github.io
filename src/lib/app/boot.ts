@@ -15,13 +15,15 @@ import { PURGE_INTERVAL_MS } from '../config.ts';
 import { defaultDeviceName } from '../device.ts';
 import { applyAppearance } from '../settings/apply.ts';
 import { SettingsStore } from '../settings/store.ts';
-import { openVault, writeTx, type VaultDb } from '../store/db.ts';
+import { deleteDB } from 'idb';
+import { DB_NAME, openVault, writeTx, type VaultDb } from '../store/db.ts';
 import { logEvent } from '../store/log.ts';
 import { requestPersistence } from '../store/persist.ts';
 import { readNumber, writeState } from '../store/state.ts';
 import { SyncEngine } from '../sync/engine.ts';
 import {
   createVault,
+  keyFingerprint,
   newSyncKey,
   unlockVault,
   type Unlocked,
@@ -93,9 +95,11 @@ export async function startLocalVault(db: VaultDb, notices: Notices): Promise<Se
  */
 async function startSession(db: VaultDb, notices: Notices): Promise<Session> {
   const stored = (await db.get('state', 'deviceName'))?.value;
-  const deviceName =
-    typeof stored === 'string' && stored !== '' ? stored : await defaultDeviceName();
-  const vault = await Vault.load(db, () => deviceName);
+  // A holder, so a rename in Settings → Sync applies to every later change (PLAN 4.13).
+  const device = {
+    name: typeof stored === 'string' && stored !== '' ? stored : await defaultDeviceName(),
+  };
+  const vault = await Vault.load(db, () => device.name);
   const settings = await SettingsStore.load(vault);
   applyAppearance(settings.current, document.documentElement);
   settings.subscribe((s) => applyAppearance(s, document.documentElement));
@@ -106,17 +110,19 @@ async function startSession(db: VaultDb, notices: Notices): Promise<Session> {
     new SaveRegistry(),
     await loadWorkspace(db),
     notices,
+    device,
   );
   // PLAN 4.3, 6.3: purge at start and once a day while open. With sync off, by the device clock;
-  // with sync on, the engine purges by the database's time and the device clock is never used (I9).
+  // with sync on (paused included), the engine purges by the database's time and the device clock
+  // is never used (I9).
   const synced = (await db.get('state', 'vaultMode'))?.value === 'synced';
   const purge = (): void => {
-    if (synced || session.sync !== null) return;
+    if (session.syncKey !== null || session.sync !== null) return;
     vault.purgeExpired(settings.current.trashDays).catch((error: unknown) => {
       void logEvent(db, 'error', 'purge-failed', error instanceof Error ? error.name : '');
     });
   };
-  purge();
+  if (!synced) purge();
   setInterval(purge, PURGE_INTERVAL_MS);
   await session.loadExportState();
   if (synced) await attachSync(session, db, true);
@@ -145,6 +151,8 @@ export async function attachSync(
   if (typeof key !== 'string' || typeof salt !== 'string') return null;
   const stored = await db.get('keys', salt);
   if (stored === undefined) {
+    // PLAN 4.5: the passphrase was forgotten on this device; sync pauses until it is typed again.
+    session.syncKey = key;
     session.chip = { kind: 'paused' };
     return null;
   }
@@ -176,6 +184,8 @@ async function storeSyncState(
   unlocked: Unlocked,
   deviceName: string,
 ): Promise<void> {
+  // Hashed before the transaction: a transaction closes if the page awaits anything else.
+  const fingerprint = await keyFingerprint(key);
   const tx = writeTx(db, ['state', 'keys']);
   const state = tx.objectStore('state');
   const existingId = await state.get('deviceId');
@@ -184,6 +194,7 @@ async function storeSyncState(
     state.put({ name: 'deviceName', value: deviceName }),
     state.put({ name: 'schemaVersion', value: SCHEMA_VERSION }),
     state.put({ name: 'key', value: key }),
+    state.put({ name: 'lastKeyHash', value: fingerprint }),
     state.put({ name: 'salt', value: unlocked.salt }),
     state.put({ name: 'cursor', value: 0 }),
     state.put({ name: 'vaultMode', value: 'synced' satisfies VaultMode }),
@@ -254,7 +265,139 @@ export async function connectVault(
   const session = await startSession(db, notices);
   await writeState(db, 'vaultMode', 'synced' satisfies VaultMode);
   const engine = await attachSync(session, db, false);
-  await engine?.downloadAll(progress);
+  await engine?.reconcile(progress);
   engine?.start();
   return session;
+}
+
+/**
+ * "Connect to my vault" from Settings → Sync on a device that already has notes (PLAN 4.5, 6.3):
+ * checks the passphrase against `info` first; a key other than the one this device last used
+ * resets every item's revision; then reconcile merges the vault with the notes here, uploads what
+ * the vault lacks, and deletes nothing.
+ *
+ * @param session - The running session (sync off).
+ * @param db - The open database.
+ * @param key - The sync key, as read by `readSyncKey`.
+ * @param choice - Device name and passphrase.
+ * @param progress - Bytes downloaded so far, and the total when known.
+ * @returns Null when connected, or why the vault could not be opened.
+ * @throws RestFailure when the database cannot be reached.
+ */
+export async function connectHere(
+  session: Session,
+  db: VaultDb,
+  key: string,
+  choice: SyncChoice,
+  progress: (done: number, total: number | null) => void,
+): Promise<{ problem: UnlockProblem } | null> {
+  const unlocked = await unlockVault(new Rest(channelEndpoint(key)), choice.passphrase);
+  if ('problem' in unlocked) return unlocked;
+  const last = (await db.get('state', 'lastKeyHash'))?.value;
+  if (last !== (await keyFingerprint(key))) await session.vault.resetSync();
+  await storeSyncState(db, key, unlocked, choice.deviceName);
+  await logEvent(db, 'info', 'vault-connected', 'from settings');
+  const engine = await attachSync(session, db, false);
+  await engine?.reconcile(progress);
+  engine?.start();
+  return null;
+}
+
+/**
+ * "Check passphrase" in Settings → Sync (PLAN 4.5): opens `info.check` with a typed passphrase.
+ *
+ * @param key - The sync key in use.
+ * @param passphrase - The passphrase to check.
+ * @returns Null when it is right, or why not.
+ * @throws RestFailure when the database cannot be reached.
+ */
+export async function checkPassphrase(
+  key: string,
+  passphrase: string,
+): Promise<UnlockProblem | null> {
+  const result = await unlockVault(new Rest(channelEndpoint(key)), passphrase);
+  return 'problem' in result ? result.problem : null;
+}
+
+/**
+ * "Forget the passphrase on this device" (PLAN 4.5): removes the derived key; sync pauses until
+ * the passphrase is typed again, and the notes stay readable here.
+ *
+ * @param session - The running session.
+ * @param db - The open database.
+ * @returns Resolves when the key is gone.
+ */
+export async function forgetPassphrase(session: Session, db: VaultDb): Promise<void> {
+  const salt = (await db.get('state', 'salt'))?.value;
+  session.sync?.stop();
+  session.detachSync();
+  if (typeof salt === 'string') await db.delete('keys', salt);
+  session.syncKey = ((await db.get('state', 'key'))?.value as string | undefined) ?? null;
+  session.chip = { kind: 'paused' };
+  await logEvent(db, 'info', 'passphrase-forgotten', '');
+}
+
+/**
+ * Resumes sync after the passphrase was forgotten (PLAN 4.5): checks it, keeps the derived key
+ * again, and starts the engine.
+ *
+ * @param session - The running session.
+ * @param db - The open database.
+ * @param passphrase - The passphrase.
+ * @returns Null when sync runs again, or why the passphrase was refused.
+ * @throws RestFailure when the database cannot be reached.
+ */
+export async function resumeSync(
+  session: Session,
+  db: VaultDb,
+  passphrase: string,
+): Promise<UnlockProblem | null> {
+  const key = (await db.get('state', 'key'))?.value;
+  if (typeof key !== 'string') return 'no-vault';
+  const unlocked = await unlockVault(new Rest(channelEndpoint(key)), passphrase);
+  if ('problem' in unlocked) return unlocked.problem;
+  await db.put('keys', { salt: unlocked.salt, key: unlocked.key });
+  await attachSync(session, db, true);
+  return null;
+}
+
+/**
+ * "Disconnect this device" (PLAN 4.5): stops sync and forgets the key and the derived key; the
+ * notes stay on this device, and only a fingerprint of the key is kept, to know it again.
+ *
+ * @param session - The running session.
+ * @param db - The open database.
+ * @returns Resolves when disconnected.
+ */
+export async function disconnectDevice(session: Session, db: VaultDb): Promise<void> {
+  session.sync?.stop();
+  session.detachSync();
+  const tx = writeTx(db, ['state', 'keys']);
+  const state = tx.objectStore('state');
+  await Promise.all([
+    state.delete('key'),
+    state.delete('salt'),
+    state.delete('cursor'),
+    state.put({ name: 'vaultMode', value: 'local' satisfies VaultMode }),
+    tx.objectStore('keys').clear(),
+    tx.done,
+  ]);
+  await logEvent(db, 'info', 'device-disconnected', '');
+}
+
+/**
+ * "Remove all data from this device" (PLAN 4.5, Settings → Data): deletes this channel's database
+ * from the browser and reloads, which shows the welcome screen. With sync on, nothing is deleted
+ * from the database.
+ *
+ * @param session - The running session.
+ * @returns Resolves just before the page reloads.
+ * @throws When the browser refuses to delete the database.
+ */
+export async function removeAllData(session: Session): Promise<void> {
+  session.sync?.stop();
+  await session.saves.flushAll();
+  session.vault.db.close();
+  await deleteDB(DB_NAME);
+  location.reload();
 }

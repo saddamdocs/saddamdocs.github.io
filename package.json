@@ -23,6 +23,7 @@
     "test:sim": "vitest run --project sim",
     "test:rules": "firebase emulators:exec --project demo-tamandua --only database \"vitest run --project rules\"",
     "test:ui": "npm run build:next && npm run build:emulator && firebase emulators:exec --project demo-tamandua --only database \"playwright test --project chromium\"",
+    "test:perf": "npm run build:next && npm run build:emulator && firebase emulators:exec --project demo-tamandua --only database \"playwright test --project perf\"",
     "test:brave": "npm run build:next && npm run build:emulator && firebase emulators:exec --project demo-tamandua --only database \"playwright test --project brave\"",
     "check:origins": "node scripts/check-origins.ts",
     "check:size": "node scripts/check-size.ts",

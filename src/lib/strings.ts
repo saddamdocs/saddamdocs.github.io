@@ -206,6 +206,13 @@ export const settingsText = {
     'An export is not encrypted: anyone who gets the archive can read your notes. It is also the one backup that needs neither the passphrase nor the database.',
   includeTrash: 'Include the Trash (under .trash/)',
   exportVault: 'Export vault',
+  removeTitle: 'Remove all data from this device',
+  removeWarning:
+    'Export first: this deletes every note, file and snapshot from this browser. With sync on, the database keeps its copy and other devices are not affected.',
+  remove: 'Remove all data from this device',
+  removeConfirm:
+    'Remove every note, file and snapshot from this browser? This cannot be undone here. Export first if this device holds notes no other device has.',
+  removeConfirmLabel: 'Remove',
   lastExport: (when: string | null) =>
     when === null ? 'Never exported from this device.' : `Last exported from this device: ${when}.`,
   importTitle: 'Import Markdown',
@@ -254,8 +261,32 @@ export const syncText = {
   hide: 'Hide',
   settingsLocal:
     'Sync is off: your notes are only on this device. Starting a synced vault creates a sync key, encrypts every note with your passphrase on this device, and uploads it.',
-  settingsConnectLater:
-    'To connect this device to an existing vault instead, a later version merges the notes already here with it.',
+  connectInstead: 'Connect to my vault instead',
+  startInstead: 'Start a new synced vault instead',
+  settingsConnectHint:
+    'Connecting merges the vault with the notes already on this device. Nothing is deleted on either side.',
+  rename: 'Rename',
+  estimate: (size: string) => `About ${size} of the free plan's 1 GB is used by this vault.`,
+  checkTitle: 'Check passphrase',
+  check: 'Check',
+  passphraseRight: 'The passphrase is right.',
+  forget: 'Forget the passphrase on this device',
+  forgetHint:
+    'Sync pauses until the passphrase is typed again. The notes stay readable on this device.',
+  pausedTitle: 'Sync is paused on this device',
+  resumeHint: 'Type the passphrase to resume syncing.',
+  resume: 'Resume',
+  repair: 'Repair sync',
+  repairHint:
+    'Downloads the whole vault again and merges it with this device. Nothing is deleted on either side.',
+  repaired: 'Repair finished.',
+  disconnect: 'Disconnect this device',
+  disconnectHint:
+    'Stops sync and forgets the key and the passphrase on this device. The notes stay here.',
+  disconnectConfirm:
+    'Disconnect this device? Sync stops and the key is forgotten here; the notes stay on this device and in the database.',
+  moveKey: 'Move to a new key',
+  moveKeyLater: 'Arrives in a later version.',
   thisDevice: 'This device',
   lastSync: (when: string | null) => (when === null ? 'Not synced yet' : `Last sync: ${when}`),
   chip: {
@@ -263,12 +294,19 @@ export const syncText = {
     syncing: 'Syncing…',
     offline: (n: number) => (n === 0 ? 'Offline' : `Offline · ${String(n)} waiting`),
     paused: 'Paused · passphrase needed',
+    moved: 'Moved · new key needed',
     problem: 'Sync problem',
   },
   detailsTitle: 'Sync',
   unreadable: 'Could not be read from the database (this device keeps its copy):',
   tooLarge: 'Too large to sync (over 4 MB of text), kept on this device:',
   lastError: 'Last error:',
+  retry: 'Retry',
+  overwrite: "Overwrite with this device's copy",
+  movedDetails:
+    'Your vault moved to a new key on another device. Sync has stopped here; get the new key and passphrase from that device and connect with them in Settings → Sync.',
+  movedInvalid:
+    "This vault's 'moved' marker is not valid, so it is not believed and sync carries on.",
   streamCheck: 'Change stream:',
   pending: (n: number) => (n === 1 ? '1 change to upload' : `${String(n)} changes to upload`),
   conflictBanner: (copy: string) =>

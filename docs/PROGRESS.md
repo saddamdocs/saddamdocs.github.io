@@ -4,14 +4,15 @@ Updated at the end of every session (PLAN 10, "Process").
 
 ## Status
 
-| Milestone  | State                                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------- |
-| M0         | Accepted by Felipe on 20 November 2026; tagged `m0`                                                  |
-| M1         | Accepted by Felipe on 24 November 2026, with the tree indent and gear changes; tagged `m1`           |
-| M2         | Accepted by Felipe on 25 November 2026, with the tree layout of his Obsidian screenshot; tagged `m2` |
-| M3a        | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
-| M3b        | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
-| M3c to M11 | Not started                                                                                          |
+| Milestone | State                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| M0        | Accepted by Felipe on 20 November 2026; tagged `m0`                                                  |
+| M1        | Accepted by Felipe on 24 November 2026, with the tree indent and gear changes; tagged `m1`           |
+| M2        | Accepted by Felipe on 25 November 2026, with the tree layout of his Obsidian screenshot; tagged `m2` |
+| M3a       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
+| M3b       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
+| M3c       | Built; waiting for Felipe's checks (Fedora and Windows)                                              |
+| M4 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
 
@@ -98,9 +99,24 @@ Branch `m3b-merges`.
 | 6   | Merge and deletion tests of section 8 against the emulator (Vitest and Playwright)                                                                                                                           | done                      |
 | 7   | Docs and gate                                                                                                                                                                                                | done; gate pending Felipe |
 
+## M3c: sync, part 3 (whole-vault flows)
+
+Branch `m3c-whole-vault`.
+
+| #   | Task                                                                                                                                           | State                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| 1   | `deletionSeen`: a folder's deletion records what its device had seen; F3 compares with it (approved format change)                             | done                      |
+| 2   | The `moved` check, Retry, "Overwrite with this device's copy", the damage and refusal tests of PLAN 8                                          | done                      |
+| 3   | Reconcile (`SyncEngine.reconcile`), "Connect to my vault" on a device with notes, Repair sync, the last-key fingerprint                        | done                      |
+| 4   | Settings → Sync (key, device name, last sync, estimate, Check and Forget passphrase, Repair, Disconnect) and Settings → Data's Remove all data | done                      |
+| 5   | Whole-vault tests, I6 over the browser suite, the initial-sync measurement (5,000 notes: 8.3 s, no long task)                                  | done                      |
+| 6   | Docs and gate (Fedora and Windows checks)                                                                                                      | done; gate pending Felipe |
+
 ## Next
 
-- M3c: whole-vault flows, and closing the remaining F4 gap with a recorded "seen" time (approved).
+- Felipe runs the M3c checks on Fedora and Windows (F-M3c-1 to 7, W-M3c-1 to 6) and decides
+  whether to release `v0.1.0` (rules to the production database first, PLAN 1.5).
+- After acceptance: tag `m3c`, then M4 (live preview, inline).
 
 ## Blockers
 

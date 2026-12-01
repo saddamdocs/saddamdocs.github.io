@@ -22,6 +22,8 @@ export class SimDatabase {
   readonly items = new Map<string, Stored>();
   readonly blobs = new Map<string, string>();
   head: { ts: number; id: string; rev: number } | null = null;
+  /** The `moved` marker, once written. */
+  moved: { ts: number; check: string } | null = null;
   /** The server clock, in ms. */
   time = 1_800_000_000_000;
   /** Raised by every accepted write; the settle loop watches it. */
@@ -67,6 +69,8 @@ export class SimTransport implements Transport {
   online = true;
   /** The next upload reaches the database, then the page "dies" before its local commit. */
   crashNextPut = false;
+  /** Runs just before this device's next upload reaches the database (a race in a test). */
+  beforeNextPut: (() => Promise<void>) | null = null;
 
   /** @param db - The shared database. */
   constructor(private readonly db: SimDatabase) {}
@@ -91,17 +95,25 @@ export class SimTransport implements Transport {
     return Promise.resolve(structuredClone(this.db.head));
   }
 
+  /** @returns The `moved` marker, or null. */
+  getMoved(): Promise<Record<string, unknown> | null> {
+    this.check('GET moved');
+    return Promise.resolve(structuredClone(this.db.moved));
+  }
+
   /** Uploads one item (PLAN 5.8): a 401 when a rule refuses it. */
-  putItem(id: string, item: RemoteItem, blob?: string | null): Promise<void> {
+  async putItem(id: string, item: RemoteItem, blob?: string | null): Promise<void> {
     this.check('PATCH item');
+    const before = this.beforeNextPut;
+    this.beforeNextPut = null;
+    if (before !== null) await before();
     if (!this.db.put(id, item, blob)) {
-      return Promise.reject(new RestFailure('refused', 'PATCH item', 401));
+      throw new RestFailure('refused', 'PATCH item', 401);
     }
     if (this.crashNextPut) {
       this.crashNextPut = false;
-      return Promise.reject(new RestFailure('retry', 'PATCH item', 0));
+      throw new RestFailure('retry', 'PATCH item', 0);
     }
-    return Promise.resolve();
   }
 
   /** @returns One item record, or null. */

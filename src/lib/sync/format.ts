@@ -87,6 +87,7 @@ const KNOWN_META = new Set([
   'updated',
   'device',
   'deletedAt',
+  'deletionSeen',
   'mime',
   'sha256',
 ]);
@@ -116,6 +117,7 @@ export async function encodeItem(
     device: item.device,
   };
   if (item.deleted && item.deletedAt !== null) meta.deletedAt = item.deletedAt;
+  if (item.deleted && typeof item.deletionSeen === 'number') meta.deletionSeen = item.deletionSeen;
   if (item.kind === 'file') {
     meta.mime = item.mime;
     meta.sha256 = item.sha256;
@@ -218,6 +220,8 @@ export async function decodeItem(key: CryptoKey, id: string, raw: unknown): Prom
     device: typeof device === 'string' ? device : '',
     deleted: deleted === true,
     deletedAt: deleted === true && typeof parsed.deletedAt === 'number' ? parsed.deletedAt : null,
+    deletionSeen:
+      deleted === true && typeof parsed.deletionSeen === 'number' ? parsed.deletionSeen : null,
     mime: itemKind === 'file' && typeof parsed.mime === 'string' ? parsed.mime : null,
     sha256: itemKind === 'file' && typeof parsed.sha256 === 'string' ? parsed.sha256 : null,
     extra,

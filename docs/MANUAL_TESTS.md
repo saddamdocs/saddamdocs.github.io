@@ -227,3 +227,48 @@ the new behaviour, not a fault.
 - [x] **F-M3b-8 A rename and a move together.** Both offline. Profile 1: rename a note. Profile 2: move
       the same note into a folder. Both online, click into both: in both profiles the note has the
       new name and is inside the folder.
+
+## M3c: sync, part 3 (whole-vault flows)
+
+The rules have not changed. Use test notes and the test vault only.
+
+### Fedora
+
+- [ ] **F-M3c-1 Connect a profile that already has notes.** In profile 2: Settings → Sync →
+      Disconnect this device (confirm). Make two notes there of its own. Settings → Sync → "Connect
+      to my vault instead", with the test key, the passphrase and a device name. A progress line
+      shows, then the key panel. Profile 2 now has the vault's notes and its own two; within 30 s
+      (or when you click into it) profile 1 has those two as well. Nothing is gone from either.
+- [ ] **F-M3c-2 Check passphrase.** Settings → Sync → Check passphrase: a wrong one says "The
+      passphrase does not open this vault."; the right one says "The passphrase is right."
+- [ ] **F-M3c-3 Forget and resume.** "Forget the passphrase on this device": the chip says "Paused ·
+      passphrase needed" and the notes stay readable and editable. Type the passphrase in the panel
+      → Resume: the chip goes back to "Synced", and the edits made while paused reach the other
+      profile. Reload: still "Synced".
+- [ ] **F-M3c-4 Repair sync.** Settings → Sync → Repair sync: a progress line, then "Repair finished.";
+      nothing changes in the tree and no conflict copy appears.
+- [ ] **F-M3c-5 Rename this device.** Settings → Sync → This device → rename and press Rename. Delete
+      a note: the Trash shows the new device name for it, in both profiles.
+- [ ] **F-M3c-6 Remove all data and come back.** Export the vault first (Settings → Data). In profile
+      2: Settings → Data → "Remove all data from this device" → Remove. The welcome screen shows.
+      "Connect to my vault" again: every note comes back, and profile 1 lost nothing.
+- [ ] **F-M3c-7 A folder deleted while a note in it is being edited, everywhere.** Repeat F-M3b-4 and
+      F-M3b-5 once more on this version: nothing lost, the folder back where it had a change.
+
+### Windows (with the Fedora profile 1)
+
+On the Windows PC, in Brave, at NEXT_URL. These are the checks of the M3c gate (PLAN 7).
+
+- [ ] **W-M3c-1 Connect.** Welcome screen → "Connect to my vault" with the test key: the tree fills in,
+      images included.
+- [ ] **W-M3c-2 Edits both ways.** Open the same note on Fedora and Windows. Type on one: within about
+      5 s it shows on the other without a reload; and the other way round.
+- [ ] **W-M3c-3 An offline edit.** Windows offline (airplane mode): edit a note; the chip says
+      "Offline · 1 waiting". Back online: "Synced", and Fedora shows the edit.
+- [ ] **W-M3c-4 A deliberate conflict.** Both offline, change the same line differently on each, both
+      online: one side shows the conflict banner and a copy named with the other device's name; both
+      texts exist on both machines.
+- [ ] **W-M3c-5 A deletion against an edit.** Windows offline: edit a note inside a folder. Fedora:
+      delete that folder. Windows online: the folder and the note come back on both, with the edit.
+- [ ] **W-M3c-6 Settings → Sync on Windows.** The key panel, Check passphrase, and Repair sync work as on
+      Fedora.

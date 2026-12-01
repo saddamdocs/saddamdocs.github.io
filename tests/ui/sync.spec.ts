@@ -10,7 +10,7 @@
 
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { EMULATOR_PORT } from '../../playwright.config.ts';
-import { treeRow, typeName } from '../support/app.ts';
+import { startLocal, treeRow, typeName } from '../support/app.ts';
 import { RULES, loadRules } from '../support/emulator.ts';
 
 const APP = `http://127.0.0.1:${String(EMULATOR_PORT)}/`;
@@ -23,6 +23,9 @@ interface Device {
   requests: string[];
 }
 
+/** Every device of the running test, for the I6 check after it. */
+const devicesOfTest: Device[] = [];
+
 async function newDevice(browser: Browser, tall = false): Promise<Device> {
   // A tall window keeps every line of a long note drawn: CodeMirror draws only what is in view.
   const context = await browser.newContext({
@@ -34,8 +37,18 @@ async function newDevice(browser: Browser, tall = false): Promise<Device> {
   page.on('request', (r) => {
     if (r.url().startsWith('http://127.0.0.1:9000/')) requests.push(r.url());
   });
-  return { context, page, requests };
+  const device = { context, page, requests };
+  devicesOfTest.push(device);
+  return device;
 }
+
+// I6 over the whole suite (PLAN 8): every request any device sent to the database went to
+// `/tamandua/<a 32-character key>`, the branch itself or a path below it.
+test.afterEach(() => {
+  const branch = /^http:\/\/127\.0\.0\.1:9000\/tamandua\/[A-Za-z0-9]{32}(\.json|\/)/;
+  for (const d of devicesOfTest.splice(0))
+    for (const url of d.requests) expect(url, url).toMatch(branch);
+});
 
 /** A starts a synced vault from the welcome screen and returns the key it shows. */
 async function startVault(device: Device): Promise<string> {
@@ -305,4 +318,102 @@ test('a note open on B and deleted on A closes on B, and Undo brings it back', a
   await expect(treeRow(b.page, 'Apagada')).toBeVisible();
   await a.context.close();
   await b.context.close();
+});
+
+/** Opens Settings → Sync. */
+async function openSyncSettings(page: Page): Promise<void> {
+  await page.getByTestId('settings').click();
+  await page
+    .getByTestId('settings-dialog')
+    .getByRole('button', { name: 'Sync', exact: true })
+    .click();
+}
+
+test('a device with notes of its own connects from Settings: both vaults merge, nothing lost', async ({
+  browser,
+}) => {
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  const key = await startVault(a);
+  await a.page.getByTestId('new-note').click();
+  await typeName(a.page, 'Do cofre');
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  // B has used the app without sync and has a note of its own.
+  await startLocal(b.page);
+  await b.page.getByTestId('new-note').click();
+  await typeName(b.page, 'Só do B');
+  await openSyncSettings(b.page);
+  await b.page.getByTestId('connect-instead').click();
+  const form = b.page.getByTestId('settings-dialog');
+  await form.getByTestId('sync-key-input').fill(key);
+  await form.getByTestId('passphrase').fill(PASSPHRASE);
+  await form.getByTestId('device-name').fill('Device B');
+  await form.getByTestId('sync-submit').click();
+  await expect(form.getByTestId('settings-key')).toBeVisible({ timeout: 15_000 });
+  await form.getByRole('button', { name: 'Close' }).click();
+  await expect(treeRow(b.page, 'Do cofre')).toBeVisible({ timeout: 10_000 });
+  await expect(treeRow(b.page, 'Só do B')).toBeVisible();
+  await expect(b.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await a.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(treeRow(a.page, 'Só do B')).toBeVisible({ timeout: 10_000 });
+  await a.context.close();
+  await b.context.close();
+});
+
+test('Settings → Sync: check, forget and resume the passphrase, then disconnect', async ({
+  browser,
+}) => {
+  const a = await newDevice(browser);
+  await startVault(a);
+  const { page } = a;
+  await openSyncSettings(page);
+  const dialog = page.getByTestId('settings-dialog');
+  await expect(dialog.getByTestId('estimate')).toContainText("of the free plan's 1 GB");
+  if (process.env.SCREENSHOT_DIR !== undefined)
+    await page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/settings-sync.png` });
+  await dialog.getByTestId('check-passphrase').fill('a wrong passphrase, long enough');
+  await dialog.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(dialog.getByTestId('check-result')).toHaveText(
+    'The passphrase does not open this vault.',
+  );
+  await dialog.getByTestId('check-passphrase').fill(PASSPHRASE);
+  await dialog.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(dialog.getByTestId('check-result')).toHaveText('The passphrase is right.');
+  // Forget: sync pauses until the passphrase is typed again.
+  await dialog.getByTestId('forget').click();
+  await expect(page.getByTestId('sync-chip')).toHaveText('Paused · passphrase needed');
+  await dialog.getByTestId('resume-passphrase').fill(PASSPHRASE);
+  await dialog.getByRole('button', { name: 'Resume' }).click();
+  await expect(page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  // A reload keeps it running: the derived key is stored again.
+  await page.reload();
+  await expect(page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await openSyncSettings(page);
+  await dialog.getByTestId('disconnect').click();
+  await page.getByTestId('confirm').getByRole('button', { name: 'Disconnect this device' }).click();
+  await expect(page.getByTestId('sync-chip')).toHaveCount(0);
+  await expect(dialog.getByTestId('connect-instead')).toBeVisible();
+  await a.context.close();
+});
+
+test('Settings → Data: Remove all data from this device brings back the welcome screen', async ({
+  browser,
+}) => {
+  const a = await newDevice(browser);
+  await startLocal(a.page);
+  await a.page.getByTestId('new-note').click();
+  await typeName(a.page, 'Para apagar');
+  await a.page.getByTestId('settings').click();
+  await a.page
+    .getByTestId('settings-dialog')
+    .getByRole('button', { name: 'Data', exact: true })
+    .click();
+  await a.page.getByTestId('remove-all').click();
+  await a.page.getByTestId('confirm').getByRole('button', { name: 'Remove' }).click();
+  await expect(a.page.getByRole('button', { name: 'Use only on this device for now' })).toBeVisible(
+    {
+      timeout: 10_000,
+    },
+  );
+  await a.context.close();
 });

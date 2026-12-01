@@ -8,109 +8,14 @@
  */
 
 import 'fake-indexeddb/auto';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { openVault } from '../../src/lib/store/db.ts';
-import { deriveKey, makeCheck, newSalt, toBase64 } from '../../src/lib/sync/crypto.ts';
-import { SV } from '../../src/lib/sync/format.ts';
-import { SyncEngine, type EngineTiming, type SyncNotice } from '../../src/lib/sync/engine.ts';
-import { Rest } from '../../src/lib/sync/rest.ts';
-import { Vault } from '../../src/lib/vault/operations.ts';
-import { EMULATOR_URL, RULES, loadRules, namespace, randomKey, rest } from '../support/emulator.ts';
+import { describe, expect, it } from 'vitest';
+import { device, ok, sameEverywhere, settle, useSyncVault, type Device } from './devices.ts';
+import { rest } from '../support/emulator.ts';
 
-const FAST: EngineTiming = {
-  quiet: 20,
-  maxWait: 100,
-  openNoteCatchUp: 10,
-  otherCatchUp: 30,
-  retries: [30, 60],
-  hiddenClose: 1000,
-  ownMemory: 60_000,
-};
 const MINUTE = 60_000;
 const YEAR = 365 * 24 * 60 * MINUTE;
 
-const ns = namespace('merges');
-const PASSPHRASE = 'test passphrase, not a real one';
-let key: string;
-let cryptoKey: CryptoKey;
-let dbCount = 0;
-
-/** One device. `offset` shifts its clock; `trashDays` is its Trash setting. */
-interface Device {
-  vault: Vault;
-  engine: SyncEngine;
-  online: { value: boolean };
-  notices: SyncNotice[];
-  clock: { offset: number };
-  trash: { days: number };
-}
-
-async function device(name: string): Promise<Device> {
-  dbCount += 1;
-  const opened = await openVault(`merges-${name}-${String(dbCount)}`);
-  if (opened.kind !== 'ok') throw new Error(opened.kind);
-  const clock = { offset: 0 };
-  const now = (): number => Date.now() + clock.offset;
-  const vault = await Vault.load(opened.db, () => name, now);
-  const online = { value: true };
-  const notices: SyncNotice[] = [];
-  const trash = { days: 30 };
-  let cursor = 0;
-  const engine = new SyncEngine(
-    vault,
-    new Rest({ databaseUrl: EMULATOR_URL, namespace: ns, key }, () => online.value),
-    cryptoKey,
-    {
-      isOpen: () => false,
-      flushNote: () => Promise.resolve(),
-      editorText: () => null,
-      setEditorText: () => undefined,
-      saveCursor: (c) => {
-        cursor = c;
-        return Promise.resolve();
-      },
-      trashDays: () => trash.days,
-      notify: (n) => notices.push(n),
-    },
-    cursor,
-    FAST,
-    now,
-  );
-  return { vault, engine, online, notices, clock, trash };
-}
-
-function ok<T>(result: { ok: true; value: T } | { ok: false; problem: string }): T {
-  if (!result.ok) throw new Error(result.problem);
-  return result.value;
-}
-
-/** Syncs every device in turn until nothing is left to upload anywhere (PLAN 6.3, I4). */
-async function settle(...devices: Device[]): Promise<void> {
-  for (let round = 0; round < 4; round += 1) {
-    for (const d of devices) await d.engine.syncNow();
-  }
-  for (const d of devices) expect(d.vault.dirtyItems()).toEqual([]);
-}
-
-/** What devices must agree on (I4): items, names, parents, texts, deletion states. */
-async function state(vault: Vault): Promise<string[]> {
-  const out: string[] = [];
-  for (const item of vault.index.byId.values()) {
-    if (item.kind === 'settings') continue;
-    if (item.gone) {
-      out.push(`${item.id}|gone`);
-      continue;
-    }
-    const text = item.kind === 'note' ? await vault.readText(item.id) : '';
-    out.push(`${vault.index.path(item.id)}|${String(vault.index.inTrash(item.id))}|${text ?? ''}`);
-  }
-  return out.sort();
-}
-
-async function sameEverywhere(...devices: Device[]): Promise<void> {
-  const first = await state(devices[0]?.vault as Vault);
-  for (const d of devices.slice(1)) expect(await state(d.vault)).toEqual(first);
-}
+const vault = useSyncVault('merges');
 
 /** Notes whose name starts with a prefix. */
 function named(d: Device, prefix: string): string[] {
@@ -125,23 +30,6 @@ const withLine = (text: string, n: number, line: string): string =>
     .split('\n')
     .map((l, i) => (i === n - 1 ? line : l))
     .join('\n');
-
-beforeAll(async () => {
-  await loadRules(ns, RULES);
-});
-
-beforeEach(async () => {
-  key = randomKey();
-  const salt = newSalt();
-  cryptoKey = await deriveKey(PASSPHRASE, salt);
-  const res = await rest(
-    'PUT',
-    `/tamandua/${key}/info`,
-    { format: 1, salt: toBase64(salt), check: await makeCheck(cryptoKey), created: SV },
-    { ns },
-  );
-  expect(res.status).toBe(200);
-});
 
 describe('edits and merges (PLAN 8)', () => {
   it('both offline, edits to line 2 and line 40 merge, with no conflict copy', async () => {
@@ -445,8 +333,8 @@ describe('deletions (PLAN 8)', () => {
         expect(d.vault.index.get(id)?.gone).toBe(true);
       expect(d.vault.index.rows(new Set(), true)).toEqual([]);
     }
-    const blob = await rest('GET', `/tamandua/${key}/blobs/${img ?? ''}`, undefined, {
-      ns,
+    const blob = await rest('GET', `/tamandua/${vault.key}/blobs/${img ?? ''}`, undefined, {
+      ns: vault.ns,
       owner: true,
     });
     expect(blob.body).toBeNull();
