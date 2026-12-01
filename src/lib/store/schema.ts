@@ -73,6 +73,18 @@ export interface ItemRecord extends ItemMeta {
   base: ItemMeta | null;
   /** A remote version failed to open (PLAN 5.6); the local copy stays. */
   unreadable: boolean;
+  /**
+   * For files: the next upload must send the bytes again, because a tombstone removed them from
+   * the database and this device keeps the file (PLAN 6.3, "Deleted forever"). Absent on records
+   * written before M3b, which reads as false.
+   */
+  needsBlob?: boolean;
+  /**
+   * For folders marked deleted: this device made that deletion and it reached the database, so a
+   * change inside the folder that arrives later is one this device had not seen (PLAN 6.3, F4).
+   * Local only, never uploaded; absent reads as false.
+   */
+  deletedHere?: boolean;
 }
 
 /** One record of the `texts` store: the text of a note or of the settings item. */

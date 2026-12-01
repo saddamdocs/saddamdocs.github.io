@@ -12,7 +12,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openVault } from '../../src/lib/store/db.ts';
 import { deriveKey, makeCheck, newSalt, toBase64 } from '../../src/lib/sync/crypto.ts';
 import { SV } from '../../src/lib/sync/format.ts';
-import { REFUSED_MESSAGE, SyncEngine, type EngineTiming } from '../../src/lib/sync/engine.ts';
+import {
+  REFUSED_MESSAGE,
+  SyncEngine,
+  type EngineHost,
+  type EngineTiming,
+  type SyncNotice,
+} from '../../src/lib/sync/engine.ts';
 import { Rest } from '../../src/lib/sync/rest.ts';
 import { Vault } from '../../src/lib/vault/operations.ts';
 import { planExport, readExport } from '../../src/lib/transfer/exportZip.ts';
@@ -49,6 +55,22 @@ let dbCount = 0;
 const requests: string[] = [];
 const realFetch = globalThis.fetch;
 
+/** Notices the engines sent, for the tests that check them. */
+const notices: SyncNotice[] = [];
+
+/** A host with no open editors (Node.js has no interface). */
+function headlessHost(): EngineHost {
+  return {
+    isOpen: () => false,
+    flushNote: () => Promise.resolve(),
+    editorText: () => null,
+    setEditorText: () => undefined,
+    saveCursor: () => Promise.resolve(),
+    trashDays: () => 30,
+    notify: (notice) => notices.push(notice),
+  };
+}
+
 /** One simulated device. */
 interface Device {
   vault: Vault;
@@ -64,14 +86,7 @@ async function device(name: string): Promise<Device> {
   const vault = await Vault.load(opened.db, () => name);
   const online = { value: true };
   const r = new Rest({ databaseUrl: EMULATOR_URL, namespace: ns, key }, () => online.value);
-  const engine = new SyncEngine(
-    vault,
-    r,
-    cryptoKey,
-    { isOpen: () => false, applyToEditor: () => true, saveCursor: () => Promise.resolve() },
-    0,
-    FAST,
-  );
+  const engine = new SyncEngine(vault, r, cryptoKey, headlessHost(), 0, FAST);
   return { vault, engine, rest: r, online };
 }
 
@@ -213,7 +228,7 @@ describe('offline and interrupted (PLAN 4.5, 6.3)', () => {
       a.vault,
       new Rest({ databaseUrl: EMULATOR_URL, namespace: ns, key }),
       cryptoKey,
-      { isOpen: () => false, applyToEditor: () => true, saveCursor: () => Promise.resolve() },
+      headlessHost(),
       0,
       FAST,
     );
@@ -283,8 +298,8 @@ describe('invariants', () => {
   });
 });
 
-describe('conflicts wait for M3b; refusals stop', () => {
-  it('a record that meets unsynced edits waits, and the item is held', async () => {
+describe('conflicts merge (M3b); refusals stop', () => {
+  it('a record that meets unsynced edits of the same line is merged with a conflict copy', async () => {
     const a = await device('A');
     const b = await device('B');
     const n = ok(await a.vault.createNote('', 'both'));
@@ -294,10 +309,17 @@ describe('conflicts wait for M3b; refusals stop', () => {
     await b.vault.saveText(n.id, 'from B');
     await a.engine.syncNow();
     await b.engine.syncNow();
-    expect(b.engine.details.waitingForMerge).toEqual([n.id]);
+    // B lost the race: it keeps its text and makes a copy of A's beside the note (PLAN 6.3).
     expect(await b.vault.readText(n.id)).toBe('from B');
-    const remote = await rest('GET', `/tamandua/${key}/items/${n.id}`, undefined, { ns });
-    expect(remote.body).toMatchObject({ rev: 2 });
+    const copy = [...b.vault.index.byId.values()].find((i) => i.name.startsWith('both (conflict'));
+    expect(copy).toBeDefined();
+    expect(await b.vault.readText(copy?.id ?? '')).toBe('from A');
+    expect(notices).toContainEqual({ kind: 'conflict', noteId: n.id, copyId: copy?.id });
+    // Once A catches up, both vaults are the same (I4) and no text is lost (I5).
+    await a.engine.syncNow();
+    expect(await snapshot(a.vault)).toEqual(await snapshot(b.vault));
+    expect(a.vault.dirtyItems()).toEqual([]);
+    expect(b.vault.dirtyItems()).toEqual([]);
   });
 
   it('a write the rules refuse stops sync with the message, without a loop', async () => {

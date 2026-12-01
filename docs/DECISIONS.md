@@ -426,3 +426,95 @@ All eight Fedora checks passed against the test database. Two points came up on 
   should say to replace it with the key without spaces.
 
 M3a accepted.
+
+## M3b: sync, part 2 (merges and deletions)
+
+### Decisions
+
+1. **Rule F4 (asked; Felipe chose it on 1 December 2026).** The simulation found a race the three
+   folder rules miss: device C deletes a folder, device B uploads a new or changed note inside it,
+   and C's deletion lands a moment later without C having caught up in between. F2 does not apply
+   (the deletion is uploaded), F3 does not (the change is older), F1 does not (nothing waits on B).
+   F4: a device that uploaded a folder's deletion brings the folder back when a later catch-up
+   brings a change inside it. It knows the deletion was its own from a local-only field,
+   `deletedHere` (IndexedDB only, never uploaded, no migration: absent reads as false). It catches
+   up right after uploading such a deletion, and a folder deleted forever whose Trash state is not
+   in the database yet uploads that state first, then catches up, then sends the tombstone. PLAN
+   6.3 now has the F4 row and the corrected "why these rules are enough".
+2. **Text merges on lines** with `node-diff3`'s `diff3Merge` on arrays of lines (a string would be
+   split on white space). Identical changes on both sides merge (the library's default).
+3. **The deleted mark**, written as one rule: X is the side that has it set, Y the other. A deletion
+   by X stands unless Y changed text, name or parent; a restore by Y always stands. With an unknown
+   base, both sides count as changed, so the change wins (I8).
+4. **Display fields decide nothing.** `updated` and `device` follow the side with the later device
+   time; `created`, `mime` and `sha256` are theirs (they never change).
+5. **A local "delete forever" not uploaded yet** has no text left, so only metadata can be compared:
+   the item comes back as the database has it unless the other side also has it in the Trash,
+   unmoved and unrenamed.
+6. **Tombstones and I2.** Any item outside the Trash here, a pending restore included, only moves to
+   the Trash; an edit to text, name or parent not uploaded yet revives it; a file whose bytes never
+   arrived is removed even with such an edit, because it can be neither uploaded nor shown. A file
+   that stays sends its bytes again on its next upload (`needsBlob`, local only).
+7. **A never-uploaded item meeting a record** (found by the simulation): the record can only be this
+   device's own upload from a page that closed before its local commit. Revision 1 is exactly that
+   upload and becomes the base, so later edits win. A later revision was built on it by another
+   device; with no base known, an empty one turns any disagreement into a conflict copy, never a
+   loss. This replaces M3a's "adopt when equal".
+8. **After a tombstone moves an item to the Trash or keeps an edit, its old base is cleared**: it
+   described an earlier revision, and F2's cancel had used it to mark a folder clean at the
+   tombstone's revision (found by the simulation).
+9. **A tombstone that moves a folder to the Trash counts as a folder deletion that arrived**, so F1
+   brings it back for changes inside not uploaded yet (found by the simulation).
+10. **F2 also cancels a pending "delete forever" of a folder**, following stored parents, since such
+    a folder has left the tree. A cancelled deletion that was the folder's only change returns it to
+    the database's version, clean, so nothing of it uploads (found by the simulation).
+11. **Conflict copies** are made only by the device whose upload lost the race, in the same
+    transaction as the merge, beside the note. The device name in the copy's name goes through the
+    import's name fixes (`fixName`, moved to `vault/names.ts`), and the name leaves room for
+    ` (2)`. The banner lives for the session (`Session.conflicts`); the copy stays in the tree.
+12. **An open note merges** after its saver has flushed; then, without an await, the engine reads the
+    editor's text as "ours", merges, puts the result in the editor (remote, outside undo, saver marked
+    clean) and queues the snapshot and the write. A clean note whose editor still holds typing not
+    saved merges too, with the stored text as the base.
+13. **Snapshots**: a clean note's old text is kept under the 10-minute rule (reason `remote`); a merge
+    always keeps one first (reason `merge`).
+14. **Upload order**: a folder deleted to the Trash or forever waits for every dirty item whose stored
+    parents lead to it, tombstones included, so a purge's contents always reach the database before
+    the folder's tombstone.
+15. **The purge with sync on** takes Trash entries whose deletion reached the database (clean, or
+    dirty with the deletion already uploaded). The device-clock purge at start-up no longer runs once
+    the vault is synced; in M3a it ran regardless (an I9 gap, fixed).
+16. **"Waiting for a merge" is gone**: records are merged, so the chip's details no longer list it.
+17. **A note deleted on another device while open here** closes its tab with the notice "“name” was
+    deleted on another device"; while it is only in the Trash, Undo restores the outermost deleted
+    entry above it and reopens the tabs (PLAN 4.5).
+18. **The simulation** (`tests/sim/`): three devices on fake-indexeddb and one simulated database
+    that enforces the revision rule and the blob rule, writes atomically and hands out rising times.
+    150 steps per run, weighted towards edits, moves and deletions of shared items. Text loss is
+    caught with unique tokens on every edited line: a token may disappear only through an edit that
+    replaced its line or a deletion by a device that held it; every other token must end in a note
+    outside the Trash (I5, I8). I9: in a run where the Trash time never ran out, nothing is deleted
+    forever except by a step. A crash step reopens the device, which catches up first, as the app
+    does. Ids and nonces come from the seed, so a seed replays exactly. About 21 ms per seed. Two
+    planted bugs (overlapping edits taking theirs, F1 switched off) were caught within 500 seeds.
+19. **Emulator purge tests** set the Trash time to 0 days: the emulator's clock cannot skip 30 days,
+    and the rule compares database times only, so the result is the same.
+
+### Dependency added in M3b
+
+| Package    | Version | Licence | Purpose                                      | Ships                     |
+| ---------- | ------- | ------- | -------------------------------------------- | ------------------------- |
+| node-diff3 | 4.0.0   | MIT     | Three-way line merge of note text (PLAN 6.3) | yes, under 3.3 KB gzipped |
+
+First-screen JavaScript is 233.8 KB of the 300 KB budget. `npm audit --omit=dev`: 0
+vulnerabilities.
+
+### Not verified (for the M3b gate)
+
+- Merges and folder rules between two real Brave profiles against the test database: the M3b checks
+  in `MANUAL_TESTS.md`.
+- **What F4 still cannot catch**: the deleting device uploads a folder's deletion, the network drops
+  in the instant before its catch-up, and the device then stays away longer than the Trash time while
+  the other devices purge the folder. The change made inside it goes with the purge. Closing that for
+  good would mean recording in the deletion itself what the deleting device had seen, a change to
+  the record format; noted for later.

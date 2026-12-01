@@ -12,7 +12,7 @@
   import { channel } from '../channel.ts';
   import { status as t } from '../strings.ts';
   import { activeTab } from '../workspace/model.ts';
-  import { notices as noticeText, transfer as transferText } from '../strings.ts';
+  import { notices as noticeText, syncText, transfer as transferText } from '../strings.ts';
   import Banner from './Banner.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
@@ -127,6 +127,22 @@
               { label: noticeText.exportNow, run: () => session.openSettings('data') },
             ]}
           />
+        {/if}
+        {#if tab && session.conflicts[tab.itemId] !== undefined}
+          {@const copyId = session.conflicts[tab.itemId] ?? ''}
+          {@const copy = session.index.get(copyId)}
+          {#if copy !== undefined && session.index.isLive(copyId)}
+            <!-- PLAN 4.5: a merge that kept both versions says so and offers the other one. -->
+            <Banner
+              kind="info"
+              testid="conflict-banner"
+              text={syncText.conflictBanner(copy.name)}
+              actions={[
+                { label: syncText.openOther, run: () => session.open(copyId, true) },
+                { label: syncText.dismiss, run: () => session.dismissConflict(tab.itemId) },
+              ]}
+            />
+          {/if}
         {/if}
         <div class="pane">
           {#if tab && note?.kind === 'file'}
