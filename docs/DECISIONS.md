@@ -525,3 +525,57 @@ All eight Fedora checks passed. Felipe approved closing the gap F4 leaves (see "
 by recording in a folder's deletion what the deleting device had seen: a change to the record
 format, to be done in M3c. F-M1-10's expected window title was put back to "<note> — Tamanduá
 (next)" after an accidental edit. M3b accepted.
+
+## M3c: sync, part 3 (whole-vault flows)
+
+### Decisions
+
+1. **`deletionSeen` (asked at the M3b gate; Felipe approved the record-format change).** Before a
+   folder's deletion goes up, the device catches up and records its cursor as `deletionSeen` in the
+   folder's sealed metadata; F3 compares the items inside with that time instead of the deletion's
+   own. Older readers keep the field as an unknown one (PLAN 5.5), and a deletion without it keeps
+   the old comparison. A named regression test reproduces the case that was left open: a change
+   lands between the deleting device's catch-up and its upload, the deleting device's network drops
+   in that instant, and it stays away past the Trash time. F4 stays as well.
+2. **The cursor is used as it is**, without the catch-up's minute of overlap: subtracting it would
+   undo every "edit a note, then delete its folder" within a minute, and a Realtime Database writes
+   one location's server times in order.
+3. **Reconcile lives in `SyncEngine.reconcile`**, not in a `sync/reconcile.ts` (PLAN 5.2): it reuses
+   the engine's pull, merges and the rules after a catch-up, and must not run beside the pump; it
+   waits for a running pump and holds it while it works. During a reconcile, an item never uploaded
+   under this key merges with PLAN 6.3's reconcile base (its base text if dirty, its own text if
+   clean); outside a reconcile such an item can only meet its own interrupted upload (M3b,
+   decision 7).
+4. **Knowing the last key without keeping it**: a device stores the SHA-256 of the sync key it last
+   used (`lastKeyHash`), kept after Disconnect. Connecting to another key resets every revision to 0
+   (and drops local tombstones); the same key keeps them.
+5. **A moved vault stops everything under the old key** at once: the pump, `pushNext` and the
+   wake-up all check it, because the test found one upload slipping out in the same run.
+6. **Unreadable items** are re-listed from the stored `unreadable` mark at start, and show as "Sync
+   problem" while sync carries on. "Overwrite with this device's copy" takes the record's revision
+   and uploads the local version as the next one; it is offered only when this device has a copy.
+   A file is overwritten without its bytes, which the rules forbid replacing.
+7. **Retry** appears in the chip's details whenever sync has stopped on a problem; it clears the
+   stop and catches up at once.
+8. **Settings → Sync** in M3c: the key (Show, Copy), the device name (editable; later changes record
+   the new name), the last sync, the size estimate (each item's size × 1.34 for the seal and base64,
+   plus 400 bytes of metadata), Check passphrase, Repair sync, Forget the passphrase (the panel then
+   asks for it to resume), Disconnect (with a confirmation), and "Move to a new key" shown disabled
+   until M11. A device without sync gets "Start a new synced vault" and "Connect to my vault
+   instead".
+9. **Remove all data from this device** deletes this channel's IndexedDB database and reloads, which
+   shows the welcome screen; the service worker's files stay. It asks first, whatever the "Confirm
+   before deleting forever" setting says.
+10. **The device-clock purge** follows whether sync is on now (paused included), not only at start.
+11. **The initial-sync measurement** (`tests/perf/`, `npm run test:perf`, not in CI): 5,000 notes,
+    23.7 MB of text, against the emulator on this laptop in headless Chromium: 8.3 s to "Synced", no
+    long task at all, progress shown, all 5,101 items stored. The emulator stands in for broadband;
+    the budget is 60 s.
+12. **I6 over the browser suite**: every sync browser test checks, after it runs, that each database
+    request went to `/tamandua/<32-character key>`.
+
+### Not verified (for the M3c gate)
+
+- Sync between Fedora and Windows against the test database, and the Settings flows in Brave: the
+  M3c checks in `MANUAL_TESTS.md`.
+- The initial sync over a real connection: the measurement above used the local emulator.
