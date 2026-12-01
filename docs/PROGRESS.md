@@ -10,7 +10,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M1         | Accepted by Felipe on 24 November 2026, with the tree indent and gear changes; tagged `m1`           |
 | M2         | Accepted by Felipe on 25 November 2026, with the tree layout of his Obsidian screenshot; tagged `m2` |
 | M3a        | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
-| M3b to M11 | Not started                                                                                          |
+| M3b        | In progress on branch `m3b-merges`                                                                   |
+| M3c to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
 
@@ -83,9 +84,23 @@ Branch `m3a-sync-transport`.
 | 9   | Sync tests against the emulator (two devices; I1, I3, I6, I7; offline; closed mid-upload; budgets)                                            | done           |
 | 10  | Docs and gate (rules to the test database by Felipe)                                                                                          | done; accepted |
 
+## M3b: sync, part 2 (merges and deletions)
+
+Branch `m3b-merges`.
+
+| #   | Task                                                                                                                                                                                                         | State       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| 1   | `sync/merge.ts` (text with node-diff3, name and parent, unknown fields, settings, deleted mark, tombstones), `sync/folders.ts` (F1 to F3, cycles, upload order), `sync/purge.ts` (database time); unit tests | done        |
+| 2   | Vault operations: apply a merge with its conflict copy, tombstones, folder restores and cancellations, cycle moves, file bytes sent again                                                                    | done        |
+| 3   | Engine: merging pulls, the open-note merge outside undo, snapshots before remote changes, the folder rules, tree repair and purge after each catch-up and daily; no device-clock purge while synced          | in progress |
+| 4   | `tests/sim/`: three devices on a simulated database, seeded runs, I1 to I5, I8, I9; 2,000 seeds in CI, 50,000 at the gate                                                                                    | to do       |
+| 5   | Conflict banner with "Open the other version"; snackbar when a folder comes back or a deletion is cancelled                                                                                                  | to do       |
+| 6   | Merge and deletion tests of section 8 against the emulator                                                                                                                                                   | to do       |
+| 7   | Docs and gate                                                                                                                                                                                                | to do       |
+
 ## Next
 
-- M3b: merges and deletions, the simulation.
+- M3b task 3: the engine.
 
 ## Blockers
 
