@@ -137,7 +137,9 @@ export type StateName =
   | 'changedSinceExport'
   | 'exportSnoozedUntil'
   | 'schemaVersion'
-  | 'vaultMode';
+  | 'vaultMode'
+  /** SHA-256 of the sync key this device last used, kept after Disconnect (PLAN 6.3). */
+  | 'lastKeyHash';
 
 /** One record of the `keys` store: the derived AES key, non-extractable (PLAN 4.5). */
 export interface KeyRecord {

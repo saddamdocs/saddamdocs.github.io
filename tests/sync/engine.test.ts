@@ -262,7 +262,7 @@ describe('invariants', () => {
     await b.engine.syncNow();
     const before = JSON.stringify([...b.vault.index.byId.values()]);
     await b.engine.syncNow();
-    await b.engine.downloadAll();
+    await b.engine.reconcile();
     expect(JSON.stringify([...b.vault.index.byId.values()])).toBe(before);
   });
 
@@ -371,7 +371,7 @@ describe('keys and passphrases (PLAN 4.5)', () => {
     await a.engine.syncNow();
     const b = await device('B');
     const seen: number[] = [];
-    await b.engine.downloadAll((done) => seen.push(done));
+    await b.engine.reconcile((done) => seen.push(done));
     expect(await snapshot(b.vault)).toEqual(await snapshot(a.vault));
     expect(seen.length).toBeGreaterThan(0);
   });

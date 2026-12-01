@@ -225,3 +225,26 @@ describe('folder rules and tree repair', () => {
     expect(vault.index.get(n.id)).toMatchObject({ parent: '', dirty: true });
   });
 });
+
+describe('reconcile (PLAN 6.3)', () => {
+  it('resetSync sets every revision to 0, keeps the base, and drops local tombstones', async () => {
+    const n = ok(await vault.createNote('', 'plan'));
+    const gone = ok(await vault.createNote('', 'gone'));
+    await uploaded(n.id);
+    await uploaded(gone.id);
+    await vault.deleteForever([gone.id]);
+    await vault.resetSync();
+    expect(vault.index.get(n.id)).toMatchObject({ rev: 0, ts: null });
+    expect(vault.index.get(gone.id)).toBeUndefined();
+  });
+
+  it('prepareMissing uploads what the database lacks and deletes nothing', async () => {
+    const kept = ok(await vault.createNote('', 'in the database'));
+    const missing = ok(await vault.createNote('', 'not there'));
+    await uploaded(kept.id);
+    await uploaded(missing.id);
+    await vault.prepareMissing(new Set([kept.id]));
+    expect(vault.index.get(kept.id)).toMatchObject({ rev: 1, dirty: false });
+    expect(vault.index.get(missing.id)).toMatchObject({ rev: 0, dirty: true, gone: false });
+  });
+});

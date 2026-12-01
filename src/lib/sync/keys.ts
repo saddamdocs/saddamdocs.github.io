@@ -107,3 +107,18 @@ export async function unlockVault(
   if (!(await verifyCheck(key, info.check))) return { problem: 'wrong-passphrase' };
   return { key, salt: info.salt };
 }
+
+/**
+ * A fingerprint of a sync key: its SHA-256 in hex. A device keeps it to tell, when it connects
+ * again, whether the key is the one it last used (PLAN 6.3, "Reconcile"), without keeping the key
+ * itself after "Disconnect this device".
+ *
+ * @param key - The sync key.
+ * @returns 64 hex characters.
+ */
+export async function keyFingerprint(key: string): Promise<string> {
+  const digest = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)),
+  );
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+}
