@@ -145,9 +145,10 @@ export class Session {
       (id) => vault.index.isLive(id),
       (id) => exists(vault.index, id),
     ).workspace;
-    vault.subscribe(() => {
+    vault.subscribe((change) => {
       this.index = vault.index;
       this.updateReminder();
+      const before = this.workspace;
       const { workspace: next, closed } = closeMissing(
         this.workspace,
         (id) => this.index.isLive(id),
@@ -160,6 +161,7 @@ export class Session {
       ) {
         this.setWorkspace(next);
       }
+      if (change.origin === 'remote' && closed.length > 0) this.closedElsewhere(closed, before);
     });
     settingsStore.subscribe((s) => (this.settings = s));
   }
@@ -340,6 +342,38 @@ export class Session {
               panes: before.panes,
               focused: before.focused,
             }),
+          (error: unknown) => this.fail('undo-failed', error),
+        );
+      },
+    });
+  }
+
+  /**
+   * Another device deleted notes open here, directly or with a folder (PLAN 4.5): their tabs have
+   * closed, and the snackbar says so. While the note is only in the Trash, Undo restores the entry
+   * that hid it and reopens the tabs.
+   *
+   * @param closed - The tabs that closed.
+   * @param before - The workspace before they closed.
+   */
+  private closedElsewhere(closed: readonly { itemId: string }[], before: Workspace): void {
+    const first = closed[0];
+    const item = first === undefined ? undefined : this.index.get(first.itemId);
+    if (first === undefined || item === undefined) return;
+    if (item.gone) {
+      this.notify(noticeText.deletedElsewhere(item.name));
+      return;
+    }
+    // The Trash entry that hides it: the note itself, or the outermost deleted folder above it.
+    const deletedAbove = this.index.ancestors(item.id).filter((a) => a.deleted);
+    const entry = deletedAbove.at(-1) ?? item;
+    this.notify(noticeText.deletedElsewhere(item.name), {
+      label: noticeText.undo,
+      run: () => {
+        this.notices.dismiss();
+        void this.vault.restore(entry.id).then(
+          () =>
+            this.setWorkspace({ ...this.workspace, panes: before.panes, focused: before.focused }),
           (error: unknown) => this.fail('undo-failed', error),
         );
       },

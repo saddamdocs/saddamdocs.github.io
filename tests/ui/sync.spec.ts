@@ -255,6 +255,8 @@ test('open on both, offline edits to the same line: a conflict copy and its bann
   // B lost the race: it keeps its own text and shows the banner (PLAN 4.5).
   const banner = b.page.getByTestId('conflict-banner');
   await expect(banner).toBeVisible({ timeout: 10_000 });
+  if (process.env.SCREENSHOT_DIR !== undefined)
+    await b.page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/conflict-banner.png` });
   expect(await editorText(b.page)).toBe('one line B');
   await expect(conflictRow(b.page)).toBeVisible();
   await banner.getByRole('button', { name: 'Open the other version' }).click();
@@ -283,6 +285,24 @@ test("two uploads to one open note within a second: each shows the other's edit"
   const both = 'first (A)\nsecond\nthird (B)';
   await expect.poll(() => editorText(a.page), { timeout: 6000 }).toBe(both);
   await expect.poll(() => editorText(b.page), { timeout: 6000 }).toBe(both);
+  await a.context.close();
+  await b.context.close();
+});
+
+test('a note open on B and deleted on A closes on B, and Undo brings it back', async ({
+  browser,
+}) => {
+  const { a, b } = await sharedOpenNote(browser, 'Apagada', 'some text');
+  await treeRow(a.page, 'Apagada').click({ button: 'right' });
+  await a.page.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  // The open note on B catches up within 250 ms (PLAN 5.8): its tab closes and B is told.
+  const snack = b.page.getByText('“Apagada” was deleted on another device');
+  await expect(snack).toBeVisible({ timeout: 10_000 });
+  await expect(b.page.getByTestId('editor')).toHaveCount(0);
+  await b.page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => editorText(b.page), { timeout: 5000 }).toBe('some text');
+  await expect(treeRow(b.page, 'Apagada')).toBeVisible();
   await a.context.close();
   await b.context.close();
 });
