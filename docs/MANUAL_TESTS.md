@@ -175,3 +175,55 @@ Appendix B) and press Publish. Do not touch the production project.
       node tools/recover.mjs --key <key> --out ~/recovered-test \
         --url https://tamandua-test-default-rtdb.europe-west1.firebasedatabase.app
       ```
+
+## M3b: sync, part 2 (merges and deletions)
+
+The same two Brave profiles and test vault as M3a; the rules have not changed, so nothing needs
+publishing. "Profile 1" is your usual Brave profile, "Profile 2" the one you added for M3a.
+
+**Taking one profile offline.** Both profiles share the computer's network, so to take only one
+offline, use that tab's developer tools: press F12, open the **Network** tab, and in its throttling
+menu (it says "No throttling") choose **Offline**. Keep the developer tools open while offline;
+choose "No throttling" again to come back. "Both offline" can use the network switch in Fedora's
+top bar instead.
+
+When you first open the new version, the note that was left "waiting for a merge" in F-M3a-6 is
+merged: expect one conflict copy of it, named `<note> (conflict <date> <time>, <device>)`. That is
+the new behaviour, not a fault.
+
+### Fedora
+
+- [ ] **F-M3b-1 Edits to different lines merge.** Make a note with ten lines and open it in both
+      profiles. Both offline. Profile 1: add a word at the end of line 1. Profile 2: add a word at
+      the end of line 10. Both online, then click into each window. Within a few seconds both windows
+      show both words, in place, with no banner and no conflict copy in the tree. Ctrl+Z in profile 2
+      removes only profile 2's word.
+- [ ] **F-M3b-2 A deliberate conflict.** Open one note in both profiles. Both offline. Change the same
+      line differently in each. Both online, click into each window. In one profile a gold banner at
+      the top of the note says "Another device changed the same lines of this note…", the note keeps
+      that profile's text, and the tree has a new note `<name> (conflict <date> <time>, <other
+    device>)`. "Open the other version" opens it with the other profile's text. The other profile
+      shows the same note and the same copy, with no banner. Neither text is lost.
+- [ ] **F-M3b-3 History before a merge.** In the profile that showed the banner in F-M3b-2, open the
+      note's History (tab menu): the newest entry says "before a merge" and holds that profile's text
+      as it was just before.
+- [ ] **F-M3b-4 A folder deleted offline while a note in it is edited.** Make a folder with a note in
+      it; wait for "Synced" in both. Profile 2 offline (developer tools). Profile 2: delete the
+      folder. Profile 1: edit the note inside it and wait for "Synced". Profile 2 online. The folder
+      and the note stay in both profiles, outside the Trash, with profile 1's edit, and profile 2's
+      snackbar says "“folder” was not deleted: “note” inside it was changed on another device".
+- [ ] **F-M3b-5 The other way round.** Folder with a note, "Synced" in both. Profile 1 offline. Profile
+      1: edit the note. Profile 2: delete the folder and wait for "Synced". Profile 1 online. The
+      folder comes back out of the Trash in both profiles, with profile 1's edit, and profile 1's
+      snackbar says the folder came back from the Trash.
+- [ ] **F-M3b-6 An open note deleted on the other profile.** Open a note in profile 2. Delete it in
+      profile 1. Within a few seconds profile 2's tab closes and the snackbar says "“name” was deleted
+      on another device", with Undo. Undo brings the note back and reopens its tab, and profile 1's
+      tree shows it again shortly after.
+- [ ] **F-M3b-7 Deleted forever, kept elsewhere.** Profile 2 offline. Profile 1: delete a note, then
+      in the Trash "Delete forever". Profile 2 online. The note is in profile 2's Trash, not gone,
+      with its text (nothing the database says deletes a note that was outside a device's Trash), and
+      shortly after profile 1's Trash shows it again too.
+- [ ] **F-M3b-8 A rename and a move together.** Both offline. Profile 1: rename a note. Profile 2: move
+      the same note into a folder. Both online, click into both: in both profiles the note has the
+      new name and is inside the folder.

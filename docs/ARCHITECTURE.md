@@ -27,7 +27,13 @@ Sync goes: a local change marks items dirty (`vault/records.ts`) → the vault t
 (`VaultChange`, origin `local`) → after a quiet second (at most 10 s) `SyncEngine.pump` seals the
 item (`sync/format.ts`, `sync/crypto.ts`) and sends one multi-path `PATCH` (`sync/rest.ts`) → the
 other device's stream (`sync/stream.ts`) sees `head` change → its engine catches up, opens the
-record and applies it (`Vault.applyRemote`, and `Session.applyRemoteText` for an open note).
+record and applies it: a clean item takes it (`Vault.applyRemote`); a dirty one is merged
+(`sync/merge.ts`, then `Vault.applyMerge`, with a conflict copy when lines overlap); a tombstone is
+applied by `tombstoneAction` (`Vault.applyTombstone`). An open note is merged in one synchronous step
+with its editor (`Session.editorText` / `setEditorText`), after its save finishes. When a catch-up
+ends, `afterCatchUp` runs the folder rules F1 to F4 (`sync/folders.ts`), the cycle repair and the
+purge by the database's time (`sync/purge.ts`). What the user must know arrives as a `SyncNotice`
+(`Session.onSyncNotice`: the conflict banner, the snackbar).
 
 A user action goes: component → `Session` method → `Vault` operation (one strict IndexedDB
 transaction) → the vault's listeners → `Session.index` replaced → components update. Typing goes:
@@ -82,13 +88,23 @@ CodeMirror → `NoteSaver.edit()` → timer → `Vault.saveText()`.
 | `src/lib/editor/setup.ts`         | CodeMirror source mode                                                                                                                      |
 | `src/lib/editor/words.ts`         | Word count                                                                                                                                  |
 | `src/lib/instance/lock.ts`        | One window at a time (PLAN 5.10)                                                                                                            |
-| `src/lib/sync/rest.ts`            | All database requests; M0 has only the spike D probe                                                                                        |
+| `src/lib/sync/rest.ts`            | Every database request (PLAN 5.8), response classes, timeouts, four at a time; the spike D probe                                            |
+| `src/lib/sync/stream.ts`          | The `EventSource` on `head`                                                                                                                 |
+| `src/lib/sync/crypto.ts`          | Key derivation, seal and open, deflate (PLAN 5.6)                                                                                           |
+| `src/lib/sync/format.ts`          | Local items ↔ database records, validation, limits                                                                                          |
+| `src/lib/sync/keys.ts`            | "Start a new synced vault", "Connect to my vault"                                                                                           |
+| `src/lib/sync/engine.ts`          | `SyncEngine`: upload schedule, push, pull, merges, tombstones, the rules after a catch-up, the chip                                         |
+| `src/lib/sync/merge.ts`           | The merge table of PLAN 6.3 as pure functions; conflict copy names                                                                          |
+| `src/lib/sync/folders.ts`         | F1 to F4, the cycle repair, the upload order around deleted folders                                                                         |
+| `src/lib/sync/purge.ts`           | Which Trash entries are past their time by the database's clock (I9)                                                                        |
 | `src/lib/probe/`                  | Spike B and D probe page (next channel only)                                                                                                |
 | `src/lib/ui/`                     | Components: Shell, Sidebar, FileTree, TrashView, TabBar, NoteEditor, StatusBar, Welcome, Screen, Snackbar, ConfirmDialog, ContextMenu, Icon |
 | `scripts/`                        | Icons, origin and size checks, release notes, screenshots                                                                                   |
 | `database.rules.json`             | Appendix B, byte for byte                                                                                                                   |
 | `tests/unit/`                     | Vitest, pure logic and the vault on fake-indexeddb                                                                                          |
 | `tests/rules/`                    | Vitest against the emulator                                                                                                                 |
+| `tests/sync/`                     | Vitest: two or three devices' engines against the emulator                                                                                  |
+| `tests/sim/`                      | The three-device simulation on a simulated database (PLAN 8), its regressions, and a seed replayer                                          |
 | `tests/ui/`                       | Playwright against `vite preview` of the next and emulator builds                                                                           |
 | `tests/support/`                  | Emulator helpers and UI helpers                                                                                                             |
 
@@ -177,6 +193,16 @@ Never change format 1 in place (PLAN 5.6). Add `enc: 2` handling beside format 1
 `sync/format.ts` (write the new one, read both), new AAD strings in `sync/crypto.ts`, new vectors in
 a new file (keep `crypto-vectors.json`), a new fixture next to `tests/fixtures/format1/`, and the
 same reading in `tools/recover.mjs`. Ask Felipe first: it is a data-format decision (PLAN 10).
+
+### …change a merge or folder rule
+
+The rules are pure functions in `sync/merge.ts` and `sync/folders.ts`; the engine only applies their
+result. Change PLAN 6.3 first (it is a data-safety decision: ask Felipe), then the function and its
+unit test in `tests/unit/merge.test.ts` or `folders.test.ts`, then add the case to
+`tests/sync/merges.test.ts`. Run `SIM_SEEDS=50000 npm run test:sim` (about 20 minutes) before merging:
+PLAN 8 asks for it after every change under `src/lib/sync/`. A failing seed is printed with its
+steps; `tests/sim/replay.test.ts` replays it and can follow a token or an item step by step. Turn
+each failure found into a named test in `tests/sim/regressions.test.ts`.
 
 ### Guides still to write
 
