@@ -518,3 +518,10 @@ vulnerabilities.
   the other devices purge the folder. The change made inside it goes with the purge. Closing that for
   good would mean recording in the deletion itself what the deleting device had seen, a change to
   the record format; noted for later.
+
+### At the M3b gate (Felipe, 1 December 2026)
+
+All eight Fedora checks passed. Felipe approved closing the gap F4 leaves (see "Not verified" above)
+by recording in a folder's deletion what the deleting device had seen: a change to the record
+format, to be done in M3c. F-M1-10's expected window title was put back to "<note> — Tamanduá
+(next)" after an accidental edit. M3b accepted.
