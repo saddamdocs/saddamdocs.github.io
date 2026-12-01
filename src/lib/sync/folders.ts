@@ -95,9 +95,10 @@ export function f2Cancels(index: VaultIndex, arrived: Iterable<string>): Map<str
 }
 
 /**
- * Rule F3: a deleted folder holds an item whose database time is later than the database time of
- * the folder's deletion. The item was changed by a device that had not seen the deletion, so the
- * folder comes back. Every device compares the same two database times, so they agree.
+ * Rule F3: a deleted folder holds an item whose database time is later than the latest database
+ * time the deleting device had seen when its deletion went up (`deletionSeen`; for an older
+ * deletion, the deletion's own time). The deleting device had not seen that change, so the folder
+ * comes back. Every device compares the same two database times, so they agree.
  *
  * @param index - The vault after a catch-up.
  * @returns Folders to bring back out of the Trash.
@@ -107,9 +108,9 @@ export function f3Restores(index: VaultIndex): Set<string> {
   for (const folder of index.byId.values()) {
     if (folder.kind !== 'folder' || folder.gone || !folder.deleted) continue;
     if (!deletionUploaded(folder) || folder.ts === null) continue;
-    const deletedAt = folder.ts;
-    if (inside(index, folder.id).some((i) => i.ts !== null && i.ts > deletedAt))
-      restore.add(folder.id);
+    // What the deleting device had seen; for a deletion made before M3c, the deletion's own time.
+    const seen = folder.deletionSeen ?? folder.ts;
+    if (inside(index, folder.id).some((i) => i.ts !== null && i.ts > seen)) restore.add(folder.id);
   }
   return restore;
 }

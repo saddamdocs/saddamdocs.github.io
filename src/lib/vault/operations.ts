@@ -1117,6 +1117,22 @@ export class Vault {
   }
 
   /**
+   * Records, on a folder whose deletion is about to go up, the latest database time this device
+   * has seen (PLAN 6.3, F3). Sync bookkeeping only: the item's `seq` does not move.
+   *
+   * @param id - The folder.
+   * @param seen - This device's cursor, just after a catch-up.
+   * @returns Resolves when stored.
+   */
+  setDeletionSeen(id: string, seen: number): Promise<void> {
+    return this.run(async () => {
+      const current = this.items.get(id);
+      if (current === undefined || !current.deleted) return;
+      await this.commit([{ ...current, deletionSeen: seen }], [], [], [], [], 'sync');
+    });
+  }
+
+  /**
    * Records the database time of the revision this device already has (PLAN 6.3, "Pull" step 1:
    * an upload with `print=silent` does not return it), or marks an item unreadable.
    *

@@ -532,6 +532,14 @@ export class SyncEngine {
 
   /** Uploads one item (PLAN 6.3, "Push"). */
   private async pushOne(id: string): Promise<void> {
+    if (pendingFolderDeletion(this.vault.index.get(id))) {
+      // PLAN 6.3, F3: a folder's deletion carries the latest database time this device has seen.
+      // Catch up first, so that time is as late as possible and any change inside that arrives is
+      // handled (F2 may cancel the deletion) before the deletion goes up.
+      await this.catchUp();
+      if (!pendingFolderDeletion(this.vault.index.get(id))) return;
+      await this.vault.setDeletionSeen(id, this.cursor);
+    }
     const source = await this.vault.readForUpload(id);
     if (source === null || !source.item.dirty) return;
     const { item } = source;
@@ -927,6 +935,18 @@ export class SyncEngine {
       );
     }
   }
+}
+
+/** Whether an item is a folder whose deletion (to the Trash) has not reached the database yet. */
+function pendingFolderDeletion(item: ItemRecord | undefined): boolean {
+  return (
+    item !== undefined &&
+    item.kind === 'folder' &&
+    item.dirty &&
+    item.deleted &&
+    item.rev > 0 &&
+    item.base?.deleted !== true
+  );
 }
 
 /** An empty record of what a catch-up applied. */
