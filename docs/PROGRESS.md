@@ -12,7 +12,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M3a       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
 | M3b       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
 | M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
-| M4        | In progress (branch `m4-live-preview`)                                                               |
+| M4        | Built; waiting for Felipe's Fedora checks                                                            |
 | M5 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -117,19 +117,21 @@ Branch `m3c-whole-vault`.
 
 Branch `m4-live-preview`.
 
-| #   | Task                                                                                                                                   | State   |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1   | `livePreview/parser/`: highlight, inline and block math, front matter, colour span, footnotes; the Markdown language without lang-html | pending |
-| 2   | `reveal.ts` (rules 1 and 2 of PLAN 4.2) and `buildInline` for every inline row; golden fixtures in `tests/fixtures/live-preview/`      | pending |
-| 3   | `inline.ts` view plugin: visible ranges, drag freeze, composition guard; checkbox widget; the theme module; Solarized Light values     | pending |
-| 4   | Typing behaviours: lists, quotes, Tab, Ctrl+B/I/K, auto-pair, wrap on marker, paste URL as link                                        | pending |
-| 5   | Source-mode switch (Ctrl+E), per tab, kept in the workspace                                                                            | pending |
-| 6   | UI tests: no line-height change on reveal, composition, checkbox, typing; screenshot tests in both themes                              | pending |
-| 7   | Docs (ARCHITECTURE how-to, DECISIONS, MANUAL_TESTS) and gate                                                                           | pending |
+| #   | Task                                                                                                                                   | State                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| 1   | `livePreview/parser/`: highlight, inline and block math, front matter, colour span, footnotes; the Markdown language without lang-html | done                      |
+| 2   | `reveal.ts` (rules 1 and 2 of PLAN 4.2) and `buildInline` for every inline row; golden fixtures in `tests/fixtures/live-preview/`      | done                      |
+| 3   | `inline.ts` view plugin: visible ranges, drag freeze, composition guard; checkbox widget; the theme module; Solarized Light values     | done                      |
+| 4   | Typing behaviours: lists, quotes, Tab, Ctrl+B/I/K, auto-pair, wrap on marker, paste URL as link                                        | done                      |
+| 5   | Source-mode switch (Ctrl+E), per tab, kept in the workspace                                                                            | done                      |
+| 6   | UI tests: no line-height change on reveal, composition, checkbox, typing; screenshot tests in both themes                              | done                      |
+| 7   | Docs (ARCHITECTURE how-to, DECISIONS, MANUAL_TESTS) and gate                                                                           | done; gate pending Felipe |
 
 ## Next
 
-- M4 tasks above, in order.
+- Felipe runs the M4 Fedora checks (F-M4-1 to F-M4-9) at NEXT_URL and accepts M4, or asks for
+  changes; then tag `m4`.
+- M5: live preview, blocks and images (after Felipe says to start).
 
 ## Blockers
 

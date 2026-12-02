@@ -79,7 +79,7 @@ async function decorationSignature(page: Page): Promise<string> {
 }
 
 test.describe('live preview (PLAN 4.2, 6.1)', () => {
-  test('no line changes height when its syntax is revealed (rule 3)', async ({ page }) => {
+  test('no line changes height when its syntax is revealed (rule 3) @brave', async ({ page }) => {
     await freshNote(page);
     await setText(page, ROWS);
     await nextFrames(page);
@@ -185,7 +185,7 @@ test.describe('live preview (PLAN 4.2, 6.1)', () => {
     await expect(page.locator('.cm-line').first()).toHaveText('Some **bold** text');
   });
 
-  test('dead-key compositions type correctly and change no decoration while open (PLAN 4.2)', async ({
+  test('dead-key compositions type correctly and change no decoration while open (PLAN 4.2) @brave', async ({
     page,
   }) => {
     await freshNote(page);
