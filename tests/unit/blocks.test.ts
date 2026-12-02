@@ -136,3 +136,100 @@ describe('when the block field rebuilds (PLAN 6.1, "Performance")', () => {
     expect(asked).toEqual(['pic.png', 'pic.png']);
   });
 });
+
+/** Each block decoration of a state, as text: range, widget kind and detail. */
+function describeBlocks(state: EditorState): string[] {
+  const out: string[] = [];
+  for (const source of state.facet(EditorView.decorations)) {
+    if (typeof source === 'function') continue;
+    for (let cursor = source.iter(); cursor.value !== null; cursor.next()) {
+      const spec = cursor.value.spec as { widget?: { kind?: string; detail?: string } };
+      const widget = spec.widget;
+      out.push(
+        `${String(cursor.from)}-${String(cursor.to)} ${widget?.kind ?? ''} ${widget?.detail ?? ''}`,
+      );
+    }
+  }
+  return out;
+}
+
+describe('rebuilding only what an edit reached (PLAN 6.1, "Performance")', () => {
+  const start = [
+    '# Title',
+    '',
+    'Text with ![a](a.png) inline.',
+    '',
+    '| A | B |',
+    '| - | - |',
+    '| 1 | 2 |',
+    '',
+    '```js',
+    'const x = 1;',
+    '```',
+    '',
+    '![b](b.png)',
+    '',
+    '> ![c](c.png)',
+    '',
+    '- item ![d](d.png)',
+    '',
+    '| C |',
+    '| - |',
+    '| 3 |',
+    '',
+    'End.',
+  ].join('\n');
+  const host: ImageHost = {
+    resolve: (path) => ({ kind: 'missing', path }),
+    read: () => Promise.resolve(null),
+    subscribe: () => () => undefined,
+  };
+  const pieces = [
+    '`',
+    '```',
+    '|',
+    '\n',
+    '\n\n',
+    '!',
+    '[',
+    ']',
+    '(',
+    ')',
+    '- ',
+    '> ',
+    'a',
+    ' ',
+    '#',
+  ];
+
+  it.each([7, 1234, 99991, 31337, 271828])(
+    'gives the same decorations as a whole rebuild, over 400 random edits (seed %i)',
+    (first) => {
+      let seed = first;
+      const random = (n: number): number => {
+        // Park–Miller: exact in doubles, so the sequence never collapses.
+        seed = (seed * 48271) % 2147483647;
+        return seed % n;
+      };
+      let state = stateOf(start, start.length, host);
+      for (let step = 0; step < 400; step += 1) {
+        const length = state.doc.length;
+        const from = random(length + 1);
+        const to = random(3) === 0 ? Math.min(length, from + 1 + random(8)) : from;
+        const insert = random(4) === 0 && to > from ? '' : (pieces[random(pieces.length)] ?? 'a');
+        const after = length - (to - from) + insert.length;
+        const cursor = random(2) === 0 ? from + insert.length : random(after + 1);
+        state = state.update({
+          changes: { from, to, insert },
+          selection: EditorSelection.cursor(cursor),
+        }).state;
+        ensureSyntaxTree(state, state.doc.length, 5000);
+        const fresh = stateOf(state.doc.toString(), cursor, host);
+        expect(
+          describeBlocks(state),
+          `step ${String(step)}: ${JSON.stringify(state.doc.toString())}`,
+        ).toEqual(describeBlocks(fresh));
+      }
+    },
+  );
+});
