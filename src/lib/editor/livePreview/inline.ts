@@ -14,7 +14,7 @@
  * Talks to: `@codemirror/view`, `@codemirror/language`, `buildInline.ts`, `theme.ts`.
  */
 
-import { syntaxTree } from '@codemirror/language';
+import { syntaxHighlighting, syntaxTree } from '@codemirror/language';
 import { Prec, StateEffect, type EditorSelection, type Extension } from '@codemirror/state';
 import {
   ViewPlugin,
@@ -24,7 +24,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import { buildInline } from './buildInline.ts';
-import { livePreviewTheme } from './theme.ts';
+import { livePreviewTheme, previewHighlight } from './theme.ts';
 
 /** Asks the plugin to rebuild (after a mouse-up or the end of a composition). */
 const refresh = StateEffect.define<null>();
@@ -107,11 +107,16 @@ const inlinePreviewPlugin = ViewPlugin.fromClass(InlinePreview, {
 });
 
 /**
- * Live preview, inline part: decorations and their theme. The plugin has the highest precedence,
- * so its marks wrap the syntax-highlighting marks and are never split by them.
+ * Live preview, inline part: decorations, their theme and the syntax colours that go with them.
+ * The plugin has the highest precedence, so its marks wrap the syntax-highlighting marks and are
+ * never split by them.
  *
  * @returns The extension; put it in a compartment to switch to source mode (PLAN 4.2, rule 4).
  */
 export function inlinePreview(): Extension {
-  return [Prec.highest(inlinePreviewPlugin), livePreviewTheme];
+  return [
+    Prec.highest(inlinePreviewPlugin),
+    livePreviewTheme,
+    syntaxHighlighting(previewHighlight),
+  ];
 }

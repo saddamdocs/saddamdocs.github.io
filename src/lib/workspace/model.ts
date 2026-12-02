@@ -12,7 +12,7 @@
 export interface Tab {
   readonly id: string;
   readonly itemId: string;
-  /** Live preview or source (PLAN 4.2). M1 draws every tab as source. */
+  /** Live preview or source (PLAN 4.2, rule 4); Ctrl+E switches it (M4). */
   readonly mode: 'preview' | 'source';
   /** Cursor position, as a character offset. */
   readonly cursor: number;
@@ -216,6 +216,24 @@ export function rememberPosition(
     panes: ws.panes.map((p) => ({
       ...p,
       tabs: p.tabs.map((t) => (t.id === tabId ? { ...t, cursor, scroll } : t)),
+    })),
+  };
+}
+
+/**
+ * Sets a tab's mode: live preview or source (PLAN 4.2, rule 4).
+ *
+ * @param ws - The workspace.
+ * @param tabId - The tab.
+ * @param mode - The new mode.
+ * @returns The new workspace; unchanged when no tab has that id.
+ */
+export function setTabMode(ws: Workspace, tabId: string, mode: Tab['mode']): Workspace {
+  return {
+    ...ws,
+    panes: ws.panes.map((p) => ({
+      ...p,
+      tabs: p.tabs.map((t) => (t.id === tabId ? { ...t, mode } : t)),
     })),
   };
 }
