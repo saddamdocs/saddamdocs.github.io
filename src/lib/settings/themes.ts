@@ -28,10 +28,20 @@ export type ThemeVariable =
   | 'accent-text'
   | 'selection'
   | 'highlight'
-  | 'danger';
+  | 'danger'
+  | 'code-keyword'
+  | 'code-string'
+  | 'code-title'
+  | 'code-type'
+  | 'code-builtin';
 
-/** A complete theme: one colour per variable, as `#RRGGBB`. */
-export type Theme = Readonly<Record<ThemeVariable, string>>;
+/**
+ * A complete theme: one colour per variable, as `#RRGGBB`, and the weight of keywords in code
+ * (PLAN 4.9, "Code colours": bold in Tamanduá Light only).
+ */
+export type Theme = Readonly<Record<ThemeVariable, string>> & {
+  readonly 'code-keyword-weight': '400' | '700';
+};
 
 /** Identifiers of the themes this version knows. */
 export type ThemeId = 'tamandua-light' | 'solarized-light';
@@ -71,6 +81,17 @@ export const TAMANDUA_LIGHT: Theme = {
   highlight: '#F1D7A9',
   /** Errors, failed saves, formulas KaTeX cannot parse. */
   danger: '#A23B2A',
+  /** Keywords and tags in code: bold `--heading` (PLAN 4.9, "Code colours"). */
+  'code-keyword': '#1F3A34',
+  'code-keyword-weight': '700',
+  /** Strings and numbers in code: `--accent-text`. */
+  'code-string': '#7B5A20',
+  /** Titles and function names in code: `--text`. */
+  'code-title': '#1F3A34',
+  /** Types and attributes in code: `--text`. */
+  'code-type': '#1F3A34',
+  /** Built-ins in code: `--text`. */
+  'code-builtin': '#1F3A34',
 };
 
 /**
@@ -109,6 +130,17 @@ export const SOLARIZED_LIGHT: Theme = {
   highlight: '#F1D59F',
   /** Errors, shared. */
   danger: '#A23B2A',
+  /** Code colours (PLAN 4.9): keywords green. */
+  'code-keyword': '#859900',
+  'code-keyword-weight': '400',
+  /** Strings and numbers cyan. */
+  'code-string': '#2aa198',
+  /** Titles and function names blue. */
+  'code-title': '#268bd2',
+  /** Types and attributes yellow. */
+  'code-type': '#b58900',
+  /** Built-ins red. */
+  'code-builtin': '#dc322f',
 };
 
 /** Every theme by id. */

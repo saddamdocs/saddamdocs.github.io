@@ -1,0 +1,11 @@
+hide 3:0-3:9 "```python"
+line 3 .cm-lp-codeblock cm-lp-codeblock-first
+widget(code-label:python) 3:0-3:0 ""
+line 4 .cm-lp-codeblock
+hide 5:0-5:3 "```"
+line 5 .cm-lp-codeblock cm-lp-codeblock-last
+hide 7:0-7:3 "```"
+line 7 .cm-lp-codeblock cm-lp-codeblock-first
+line 8 .cm-lp-codeblock
+hide 9:0-9:3 "```"
+line 9 .cm-lp-codeblock cm-lp-codeblock-last

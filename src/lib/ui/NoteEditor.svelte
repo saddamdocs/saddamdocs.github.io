@@ -7,8 +7,8 @@
 
   The parent mounts one per tab and keys it by tab and note, so props never change under it.
 
-  Talks to: `editor/setup.ts`, `autosave/controller.ts`, `app/session.svelte.ts`,
-  `editor/words.ts`.
+  Talks to: `editor/setup.ts`, `editor/vaultImages.ts` (images in live preview),
+  `autosave/controller.ts`, `app/session.svelte.ts`, `editor/words.ts`.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -16,6 +16,8 @@
   import type { Session } from '../app/session.svelte.ts';
   import { NoteSaver } from '../autosave/controller.ts';
   import { createEditor, setEditorMode } from '../editor/setup.ts';
+  import { imageHost } from '../editor/livePreview/images.ts';
+  import { redrawImagesOnChange, vaultImageHost } from '../editor/vaultImages.ts';
   import { countWords } from '../editor/words.ts';
   import { SNAPSHOT_IDLE_MS } from '../config.ts';
   import { logEvent } from '../store/log.ts';
@@ -48,6 +50,7 @@
     let closed = false;
     let editedSinceSnapshot = false;
     let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let stopImages: (() => void) | null = null;
 
     /** Keeps a snapshot of the current text; the vault applies the 10-minute rule. */
     const snapshot = (reason: 'idle' | 'close'): void => {
@@ -76,21 +79,29 @@
         session.saves.add(newSaver);
         session.focusedSaver = newSaver;
         session.saveState = newSaver.current;
-        view = createEditor(element, text ?? '', cursor, mode, {
-          onEdit: () => {
-            newSaver.edit();
-            session.wordCount = countWords(current());
-            // PLAN 4.3: a note edited and then left alone for 5 minutes gets a snapshot.
-            editedSinceSnapshot = true;
-            clearTimeout(idleTimer);
-            idleTimer = setTimeout(() => snapshot('idle'), SNAPSHOT_IDLE_MS);
+        view = createEditor(
+          element,
+          text ?? '',
+          cursor,
+          mode,
+          {
+            onEdit: () => {
+              newSaver.edit();
+              session.wordCount = countWords(current());
+              // PLAN 4.3: a note edited and then left alone for 5 minutes gets a snapshot.
+              editedSinceSnapshot = true;
+              clearTimeout(idleTimer);
+              idleTimer = setTimeout(() => snapshot('idle'), SNAPSHOT_IDLE_MS);
+            },
+            onBlur: () => newSaver.flush(),
+            // PLAN 4.4: Ctrl+S saves now and asks sync to upload now.
+            onSaveNow: () => void session.saveAndSync(),
+            onPosition: (c, s) => session.rememberPosition(tabId, c, s),
+            onToggleMode: () => session.toggleTabMode(tabId),
           },
-          onBlur: () => newSaver.flush(),
-          // PLAN 4.4: Ctrl+S saves now and asks sync to upload now.
-          onSaveNow: () => void session.saveAndSync(),
-          onPosition: (c, s) => session.rememberPosition(tabId, c, s),
-          onToggleMode: () => session.toggleTabMode(tabId),
-        });
+          imageHost.of(vaultImageHost(session.vault, itemId)),
+        );
+        stopImages = redrawImagesOnChange(view, session.vault, itemId);
         editorView = view;
         session.focusedEditor = { itemId, view };
         view.scrollDOM.scrollTop = scroll;
@@ -105,6 +116,7 @@
     return () => {
       closed = true;
       clearTimeout(idleTimer);
+      stopImages?.();
       // PLAN 4.3: a snapshot when the tab closes.
       snapshot('close');
       if (session.focusedEditor?.view === view) session.focusedEditor = null;

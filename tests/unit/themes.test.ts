@@ -19,7 +19,18 @@ function contrast(a: string, b: string): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
-const TEXTS: ThemeVariable[] = ['text', 'heading', 'text-muted', 'accent-text', 'danger'];
+const TEXTS: ThemeVariable[] = [
+  'text',
+  'heading',
+  'text-muted',
+  'accent-text',
+  'danger',
+  'code-keyword',
+  'code-string',
+  'code-title',
+  'code-type',
+  'code-builtin',
+];
 const BACKGROUNDS: ThemeVariable[] = [
   'paper',
   'sidebar',
