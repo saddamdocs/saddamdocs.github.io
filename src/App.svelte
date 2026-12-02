@@ -122,7 +122,7 @@
 
   const reloadToUpdate = startUpdates({
     onNeedRefresh: () =>
-      notices.notify(
+      notices.notifyWhenFree(
         u.ready,
         {
           label: u.reload,
@@ -136,8 +136,8 @@
         },
         'sticky',
       ),
-    onOfflineReady: () => notices.notify(u.offlineReady),
-    onError: (error) => notices.notify(u.registerFailed + String(error)),
+    onOfflineReady: () => notices.notifyWhenFree(u.offlineReady),
+    onError: (error) => notices.notifyWhenFree(u.registerFailed + String(error)),
   });
 
   onMount(() => {

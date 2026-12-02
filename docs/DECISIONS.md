@@ -759,6 +759,13 @@ app (Settings → About, M11). M3c accepted.
     inside lang-markdown only, to a stub. First-screen JavaScript: 175.4 KB at M4, 260.1 KB before
     the plugin, 196.1 KB with it, of 300 KB. A Markdown code block is parsed with Tamanduá's own
     Markdown; an HTML block loads the real lang-html.
+21. **A notice the user did not cause waits for the snackbar to be free** (`Notices.notifyWhenFree`).
+    CI caught "Tamanduá is ready to work offline" replacing "“with images” moved · Undo" a moment
+    after a move, so Undo was gone before its 5 s (PLAN 4.3). The larger M5 precache made the
+    service worker finish later, into the test. The three service-worker notices (ready offline, a
+    new version is ready, registration failed) now wait for the notice on screen to leave; a notice
+    the user caused still replaces it at once. A unit test of `Notices` was not added: unit tests
+    run without the Svelte compiler, and the class keeps its state in a rune.
 
 ### Typing budget (PLAN 8), measured on 2 December 2026
 
