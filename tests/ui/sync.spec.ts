@@ -4,10 +4,12 @@
  * emulator. A starts a synced vault, B connects with the key and the passphrase.
  *
  * Covers the budgets of PLAN 5.8 and R5 for an open note, a remote edit that Ctrl+Z on B does not
- * undo, a rename reaching the tree, offline changes uploading on reconnecting, and I6 checked by
+ * undo, an image pasted on A appearing in B's open note (M5), a rename reaching the tree, offline changes uploading on reconnecting, and I6 checked by
  * intercepting every request.
  */
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { EMULATOR_PORT } from '../../playwright.config.ts';
 import { startLocal, treeRow, typeName } from '../support/app.ts';
@@ -15,6 +17,11 @@ import { RULES, loadRules } from '../support/emulator.ts';
 
 const APP = `http://127.0.0.1:${String(EMULATOR_PORT)}/`;
 const PASSPHRASE = 'quatro palavras ao acaso para testar';
+
+/** A 16 × 16 PNG from the import fixtures, as base64, to paste. */
+const PNG = readFileSync(
+  fileURLToPath(new URL('../fixtures/import/source/images/img.png', import.meta.url)),
+).toString('base64');
 
 /** A device: a browser context, its page, and every request it sent to the database. */
 interface Device {
@@ -122,6 +129,43 @@ test('a note typed on A appears on B, in place, and Ctrl+Z on B does not undo it
   // upload of PLAN 5.8) or a path below it.
   const mine = new RegExp(`^http://127\\.0\\.0\\.1:9000/tamandua/${key}(\\.json|/)`);
   for (const url of [...a.requests, ...b.requests]) expect(url, url).toMatch(mine);
+  await a.context.close();
+  await b.context.close();
+});
+
+test('an image pasted on A appears on B, in the open note (PLAN 7, M5) @brave', async ({
+  browser,
+}) => {
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  const key = await startVault(a);
+  await a.page.getByTestId('new-note').click();
+  await typeName(a.page, 'Imagens');
+  await a.page.locator('.cm-content').click();
+  await a.page.keyboard.type('Foto:');
+  await a.page.keyboard.press('Enter');
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await connect(b, key);
+  await treeRow(b.page, 'Imagens').click();
+  await expect(b.page.locator('.cm-content')).toHaveText('Foto:');
+
+  // A pastes an image at the end of the note; the link and the file both upload.
+  await a.page.locator('.cm-content').evaluate((content, base64) => {
+    const data = new DataTransfer();
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    data.items.add(new File([bytes], 'image.png', { type: 'image/png' }));
+    content.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  }, PNG);
+  await expect(a.page.locator('.cm-content')).toContainText(/pasted-\d{8}-\d{6}\.png/);
+
+  // B draws it in the open note, once the link and the bytes have arrived (in either order).
+  const img = b.page.locator('.cm-lp-image img');
+  await expect(img).toBeVisible({ timeout: 15_000 });
+  await expect
+    .poll(() => img.evaluate((i) => (i as HTMLImageElement).naturalWidth), { timeout: 5000 })
+    .toBe(16);
   await a.context.close();
   await b.context.close();
 });
