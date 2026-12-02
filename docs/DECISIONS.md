@@ -579,3 +579,10 @@ format, to be done in M3c. F-M1-10's expected window title was put back to "<not
 - Sync between Fedora and Windows against the test database, and the Settings flows in Brave: the
   M3c checks in `MANUAL_TESTS.md`.
 - The initial sync over a real connection: the measurement above used the local emulator.
+
+### At the M3c gate (Felipe, 2 December 2026)
+
+All Fedora and Windows checks passed, and the 50,000-seed simulation passed on the M3c sync code
+(16 min 56 s). Felipe chose to release this state as `v0.1.0`, the first release with sync.
+`THIRD_PARTY_LICENSES.md` gained node-diff3; it is still kept by hand and not yet served with the
+app (Settings → About, M11). M3c accepted.

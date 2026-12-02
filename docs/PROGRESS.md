@@ -114,9 +114,9 @@ Branch `m3c-whole-vault`.
 
 ## Next
 
-- Felipe runs the M3c checks on Fedora and Windows (F-M3c-1 to 7, W-M3c-1 to 6) and decides
-  whether to release `v0.1.0` (rules to the production database first, PLAN 1.5).
-- After acceptance: tag `m3c`, then M4 (live preview, inline).
+- Felipe publishes the rules to the production database, deploys `v0.1.0` to the stable channel,
+  and runs the release checks (R-0.1-1 to R-0.1-8).
+- M4: live preview, inline.
 
 ## Blockers
 

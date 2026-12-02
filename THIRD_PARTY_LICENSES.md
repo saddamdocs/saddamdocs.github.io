@@ -11,6 +11,7 @@ from the production dependencies and the bundled fonts (PLAN 9); until then it i
 
 | fflate | 0.8.3 | MIT | https://github.com/101arrowz/fflate |
 | idb | 8.0.4 | ISC | https://github.com/jakearchibald/idb |
+| node-diff3 | 4.0.0 | MIT | https://github.com/bhousel/node-diff3 |
 | CodeMirror (state, view, commands, language, lang-markdown, lang-html and its grammars) | 6.x | MIT | https://github.com/codemirror |
 | Lezer (markdown, highlight, common, lr, html, css, javascript) | 1.x | MIT | https://github.com/lezer-parser |
 
