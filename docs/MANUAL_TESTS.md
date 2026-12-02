@@ -234,41 +234,78 @@ The rules have not changed. Use test notes and the test vault only.
 
 ### Fedora
 
-- [ ] **F-M3c-1 Connect a profile that already has notes.** In profile 2: Settings → Sync →
+- [x] **F-M3c-1 Connect a profile that already has notes.** In profile 2: Settings → Sync →
       Disconnect this device (confirm). Make two notes there of its own. Settings → Sync → "Connect
       to my vault instead", with the test key, the passphrase and a device name. A progress line
       shows, then the key panel. Profile 2 now has the vault's notes and its own two; within 30 s
       (or when you click into it) profile 1 has those two as well. Nothing is gone from either.
-- [ ] **F-M3c-2 Check passphrase.** Settings → Sync → Check passphrase: a wrong one says "The
+- [x] **F-M3c-2 Check passphrase.** Settings → Sync → Check passphrase: a wrong one says "The
       passphrase does not open this vault."; the right one says "The passphrase is right."
-- [ ] **F-M3c-3 Forget and resume.** "Forget the passphrase on this device": the chip says "Paused ·
+- [x] **F-M3c-3 Forget and resume.** "Forget the passphrase on this device": the chip says "Paused ·
       passphrase needed" and the notes stay readable and editable. Type the passphrase in the panel
       → Resume: the chip goes back to "Synced", and the edits made while paused reach the other
       profile. Reload: still "Synced".
-- [ ] **F-M3c-4 Repair sync.** Settings → Sync → Repair sync: a progress line, then "Repair finished.";
+- [x] **F-M3c-4 Repair sync.** Settings → Sync → Repair sync: a progress line, then "Repair finished.";
       nothing changes in the tree and no conflict copy appears.
-- [ ] **F-M3c-5 Rename this device.** Settings → Sync → This device → rename and press Rename. Delete
+- [x] **F-M3c-5 Rename this device.** Settings → Sync → This device → rename and press Rename. Delete
       a note: the Trash shows the new device name for it, in both profiles.
-- [ ] **F-M3c-6 Remove all data and come back.** Export the vault first (Settings → Data). In profile
+- [x] **F-M3c-6 Remove all data and come back.** Export the vault first (Settings → Data). In profile
       2: Settings → Data → "Remove all data from this device" → Remove. The welcome screen shows.
       "Connect to my vault" again: every note comes back, and profile 1 lost nothing.
-- [ ] **F-M3c-7 A folder deleted while a note in it is being edited, everywhere.** Repeat F-M3b-4 and
+- [x] **F-M3c-7 A folder deleted while a note in it is being edited, everywhere.** Repeat F-M3b-4 and
       F-M3b-5 once more on this version: nothing lost, the folder back where it had a change.
 
 ### Windows (with the Fedora profile 1)
 
 On the Windows PC, in Brave, at NEXT_URL. These are the checks of the M3c gate (PLAN 7).
 
-- [ ] **W-M3c-1 Connect.** Welcome screen → "Connect to my vault" with the test key: the tree fills in,
+- [x] **W-M3c-1 Connect.** Welcome screen → "Connect to my vault" with the test key: the tree fills in,
       images included.
-- [ ] **W-M3c-2 Edits both ways.** Open the same note on Fedora and Windows. Type on one: within about
+- [x] **W-M3c-2 Edits both ways.** Open the same note on Fedora and Windows. Type on one: within about
       5 s it shows on the other without a reload; and the other way round.
-- [ ] **W-M3c-3 An offline edit.** Windows offline (airplane mode): edit a note; the chip says
+- [x] **W-M3c-3 An offline edit.** Windows offline (airplane mode): edit a note; the chip says
       "Offline · 1 waiting". Back online: "Synced", and Fedora shows the edit.
-- [ ] **W-M3c-4 A deliberate conflict.** Both offline, change the same line differently on each, both
+- [x] **W-M3c-4 A deliberate conflict.** Both offline, change the same line differently on each, both
       online: one side shows the conflict banner and a copy named with the other device's name; both
       texts exist on both machines.
-- [ ] **W-M3c-5 A deletion against an edit.** Windows offline: edit a note inside a folder. Fedora:
+- [x] **W-M3c-5 A deletion against an edit.** Windows offline: edit a note inside a folder. Fedora:
       delete that folder. Windows online: the folder and the note come back on both, with the edit.
-- [ ] **W-M3c-6 Settings → Sync on Windows.** The key panel, Check passphrase, and Repair sync work as on
+- [x] **W-M3c-6 Settings → Sync on Windows.** The key panel, Check passphrase, and Repair sync work as on
       Fedora.
+
+## Release v0.1.0 (stable, your real notes)
+
+These run on the **stable** app at STABLE_URL against the **production** database, with a **real**
+key and passphrase, not the test ones. The next app and the test vault are not affected.
+
+### Before deploying
+
+- [ ] **R-0.1-1 Rules to production.** Firebase console → the **production** project → Build →
+      Realtime Database → Rules. Replace everything with the contents of `database.rules.json`
+      (unchanged since M3a) and press **Publish**. The Publish button is greyed afterwards, and the
+      editor starts with `"tamandua": { "$key": {` and contains `data.child('rev').val() + 1`.
+
+### Deploy
+
+- [ ] **R-0.1-2 Deploy stable.** The stable repository → Actions → "Deploy stable" → Run workflow →
+      tag `v0.1.0`. The run is green.
+- [ ] **R-0.1-3 Update prompt.** Open the installed stable app (or STABLE_URL): "A new version is
+      ready" → Reload. The window title reads "Tamanduá" (not "(next)").
+
+### First use with real notes (Fedora)
+
+- [ ] **R-0.1-4 Start the real vault.** The welcome screen shows (the stable app held no notes). Choose
+      "Start a new synced vault", name the device, and type a **new** passphrase of four or more
+      random words, twice. Store the key and the passphrase in your password manager as a separate
+      entry from the test ones, then "I stored them". The chip reaches "Synced".
+- [ ] **R-0.1-5 Only ciphertext.** Firebase console → production → Data → `tamandua` → the new key
+      → `items`: names and texts are unreadable.
+- [ ] **R-0.1-6 Offline.** Turn the network off and reopen the stable app: everything is there and
+      editable; back online, the chip returns to "Synced".
+- [ ] **R-0.1-7 First export.** Settings → Data → Export vault: keep the `.zip` as your first backup.
+
+### Windows
+
+- [ ] **R-0.1-8 Second device.** On Windows, open the stable app, take the update, and "Connect to my
+      vault" with the real key and passphrase: the notes arrive, and an edit on either machine reaches
+      the other.
