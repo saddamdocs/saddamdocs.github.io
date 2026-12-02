@@ -280,17 +280,23 @@ function columnsOf(c: Collector, from: number, to: number): number {
 }
 
 /**
- * White space before or after a list marker: a box of the code font exactly as wide as its
- * columns, tabs included (a tab measured inside the box cannot be thrown off by the line's
- * hanging indent).
+ * One piece of a list prefix (white space, a marker or a number) in a box of the code font
+ * exactly as wide as its columns. Fixed boxes keep the prefix's width exact where the browser
+ * rounds each glyph's advance to whole pixels (Chromium on Linux), and a tab measured inside its
+ * own box cannot be thrown off by the line's hanging indent.
  *
  * @returns The columns it takes.
  */
-function gap(c: Collector, from: number, to: number): number {
+function piece(c: Collector, from: number, to: number, cls: string): number {
   if (to <= from) return 0;
   const columns = columnsOf(c, from, to);
-  c.mark(from, to, 'cm-lp-list-gap', `width: ${emWidth(columns)}`);
+  c.mark(from, to, cls, `width: ${emWidth(columns)}`);
   return columns;
+}
+
+/** White space before or after a list marker, as a piece. */
+function gap(c: Collector, from: number, to: number): number {
+  return piece(c, from, to, 'cm-lp-list-gap');
 }
 
 /**
@@ -310,7 +316,6 @@ function listMark(c: Collector, mark: SyntaxNode): void {
   const line = c.state.doc.lineAt(mark.from);
   const prefixFrom = afterQuoteMarks(c, line.from, mark.from);
   const indent = gap(c, prefixFrom, mark.from);
-  const markColumns = mark.to - mark.from;
   const task = item.getChild('Task');
   const taskMarker = task?.getChild('TaskMarker') ?? null;
   if (task !== null && taskMarker !== null && taskMarker.from >= mark.to) {
@@ -319,9 +324,9 @@ function listMark(c: Collector, mark: SyntaxNode): void {
     if (checked) c.mark(textFrom, task.to, 'cm-lp-task-done');
     let columns = indent;
     if (c.touched(mark.from, taskMarker.to, 'inline')) {
-      c.mark(mark.from, mark.to, 'cm-lp-list-mark');
-      columns += markColumns + gap(c, mark.to, taskMarker.from);
-      c.mark(taskMarker.from, taskMarker.to, 'cm-lp-list-mark');
+      columns += piece(c, mark.from, mark.to, 'cm-lp-list-mark');
+      columns += gap(c, mark.to, taskMarker.from);
+      piece(c, taskMarker.from, taskMarker.to, 'cm-lp-list-mark');
     } else {
       // The bullet of a task is hidden; the checkbox takes its place.
       c.hide(mark.from, taskMarker.from);
@@ -335,11 +340,12 @@ function listMark(c: Collector, mark: SyntaxNode): void {
     hang(c, line.from, columns);
     return;
   }
+  let markColumns = 1;
   if (list.name === 'OrderedList') {
     // Numbers are kept as typed (PLAN 4.2), only styled.
-    c.mark(mark.from, mark.to, 'cm-lp-list-number');
+    markColumns = piece(c, mark.from, mark.to, 'cm-lp-list-number');
   } else if (c.touched(mark.from, mark.to, 'inline')) {
-    c.mark(mark.from, mark.to, 'cm-lp-list-mark');
+    piece(c, mark.from, mark.to, 'cm-lp-list-mark');
   } else {
     c.widget(mark.from, mark.to, Decoration.replace({ widget: BULLET }));
   }

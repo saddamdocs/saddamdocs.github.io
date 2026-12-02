@@ -22,7 +22,7 @@ export interface Settings {
   lineHeight: number;
   /** Text column at most 700 px, centred (PLAN 4.9). */
   readableLineWidth: boolean;
-  /** Theme id (PLAN 4.9); M8 adds `solarized-light`. */
+  /** Theme id (PLAN 4.9): `tamandua-light` or `solarized-light`; M8 adds the picker. */
   theme: string;
   /** Clicking a note opens it in a new tab (PLAN 4.6, 4.13). */
   alwaysOpenInNewTab: boolean;

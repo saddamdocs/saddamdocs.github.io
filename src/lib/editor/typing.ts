@@ -9,8 +9,9 @@
  * - Typing `*`, `_`, `~` or `=` over a selection wraps it in that marker; typing it twice makes
  *   bold or a highlight.
  *
- * Enter continuing lists, tasks and quotes, and pasting a URL over a selection as a link, come with
- * the language (`editor/language.ts`). Clicking a task's checkbox is in `livePreview/widgets/`.
+ * - Enter continues lists, tasks and quotes, and ends them on an empty item.
+ *
+ * Pasting a URL over a selection as a link comes with the language (`editor/language.ts`). Clicking a task's checkbox is in `livePreview/widgets/`.
  *
  * Nothing here runs during an input-method composition, so dead keys and compose sequences type
  * as usual (PLAN 4.2, "Accented input").
@@ -21,6 +22,7 @@
 
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { indentLess, insertTab } from '@codemirror/commands';
+import { insertNewlineContinueMarkup } from '@codemirror/lang-markdown';
 import { syntaxTree } from '@codemirror/language';
 import {
   EditorSelection,
@@ -125,10 +127,13 @@ export const insertLink: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
-/** Whether a line belongs to a list item (its first non-space character is inside one). */
+/**
+ * Whether a line belongs to a list item: its first character past white space and quote markers
+ * is inside one.
+ */
 function inListItem(state: EditorState, lineFrom: number, lineTo: number): boolean {
   const text = state.sliceDoc(lineFrom, lineTo);
-  const pos = lineFrom + (text.length - text.trimStart().length);
+  const pos = lineFrom + (/^[\s>]*/.exec(text)?.[0].length ?? 0);
   for (let node = syntaxTree(state).resolveInner(pos, 1); ;) {
     if (node.name === 'ListItem') return true;
     const parent = node.parent;
@@ -207,6 +212,64 @@ const wrapOnMarker = EditorView.inputHandler.of((view, _from, _to, text) => {
   return true;
 });
 
+/** An empty list item or quote line: container prefix, then a marker and nothing else. */
+const EMPTY_ITEM = /^((?:[ \t]*>[ \t]?)*)([ \t]*)(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\])?[ \t]*$/;
+/** An empty quote line: only `>` markers. */
+const EMPTY_QUOTE = /^((?:[ \t]*>[ \t]?)*)[ \t]*>[ \t]?$/;
+
+/**
+ * Enter (PLAN 4.2): continues lists, tasks and quotes (`@codemirror/lang-markdown`), and ends them
+ * on an empty item. An empty nested item moves out one level instead, as in Obsidian; an empty
+ * quote line leaves the quote. lang-markdown alone would first turn the list into a loose one.
+ *
+ * @param target - The editor state and dispatch.
+ * @param target.state - The state to change.
+ * @param target.dispatch - Applies the change.
+ * @returns True when it handled the key.
+ */
+export const continueMarkup: StateCommand = (target) => {
+  const { state, dispatch } = target;
+  const range = state.selection.main;
+  if (state.selection.ranges.length === 1 && range.empty) {
+    const line = state.doc.lineAt(range.head);
+    if (range.head === line.to) {
+      const item = EMPTY_ITEM.exec(line.text);
+      if (item !== null && inListItem(state, line.from, line.to)) {
+        const quotes = item[1] ?? '';
+        const indent = item[2] ?? '';
+        if (indent.length > 0) {
+          const n = outdentLength(indent, state.tabSize);
+          const from = line.from + quotes.length;
+          dispatch(state.update({ changes: { from, to: from + n }, userEvent: 'input' }));
+          return true;
+        }
+        const from = line.from + quotes.length;
+        dispatch(
+          state.update({
+            changes: { from, to: line.to },
+            selection: EditorSelection.cursor(from),
+            userEvent: 'input',
+          }),
+        );
+        return true;
+      }
+      const quote = EMPTY_QUOTE.exec(line.text);
+      if (quote !== null) {
+        const keep = line.from + (quote[1] ?? '').length;
+        dispatch(
+          state.update({
+            changes: { from: keep, to: line.to },
+            selection: EditorSelection.cursor(keep),
+            userEvent: 'input',
+          }),
+        );
+        return true;
+      }
+    }
+  }
+  return insertNewlineContinueMarkup(target);
+};
+
 /**
  * The typing behaviour of PLAN 4.2 as one extension.
  *
@@ -220,6 +283,7 @@ export function typingBehaviour(): Extension[] {
     Prec.high(
       keymap.of([
         ...closeBracketsKeymap,
+        { key: 'Enter', run: continueMarkup },
         { key: 'Mod-b', run: toggleEmphasis(2), preventDefault: true },
         { key: 'Mod-i', run: toggleEmphasis(1), preventDefault: true },
         { key: 'Mod-k', run: insertLink, preventDefault: true },

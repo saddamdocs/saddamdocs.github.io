@@ -108,15 +108,12 @@ const inlinePreviewPlugin = ViewPlugin.fromClass(InlinePreview, {
 
 /**
  * Live preview, inline part: decorations, their theme and the syntax colours that go with them.
- * The plugin has the highest precedence, so its marks wrap the syntax-highlighting marks and are
- * never split by them.
+ * The plugin has the lowest precedence: in CodeMirror, lower-precedence marks make the outer DOM
+ * elements and are never split by higher-precedence ones, so a list piece of a fixed width stays
+ * one element and the syntax colours nest inside it.
  *
  * @returns The extension; put it in a compartment to switch to source mode (PLAN 4.2, rule 4).
  */
 export function inlinePreview(): Extension {
-  return [
-    Prec.highest(inlinePreviewPlugin),
-    livePreviewTheme,
-    syntaxHighlighting(previewHighlight),
-  ];
+  return [Prec.lowest(inlinePreviewPlugin), livePreviewTheme, syntaxHighlighting(previewHighlight)];
 }
