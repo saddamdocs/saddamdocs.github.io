@@ -226,6 +226,20 @@ test('a code block is highlighted in its language and labelled', async ({ page }
   await expect(page.locator('.cm-lp-code-label')).toHaveCount(0);
 });
 
+test('HTML and Markdown code blocks load their languages on demand', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await freshNote(page);
+  await setText(page, 'Top\n\n```html\n<p>hi</p>\n```\n\n```md\n# Inside\n```\n\nEnd', 0);
+  await expect(page.locator('.cm-lp-code-label')).toHaveText(['html', 'md']);
+  // The tag name is a keyword: bold in Tamanduá Light.
+  await expect(page.locator('.cm-lp-codeblock span', { hasText: /^p$/ }).first()).toHaveCSS(
+    'font-weight',
+    '700',
+  );
+  expect(errors).toEqual([]);
+});
+
 test('a note over the large-note threshold opens as plain text, with a notice', async ({
   page,
 }) => {
