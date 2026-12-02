@@ -1,0 +1,7 @@
+mark 1:0-1:6 .cm-lp-list-prefix "- [ ] " [width: 3.6em]
+line 1 .cm-lp-list-line [--lp-hang: 3.6em]
+mark 2:0-2:6 .cm-lp-list-prefix "- [x] " [width: 2.4em]
+hide 2:0-2:2 "- "
+line 2 .cm-lp-list-line [--lp-hang: 2.4em]
+widget(checkbox:true) 2:2-2:5 "[x]"
+mark 2:6-2:10 .cm-lp-task-done "done"

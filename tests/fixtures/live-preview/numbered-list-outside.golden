@@ -1,0 +1,9 @@
+mark 1:0-1:3 .cm-lp-list-prefix "1. " [width: 1.8em]
+mark 1:0-1:2 .cm-lp-list-number "1."
+line 1 .cm-lp-list-line [--lp-hang: 1.8em]
+mark 2:0-2:3 .cm-lp-list-prefix "2. " [width: 1.8em]
+mark 2:0-2:2 .cm-lp-list-number "2."
+line 2 .cm-lp-list-line [--lp-hang: 1.8em]
+mark 3:0-3:4 .cm-lp-list-prefix "10. " [width: 2.4em]
+mark 3:0-3:3 .cm-lp-list-number "10."
+line 3 .cm-lp-list-line [--lp-hang: 2.4em]

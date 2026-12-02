@@ -1,0 +1,14 @@
+mark 1:0-1:6 .cm-lp-list-prefix "- [ ] " [width: 2.4em]
+hide 1:0-1:2 "- "
+line 1 .cm-lp-list-line [--lp-hang: 2.4em]
+widget(checkbox:false) 1:2-1:5 "[ ]"
+mark 2:0-2:6 .cm-lp-list-prefix "- [x] " [width: 2.4em]
+hide 2:0-2:2 "- "
+line 2 .cm-lp-list-line [--lp-hang: 2.4em]
+widget(checkbox:true) 2:2-2:5 "[x]"
+mark 2:6-2:10 .cm-lp-task-done "done"
+mark 3:0-3:6 .cm-lp-list-prefix "- [X] " [width: 2.4em]
+hide 3:0-3:2 "- "
+line 3 .cm-lp-list-line [--lp-hang: 2.4em]
+widget(checkbox:true) 3:2-3:5 "[X]"
+mark 3:6-3:15 .cm-lp-task-done "also done"

@@ -3,15 +3,12 @@
  * highlighting, the browser's spellcheck and right-click menu, undo history, and the theme's
  * fonts and colours through CSS variables. M4 adds live preview on top of this setup.
  *
- * Parser: CommonMark with GFM (tables, task lists, strikethrough, autolinks), without subscript,
- * superscript and emoji, so parsing matches Obsidian (PLAN 6.1). `markdownLanguage` from
- * `@codemirror/lang-markdown` would add those three, so the base is `commonmarkLanguage`.
+ * Parser: `editor/language.ts` (CommonMark, GFM and Tamanduá's extensions, PLAN 6.1).
  *
  * Talks to: CodeMirror packages only. The UI passes callbacks for changes, blur and position.
  */
 
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { commonmarkLanguage, markdown } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import {
   Annotation,
@@ -22,7 +19,7 @@ import {
 } from '@codemirror/state';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
-import { GFM } from '@lezer/markdown';
+import { markdownReadOnly, markdownSupport } from './language.ts';
 
 /** What the editor reports to its owner. */
 export interface EditorHooks {
@@ -117,7 +114,7 @@ export function sourceExtensions(hooks: EditorHooks): Extension[] {
     history(),
     drawSelection(),
     EditorView.lineWrapping,
-    markdown({ base: commonmarkLanguage, extensions: GFM }),
+    markdownSupport(),
     syntaxHighlighting(sourceHighlight),
     editorTheme,
     keymap.of([
@@ -167,7 +164,7 @@ export function sourceExtensions(hooks: EditorHooks): Extension[] {
 export function readOnlyExtensions(): Extension[] {
   return [
     EditorView.lineWrapping,
-    markdown({ base: commonmarkLanguage, extensions: GFM }),
+    markdownReadOnly(),
     syntaxHighlighting(sourceHighlight),
     editorTheme,
     EditorView.theme({ '.cm-content': { padding: '12px' } }),

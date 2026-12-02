@@ -1,0 +1,4 @@
+line 1 .cm-lp-list-line [--lp-hang: 1.2em]
+line 1 .cm-lp-quote
+mark 1:2-1:4 .cm-lp-list-prefix "- " [width: 1.2em]
+widget(bullet) 1:2-1:3 "-"

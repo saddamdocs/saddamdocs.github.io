@@ -1,0 +1,485 @@
+/**
+ * The inline decorations of live preview (PLAN 4.2, 6.1), as a pure function of the editor state,
+ * the visible ranges and the selection that reveals syntax. `inline.ts` is the thin view plugin
+ * around it; the golden tests call it directly, without a DOM.
+ *
+ * Handles: headings, bold, italic, strikethrough, highlight, inline code, links and bare URLs,
+ * bullet and numbered lists with their hanging indent, tasks, quotes, code-block lines and fences,
+ * horizontal rules, escapes, footnotes and raw HTML. Images, tables, block math and front matter
+ * are M5 (`blocks.ts`); inline math and the colour span are drawn in M10. Their syntax is left as
+ * text here.
+ *
+ * Every hidden marker is a replace decoration without a widget, never atomic, so the cursor can
+ * always reach it (PLAN 6.1). Whether a marker shows is decided only by `reveal.ts`.
+ *
+ * Layout stability (PLAN 4.2 rule 3, PLAN 6.1): heading sizes come from line classes, so a heading
+ * is as tall touched as untouched; list markers and their indentation are set in the code font in a
+ * box of a computed width, so wrapped lines align with the item's text and a revealed marker takes
+ * the bullet's place exactly; hidden code fences keep their (empty) lines.
+ *
+ * Talks to: `@codemirror/language` (the syntax tree), `@codemirror/view` (decorations),
+ * `reveal.ts`, `widgets/`, `settings/fonts.ts` (the code font's advance).
+ */
+
+import { syntaxTree } from '@codemirror/language';
+import { countColumn, type EditorSelection, type EditorState, type Range } from '@codemirror/state';
+import { Decoration, type DecorationSet } from '@codemirror/view';
+import type { SyntaxNode, SyntaxNodeRef, Tree } from '@lezer/common';
+import { MONO_ADVANCE_EM } from '../../settings/fonts.ts';
+import { isTouched, type Scope } from './reveal.ts';
+import { BULLET } from './widgets/bullet.ts';
+import { CheckboxWidget } from './widgets/checkbox.ts';
+
+/** What the builder needs besides the state. */
+export interface InlineOptions {
+  /** The ranges that reveal syntax: the selection, or the one frozen during a mouse drag. */
+  readonly selection: EditorSelection;
+}
+
+/** A range of the document. */
+export interface DocRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Hides a marker; a replace decoration with no widget. */
+const HIDE = Decoration.replace({ lp: 'hide' });
+
+/** Mark classes of the inline styles, by node name. */
+const STYLE_CLASS: Readonly<Record<string, string>> = {
+  Emphasis: 'cm-lp-em',
+  StrongEmphasis: 'cm-lp-strong',
+  Strikethrough: 'cm-lp-strike',
+  Highlight: 'cm-lp-highlight',
+  InlineCode: 'cm-lp-code',
+};
+
+/** The marker node inside each inline style. */
+const STYLE_MARK: Readonly<Record<string, string>> = {
+  Emphasis: 'EmphasisMark',
+  StrongEmphasis: 'EmphasisMark',
+  Strikethrough: 'StrikethroughMark',
+  Highlight: 'HighlightMark',
+  InlineCode: 'CodeMark',
+};
+
+/** Raw HTML: shown as dim source, never rendered (PLAN 4.2). */
+const HTML_NODES = new Set([
+  'HTMLTag',
+  'HTMLBlock',
+  'Comment',
+  'CommentBlock',
+  'ProcessingInstruction',
+  'ProcessingInstructionBlock',
+]);
+
+/** Syntax drawn by later milestones; left as text, children included. */
+const LATER_NODES = new Set(['Image', 'InlineMath', 'BlockMath', 'FrontMatter', 'Table']);
+
+/** Nodes whose URL child is part of their own syntax, not a bare URL. */
+const URL_OWNERS = new Set(['Link', 'Image', 'Autolink', 'LinkReference']);
+
+/** Nodes whose children can hold a link reference definition. */
+const CONTAINERS = new Set(['Document', 'Blockquote', 'BulletList', 'OrderedList', 'ListItem']);
+
+/** Link reference labels defined in a tree, cached per tree. */
+const definitionCache = new WeakMap<Tree, Set<string>>();
+
+/** A link label as CommonMark compares it: case-folded, inner white space collapsed. */
+function normalizeLabel(label: string): string {
+  return label.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** The labels of every link reference definition in the note (`[label]: url`). */
+function definedLabels(state: EditorState, tree: Tree): Set<string> {
+  const cached = definitionCache.get(tree);
+  if (cached !== undefined) return cached;
+  const labels = new Set<string>();
+  tree.iterate({
+    enter(node) {
+      if (node.name === 'LinkReference') {
+        const label = node.node.getChild('LinkLabel');
+        if (label !== null)
+          labels.add(normalizeLabel(state.sliceDoc(label.from + 1, label.to - 1)));
+        return false;
+      }
+      return CONTAINERS.has(node.name);
+    },
+  });
+  definitionCache.set(tree, labels);
+  return labels;
+}
+
+/** Collects decorations for one build, without duplicates. */
+class Collector {
+  readonly out: Range<Decoration>[] = [];
+  private readonly seen = new Set<string>();
+
+  constructor(
+    readonly state: EditorState,
+    readonly selection: EditorSelection,
+    readonly tree: Tree,
+    readonly ranges: readonly DocRange[],
+  ) {}
+
+  /** Whether the selection touches `from..to` in the given scope (`reveal.ts`). */
+  touched(from: number, to: number, scope: Scope): boolean {
+    return isTouched(this.state.doc, this.selection, from, to, scope);
+  }
+
+  /** Whether a position lies in a visible range. */
+  visible(pos: number): boolean {
+    return this.ranges.some((r) => pos >= r.from && pos <= r.to);
+  }
+
+  /** Adds a decoration once; visible ranges can visit the same node twice. */
+  private add(key: string, range: Range<Decoration>): void {
+    if (this.seen.has(key)) return;
+    this.seen.add(key);
+    this.out.push(range);
+  }
+
+  /** Hides `from..to`. */
+  hide(from: number, to: number): void {
+    if (to > from) this.add(`h${String(from)}:${String(to)}`, HIDE.range(from, to));
+  }
+
+  /** Puts a widget in place of `from..to`. */
+  widget(from: number, to: number, decoration: Decoration): void {
+    this.add(`w${String(from)}:${String(to)}`, decoration.range(from, to));
+  }
+
+  /** Marks `from..to` with a class and optional inline style. */
+  mark(from: number, to: number, cls: string, style?: string): void {
+    if (to <= from) return;
+    const spec = style === undefined ? { class: cls } : { class: cls, attributes: { style } };
+    this.add(`m${cls}${String(from)}:${String(to)}`, Decoration.mark(spec).range(from, to));
+  }
+
+  /** Adds a class (and optional inline style) to the line that starts at `lineFrom`. */
+  line(lineFrom: number, cls: string, style?: string): void {
+    const spec = style === undefined ? { class: cls } : { class: cls, attributes: { style } };
+    this.add(`l${cls}${String(lineFrom)}`, Decoration.line(spec).range(lineFrom));
+  }
+
+  /** Every line of `from..to` that lies in a visible range, by start position. */
+  *linesOf(from: number, to: number): Generator<{ from: number; to: number; number: number }> {
+    const doc = this.state.doc;
+    for (const r of this.ranges) {
+      const start = Math.max(from, r.from);
+      const end = Math.min(to, r.to);
+      if (start > end) continue;
+      for (let n = doc.lineAt(start).number; n <= doc.lineAt(end).number; n += 1) {
+        const line = doc.line(n);
+        yield { from: line.from, to: line.to, number: n };
+      }
+    }
+  }
+}
+
+/** The position after `pos` past spaces and tabs, not beyond `limit`. */
+function skipSpaces(state: EditorState, pos: number, limit: number): number {
+  let at = pos;
+  while (at < limit) {
+    const ch = state.sliceDoc(at, at + 1);
+    if (ch !== ' ' && ch !== '\t') break;
+    at += 1;
+  }
+  return at;
+}
+
+/** Headings: a size class on the line; `#` markers hidden unless the line is touched. */
+function heading(c: Collector, node: SyntaxNode, level: number): void {
+  const line = c.state.doc.lineAt(node.from);
+  c.line(line.from, `cm-lp-h${String(level)}`);
+  if (c.touched(node.from, node.to, 'line')) return;
+  for (const mark of node.getChildren('HeaderMark')) {
+    if (mark.from === node.from || c.state.sliceDoc(node.from, mark.from).trim() === '') {
+      // The opening `#`s and the space after them.
+      c.hide(mark.from, skipSpaces(c.state, mark.to, line.to));
+    } else {
+      // A closing sequence (`# Title ##`) and the space before it.
+      let start = mark.from;
+      while (start > node.from && /[ \t]/.test(c.state.sliceDoc(start - 1, start))) start -= 1;
+      c.hide(start, mark.to);
+    }
+  }
+}
+
+/** Setext headings (`Title` over `===`): size classes on the text lines; the underline hidden. */
+function setextHeading(c: Collector, node: SyntaxNode, level: number): void {
+  const underline = node.getChild('HeaderMark');
+  const textTo = underline === null ? node.to : underline.from - 1;
+  for (const line of c.linesOf(node.from, textTo)) c.line(line.from, `cm-lp-h${String(level)}`);
+  if (underline !== null && !c.touched(node.from, node.to, 'block'))
+    c.hide(underline.from, underline.to);
+}
+
+/** Bold, italic, strikethrough, highlight and inline code: a style mark; markers hidden. */
+function inlineStyle(c: Collector, node: SyntaxNode): void {
+  const cls = STYLE_CLASS[node.name];
+  const markName = STYLE_MARK[node.name];
+  if (cls === undefined || markName === undefined) return;
+  c.mark(node.from, node.to, cls);
+  if (c.touched(node.from, node.to, 'inline')) return;
+  for (const mark of node.getChildren(markName)) c.hide(mark.from, mark.to);
+}
+
+/** Links: `[text](url)` and reference links whose label is defined; only the text shows. */
+function link(c: Collector, node: SyntaxNode): void {
+  const marks = node.getChildren('LinkMark');
+  const open = marks[0];
+  const close = marks[1];
+  if (open === undefined || close === undefined) return;
+  const url = node.getChild('URL');
+  const label = node.getChild('LinkLabel');
+  if (url === null) {
+    // Reference links count only when defined; `[text]` alone, `[[wikilinks]]` included, stays
+    // text (PLAN 2, non-goals).
+    const name =
+      label === null
+        ? c.state.sliceDoc(open.to, close.from)
+        : c.state.sliceDoc(label.from + 1, label.to - 1) || c.state.sliceDoc(open.to, close.from);
+    if (!definedLabels(c.state, c.tree).has(normalizeLabel(name))) return;
+  }
+  c.mark(open.to, close.from, 'cm-lp-link');
+  if (c.touched(node.from, node.to, 'inline')) return;
+  c.hide(open.from, open.to);
+  c.hide(close.from, node.to);
+}
+
+/** `<https://…>` autolinks: the address styled as a link; the angle brackets hidden. */
+function autolink(c: Collector, node: SyntaxNode): void {
+  const url = node.getChild('URL');
+  if (url !== null) c.mark(url.from, url.to, 'cm-lp-link');
+  if (c.touched(node.from, node.to, 'inline')) return;
+  for (const mark of node.getChildren('LinkMark')) c.hide(mark.from, mark.to);
+}
+
+/**
+ * Where a line's own content starts after quote markers (`> `), which the quote hides: the list
+ * prefix box starts there.
+ */
+function afterQuoteMarks(c: Collector, lineFrom: number, limit: number): number {
+  const before = c.state.sliceDoc(lineFrom, limit);
+  const last = before.lastIndexOf('>');
+  if (last < 0) return lineFrom;
+  const at = lineFrom + last + 1;
+  return c.state.sliceDoc(at, at + 1) === ' ' ? at + 1 : at;
+}
+
+/**
+ * Sets `prefixFrom..textFrom` in the code font, in a box `columns` characters wide, and gives the
+ * line a hanging indent of the same width, so wrapped lines start under the text (PLAN 4.2).
+ */
+function hangingIndent(
+  c: Collector,
+  lineFrom: number,
+  prefixFrom: number,
+  textFrom: number,
+  columns: number,
+): void {
+  const width = `${String(Math.round(columns * MONO_ADVANCE_EM * 1000) / 1000)}em`;
+  c.line(lineFrom, 'cm-lp-list-line', `--lp-hang: ${width}`);
+  if (textFrom > prefixFrom) c.mark(prefixFrom, textFrom, 'cm-lp-list-prefix', `width: ${width}`);
+}
+
+/** Column width of a piece of a line, tabs expanded from the piece's own start. */
+function columnsOf(c: Collector, from: number, to: number): number {
+  const text = c.state.sliceDoc(from, to);
+  return countColumn(text, c.state.tabSize, text.length);
+}
+
+/** A list marker: the bullet or number, the task checkbox, and the hanging indent of its line. */
+function listMark(c: Collector, mark: SyntaxNode): void {
+  const item = mark.parent;
+  const list = item?.parent;
+  if (item === null || item === undefined || list === null || list === undefined) return;
+  const line = c.state.doc.lineAt(mark.from);
+  const prefixFrom = afterQuoteMarks(c, line.from, mark.from);
+  const task = item.getChild('Task');
+  const taskMarker = task?.getChild('TaskMarker') ?? null;
+  if (task !== null && taskMarker !== null && taskMarker.from >= mark.to) {
+    const textFrom = skipSpaces(c.state, taskMarker.to, line.to);
+    const checked = c.state.sliceDoc(taskMarker.from + 1, taskMarker.from + 2) !== ' ';
+    if (checked) c.mark(textFrom, task.to, 'cm-lp-task-done');
+    if (c.touched(mark.from, taskMarker.to, 'inline')) {
+      hangingIndent(c, line.from, prefixFrom, textFrom, columnsOf(c, prefixFrom, textFrom));
+      return;
+    }
+    // The bullet of a task is hidden; the checkbox takes its place.
+    c.hide(mark.from, taskMarker.from);
+    c.widget(
+      taskMarker.from,
+      taskMarker.to,
+      Decoration.replace({ widget: new CheckboxWidget(checked) }),
+    );
+    const columns =
+      columnsOf(c, prefixFrom, mark.from) +
+      (taskMarker.to - taskMarker.from) +
+      columnsOf(c, taskMarker.to, textFrom);
+    hangingIndent(c, line.from, prefixFrom, textFrom, columns);
+    return;
+  }
+  const textFrom = skipSpaces(c.state, mark.to, line.to);
+  hangingIndent(c, line.from, prefixFrom, textFrom, columnsOf(c, prefixFrom, textFrom));
+  if (list.name === 'OrderedList') {
+    // Numbers are kept as typed (PLAN 4.2), only styled.
+    c.mark(mark.from, mark.to, 'cm-lp-list-number');
+  } else if (!c.touched(mark.from, mark.to, 'inline')) {
+    c.widget(mark.from, mark.to, Decoration.replace({ widget: BULLET }));
+  }
+}
+
+/** The innermost list item that holds a position, or null. */
+function itemAt(tree: Tree, pos: number): SyntaxNode | null {
+  for (let node: SyntaxNode | null = tree.resolveInner(pos, 1); node; node = node.parent) {
+    if (node.name === 'ListItem') return node;
+  }
+  return null;
+}
+
+/** The lines of a list item after its first: aligned under the item's text by their indentation. */
+function listContinuation(c: Collector, item: SyntaxNode): void {
+  const first = c.state.doc.lineAt(item.from);
+  for (const line of c.linesOf(first.to + 1, item.to)) {
+    const prefixFrom = afterQuoteMarks(c, line.from, line.to);
+    const textFrom = skipSpaces(c.state, prefixFrom, line.to);
+    if (textFrom === line.to) continue;
+    // Lines that belong to a nested item are drawn by that item.
+    if (itemAt(c.tree, textFrom)?.from !== item.from) continue;
+    hangingIndent(c, line.from, prefixFrom, textFrom, columnsOf(c, prefixFrom, textFrom));
+  }
+}
+
+/** Quotes: a bar on every line; `>` hidden unless the cursor is on that line. */
+function blockquote(c: Collector, node: SyntaxNode): void {
+  // A nested quote's lines already carry the class from the outer one.
+  if (node.parent?.name !== 'Blockquote') {
+    for (const line of c.linesOf(node.from, node.to)) c.line(line.from, 'cm-lp-quote');
+  }
+}
+
+/** A `>` marker and the space after it. */
+function quoteMark(c: Collector, mark: SyntaxNodeRef): void {
+  if (c.touched(mark.from, mark.to, 'line')) return;
+  const after = c.state.sliceDoc(mark.to, mark.to + 1) === ' ' ? mark.to + 1 : mark.to;
+  c.hide(mark.from, after);
+}
+
+/** Code blocks: monospace lines on a panel; fences and the language hidden when untouched. */
+function codeBlock(c: Collector, node: SyntaxNode): void {
+  const doc = c.state.doc;
+  const firstLine = doc.lineAt(node.from).number;
+  const lastLine = doc.lineAt(node.to).number;
+  for (const line of c.linesOf(node.from, node.to)) {
+    let cls = 'cm-lp-codeblock';
+    if (line.number === firstLine) cls += ' cm-lp-codeblock-first';
+    if (line.number === lastLine) cls += ' cm-lp-codeblock-last';
+    c.line(line.from, cls);
+  }
+  if (node.name !== 'FencedCode' || c.touched(node.from, node.to, 'block')) return;
+  const marks = node.getChildren('CodeMark');
+  const open = marks[0];
+  if (open !== undefined) c.hide(open.from, doc.lineAt(open.from).to);
+  const close = marks[1];
+  if (close !== undefined) c.hide(close.from, close.to);
+}
+
+/** Horizontal rules: drawn as a line by the theme; the source shows when the line is touched. */
+function horizontalRule(c: Collector, node: SyntaxNode): void {
+  if (c.touched(node.from, node.to, 'line')) return;
+  c.line(c.state.doc.lineAt(node.from).from, 'cm-lp-hr');
+  c.hide(node.from, node.to);
+}
+
+/** Visits one syntax node; returns false to skip its children. */
+function visit(c: Collector, ref: SyntaxNodeRef): boolean | undefined {
+  const name = ref.name;
+  if (LATER_NODES.has(name)) return false;
+  const heading6 = /^ATXHeading([1-6])$/.exec(name);
+  if (heading6 !== null) {
+    heading(c, ref.node, Number(heading6[1]));
+    return undefined;
+  }
+  const setext = /^SetextHeading([12])$/.exec(name);
+  if (setext !== null) {
+    setextHeading(c, ref.node, Number(setext[1]));
+    return undefined;
+  }
+  if (name in STYLE_CLASS) {
+    inlineStyle(c, ref.node);
+    return undefined;
+  }
+  if (HTML_NODES.has(name)) {
+    c.mark(ref.from, ref.to, 'cm-lp-html');
+    return false;
+  }
+  switch (name) {
+    case 'Link':
+      link(c, ref.node);
+      break;
+    case 'Autolink':
+      autolink(c, ref.node);
+      return false;
+    case 'URL':
+      // A bare URL (GFM autolink); URLs inside links and definitions belong to them.
+      if (!URL_OWNERS.has(ref.node.parent?.name ?? '')) c.mark(ref.from, ref.to, 'cm-lp-link');
+      break;
+    case 'LinkReference':
+      return false;
+    case 'ListMark':
+      listMark(c, ref.node);
+      break;
+    case 'ListItem':
+      listContinuation(c, ref.node);
+      break;
+    case 'Blockquote':
+      blockquote(c, ref.node);
+      break;
+    case 'QuoteMark':
+      quoteMark(c, ref);
+      break;
+    case 'FencedCode':
+    case 'CodeBlock':
+      codeBlock(c, ref.node);
+      return false;
+    case 'HorizontalRule':
+      horizontalRule(c, ref.node);
+      break;
+    case 'Escape':
+      if (!c.touched(ref.from, ref.to, 'inline')) c.hide(ref.from, ref.from + 1);
+      break;
+    case 'FootnoteReference':
+      c.mark(ref.from, ref.to, 'cm-lp-footnote');
+      break;
+    case 'FootnoteLabel':
+      c.mark(ref.from, ref.to, 'cm-lp-footnote-label');
+      break;
+    default:
+      break;
+  }
+  return undefined;
+}
+
+/**
+ * Builds the inline decorations for the given ranges.
+ *
+ * @param state - The editor state; its syntax tree is used as far as it is parsed.
+ * @param ranges - The ranges to decorate: the visible ranges in the editor, the whole document in
+ *   tests.
+ * @param options - The selection that reveals syntax.
+ * @returns A sorted decoration set. It never throws on any text.
+ */
+export function buildInline(
+  state: EditorState,
+  ranges: readonly DocRange[],
+  options: InlineOptions,
+): DecorationSet {
+  const tree = syntaxTree(state);
+  const c = new Collector(state, options.selection, tree, ranges);
+  for (const range of ranges) {
+    tree.iterate({ from: range.from, to: range.to, enter: (node) => visit(c, node) });
+  }
+  return Decoration.set(c.out, true);
+}
