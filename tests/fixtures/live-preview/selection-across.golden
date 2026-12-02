@@ -1,0 +1,2 @@
+mark 1:2-1:10 .cm-lp-strong "**bold**"
+mark 1:15-1:23 .cm-lp-em "*italic*"

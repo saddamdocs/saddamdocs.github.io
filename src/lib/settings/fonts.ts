@@ -113,6 +113,14 @@ export const NOTE_FONT_IDS: readonly FontId[] = ['inter', 'system'];
 export const UI_FONT: FontId = 'inter';
 /** The code font, fixed (PLAN 4.9). */
 export const MONO_FONT: FontId = 'jetbrains-mono';
+
+/**
+ * Width of one character of the code font, in em: JetBrains Mono's advance is 600 of its 1000
+ * units per em. Live preview sets list markers and their indentation in the code font and uses
+ * this to compute the hanging indent of wrapped list lines (PLAN 6.1, "Layout stability"). Change
+ * it with the code font.
+ */
+export const MONO_ADVANCE_EM = 0.6;
 /** The default font for notes (PLAN 4.9). */
 export const DEFAULT_NOTE_FONT: FontId = 'inter';
 

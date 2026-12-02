@@ -1,0 +1,156 @@
+/**
+ * The look of live preview (PLAN 4.9, "Inside notes"; PLAN 6.1, "Styling"): the one theme module
+ * for the classes `buildInline.ts` and the widgets put on the text. Every colour, font and size
+ * comes from a CSS variable set by `settings/apply.ts`, so Tamanduá Light and Solarized Light are
+ * only two sets of values.
+ *
+ * Heading sizes follow Obsidian's default theme (a ratio of about 1.125 between levels).
+ *
+ * Talks to: `@codemirror/view`, `settings/fonts.ts` (the code font's advance).
+ */
+
+import { EditorView } from '@codemirror/view';
+import { MONO_ADVANCE_EM } from '../../settings/fonts.ts';
+
+/** Heading sizes in em, h1 to h6, as Obsidian's default theme draws them. */
+const HEADING_SIZES = [1.802, 1.602, 1.424, 1.266, 1.125, 1] as const;
+
+/** Line height of headings, unitless: large text needs less leading than body text. */
+const HEADING_LINE_HEIGHT = 1.3;
+
+/** Left padding of a line, in px; CodeMirror's own `.cm-line` padding. */
+const LINE_PADDING_PX = 6;
+
+/** Left padding of a quote line, in px: room for the 3 px bar and a gap (PLAN 4.9). */
+const QUOTE_PADDING_PX = 18;
+
+/** Size of the code font against the text, in em; JetBrains Mono looks larger than Inter. */
+const CODE_SIZE_EM = 0.9;
+
+/** One character of the code font, in em, for widths that match a marker's characters. */
+const COLUMN = `${String(MONO_ADVANCE_EM)}em`;
+
+/** Heading classes, h1 to h6. */
+const headings = Object.fromEntries(
+  HEADING_SIZES.map((size, i) => [
+    `.cm-lp-h${String(i + 1)}`,
+    {
+      fontSize: `${String(size)}em`,
+      fontWeight: '700',
+      lineHeight: String(HEADING_LINE_HEIGHT),
+      color: 'var(--heading)',
+    },
+  ]),
+);
+
+/** The live preview theme. */
+export const livePreviewTheme = EditorView.theme({
+  '.cm-line': { '--lp-base': `${String(LINE_PADDING_PX)}px` },
+  ...headings,
+  '.cm-lp-strong': { fontWeight: '700', color: 'var(--heading)' },
+  '.cm-lp-em': { fontStyle: 'italic' },
+  '.cm-lp-strike': { textDecoration: 'line-through' },
+  '.cm-lp-highlight': { backgroundColor: 'var(--highlight)' },
+  '.cm-lp-code': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: `${String(CODE_SIZE_EM)}em`,
+    backgroundColor: 'var(--panel)',
+    borderRadius: '3px',
+  },
+  '.cm-lp-link': {
+    color: 'var(--text)',
+    textDecoration: 'underline 2px var(--accent)',
+    textUnderlineOffset: '3px',
+  },
+  '.cm-lp-html': { color: 'var(--text-muted)' },
+  '.cm-lp-footnote': {
+    fontSize: '0.75em',
+    position: 'relative',
+    top: '-0.5em',
+    color: 'var(--accent-text)',
+  },
+  '.cm-lp-footnote-label': { color: 'var(--text-muted)' },
+  // Quotes: a gold bar, with the text set in by the bar's room.
+  '.cm-lp-quote': {
+    '--lp-base': `${String(QUOTE_PADDING_PX)}px`,
+    paddingInlineStart: 'var(--lp-base)',
+    borderInlineStart: '3px solid var(--accent)',
+    marginInlineStart: `${String(LINE_PADDING_PX)}px`,
+  },
+  // Lists: the marker and its indentation sit in a box of the code font, `--lp-hang` wide, and
+  // the line hangs by the same width so wrapped lines start under the text (PLAN 4.2).
+  '.cm-lp-list-line': {
+    paddingInlineStart: 'calc(var(--lp-base) + var(--lp-hang))',
+    textIndent: 'calc(-1 * var(--lp-hang))',
+  },
+  '.cm-lp-list-prefix': {
+    display: 'inline-block',
+    fontFamily: 'var(--font-mono)',
+    whiteSpace: 'pre',
+    textIndent: '0',
+    verticalAlign: 'baseline',
+  },
+  '.cm-lp-list-number': { color: 'var(--text-muted)' },
+  '.cm-lp-bullet': {
+    display: 'inline-block',
+    width: COLUMN,
+    textAlign: 'center',
+    '&::before': {
+      content: '""',
+      display: 'inline-block',
+      width: '0.36em',
+      height: '0.36em',
+      borderRadius: '50%',
+      backgroundColor: 'var(--text)',
+      verticalAlign: 'middle',
+    },
+  },
+  '.cm-lp-checkbox-wrap': {
+    display: 'inline-block',
+    width: `calc(3 * ${COLUMN})`,
+    cursor: 'pointer',
+  },
+  '.cm-lp-checkbox': {
+    display: 'inline-block',
+    boxSizing: 'border-box',
+    width: '1em',
+    height: '1em',
+    verticalAlign: '-0.15em',
+    border: '1.5px solid var(--text-muted)',
+    borderRadius: '3px',
+    backgroundColor: 'var(--paper)',
+    position: 'relative',
+  },
+  '.cm-lp-checkbox.cm-lp-checked': {
+    backgroundColor: 'var(--dark)',
+    borderColor: 'var(--dark)',
+    '&::after': {
+      content: '""',
+      position: 'absolute',
+      left: '0.3em',
+      top: '0.1em',
+      width: '0.22em',
+      height: '0.45em',
+      border: 'solid var(--on-dark)',
+      borderWidth: '0 0.12em 0.12em 0',
+      transform: 'rotate(45deg)',
+    },
+  },
+  '.cm-lp-task-done': { color: 'var(--text-muted)' },
+  // Code blocks: a panel box; the hidden fences keep their lines as the box's padding (PLAN 6.1).
+  '.cm-lp-codeblock': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: `${String(CODE_SIZE_EM)}em`,
+    backgroundColor: 'var(--panel)',
+    paddingInline: '12px',
+  },
+  '.cm-lp-codeblock-first': { borderTopLeftRadius: '4px', borderTopRightRadius: '4px' },
+  '.cm-lp-codeblock-last': { borderBottomLeftRadius: '4px', borderBottomRightRadius: '4px' },
+  // A horizontal rule: a 1 px line across the empty line its hidden source leaves.
+  '.cm-lp-hr': {
+    backgroundImage: 'linear-gradient(var(--border), var(--border))',
+    backgroundSize: '100% 1px',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+  },
+});

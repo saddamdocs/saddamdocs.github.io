@@ -1,0 +1,3 @@
+mark 1:65-1:73 .cm-lp-strong "**bold**"
+hide 1:65-1:67 "**"
+hide 1:71-1:73 "**"

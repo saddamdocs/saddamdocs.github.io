@@ -1,0 +1,5 @@
+mark 1:0-1:5 .cm-lp-strong "**a**"
+mark 1:10-1:15 .cm-lp-strong "**b**"
+hide 1:10-1:12 "**"
+hide 1:13-1:15 "**"
+mark 1:20-1:25 .cm-lp-strong "**c**"
