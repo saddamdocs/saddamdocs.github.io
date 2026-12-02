@@ -3,7 +3,8 @@
  * the browser's spellcheck and right-click menu, undo history, the typing behaviour of PLAN 4.2,
  * and the theme's fonts and colours through CSS variables. Each editor is in live preview or in
  * source mode (PLAN 4.2, rule 4); live preview sits in a compartment, so Ctrl+E switches it
- * without rebuilding the editor or losing its undo history.
+ * without rebuilding the editor or losing its undo history. A note longer than
+ * `LARGE_NOTE_CHARS` opens as plain text, without the parser (`isLargeNote`).
  *
  * Parser: `editor/language.ts` (CommonMark, GFM and Tamanduá's extensions, PLAN 6.1).
  *
@@ -23,8 +24,10 @@ import {
 } from '@codemirror/state';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
+import { codeHighlight } from './codeLanguages.ts';
 import { markdownReadOnly, markdownSupport } from './language.ts';
 import { inlinePreview } from './livePreview/inline.ts';
+import { LARGE_NOTE_CHARS } from '../config.ts';
 import { typingBehaviour } from './typing.ts';
 
 /** How a tab shows its note (PLAN 4.2, rule 4). */
@@ -63,6 +66,8 @@ function modeExtensions(mode: EditorMode): Extension {
  * @returns Nothing.
  */
 export function setEditorMode(view: EditorView, mode: EditorMode): void {
+  // A plain editor (a large note) has no compartment to switch.
+  if (previewCompartment.get(view.state) === undefined) return;
   view.dispatch({ effects: previewCompartment.reconfigure(modeExtensions(mode)) });
 }
 
@@ -135,22 +140,42 @@ const editorTheme = EditorView.theme({
 });
 
 /**
+ * Whether a note is too long for the Markdown parser to keep up with typing (PLAN 6.1, 8, 11:
+ * "the large-note threshold"). Such a note opens as plain text: no live preview and no syntax
+ * colours, since source mode's colours need the same parse.
+ *
+ * @param text - The note's text.
+ * @returns True above `LARGE_NOTE_CHARS`.
+ */
+export function isLargeNote(text: string): boolean {
+  return text.length > LARGE_NOTE_CHARS;
+}
+
+/**
  * The extensions of a note's editor.
  *
  * @param hooks - Callbacks for edits, blur, position and the mode switch.
- * @param mode - The mode to start in.
+ * @param mode - The mode to start in; `plain` for a large note, which keeps it while open.
  * @returns The extension list.
  */
-export function editorExtensions(hooks: EditorHooks, mode: EditorMode): Extension[] {
+export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain'): Extension[] {
+  const markdown =
+    mode === 'plain'
+      ? []
+      : [
+          markdownSupport(),
+          // Code colours (PLAN 4.9) in both modes.
+          syntaxHighlighting(codeHighlight),
+          previewCompartment.of(modeExtensions(mode)),
+        ];
   return [
     history(),
     drawSelection(),
     EditorView.lineWrapping,
     EditorState.allowMultipleSelections.of(true),
-    markdownSupport(),
     typingBehaviour(),
     editorTheme,
-    previewCompartment.of(modeExtensions(mode)),
+    markdown,
     keymap.of([
       {
         key: 'Mod-s',
@@ -208,6 +233,7 @@ export function readOnlyExtensions(): Extension[] {
     EditorView.lineWrapping,
     markdownReadOnly(),
     syntaxHighlighting(sourceHighlight),
+    syntaxHighlighting(codeHighlight),
     editorTheme,
     EditorView.theme({ '.cm-content': { padding: '12px' } }),
     EditorState.readOnly.of(true),
@@ -221,16 +247,18 @@ export function readOnlyExtensions(): Extension[] {
  * @param parent - The element to draw into.
  * @param text - The note's text.
  * @param cursor - Cursor offset to restore; clamped to the text.
- * @param mode - Live preview or source mode (PLAN 4.2, rule 4).
+ * @param mode - Live preview or source mode (PLAN 4.2, rule 4), or `plain` for a large note.
  * @param hooks - Callbacks.
+ * @param extra - More extensions: the note's image host, its paste handler.
  * @returns The editor view. Call `destroy()` when the tab closes.
  */
 export function createEditor(
   parent: HTMLElement,
   text: string,
   cursor: number,
-  mode: EditorMode,
+  mode: EditorMode | 'plain',
   hooks: EditorHooks,
+  extra: Extension = [],
 ): EditorView {
   const position = Math.max(0, Math.min(cursor, text.length));
   return new EditorView({
@@ -238,7 +266,7 @@ export function createEditor(
     state: EditorState.create({
       doc: text,
       selection: EditorSelection.cursor(position),
-      extensions: editorExtensions(hooks, mode),
+      extensions: [editorExtensions(hooks, mode), extra],
     }),
   });
 }

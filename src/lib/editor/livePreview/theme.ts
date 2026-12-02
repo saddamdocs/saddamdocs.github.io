@@ -160,8 +160,61 @@ export const livePreviewTheme = EditorView.theme({
     backgroundColor: 'var(--panel)',
     paddingInline: '12px',
   },
-  '.cm-lp-codeblock-first': { borderTopLeftRadius: '4px', borderTopRightRadius: '4px' },
+  '.cm-lp-codeblock-first': {
+    borderTopLeftRadius: '4px',
+    borderTopRightRadius: '4px',
+    position: 'relative',
+  },
+  // The language label floats at the top right of the block's first line (PLAN 4.2).
+  '.cm-lp-code-label': {
+    position: 'absolute',
+    insetBlockStart: '2px',
+    insetInlineEnd: '10px',
+    fontFamily: 'var(--font-text)',
+    fontSize: '0.8em',
+    color: 'var(--text-muted)',
+    pointerEvents: 'none',
+    userSelect: 'none',
+  },
   '.cm-lp-codeblock-last': { borderBottomLeftRadius: '4px', borderBottomRightRadius: '4px' },
+  // Front matter: a dim monospace block, never hidden (PLAN 4.2).
+  '.cm-lp-frontmatter': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: `${String(CODE_SIZE_EM)}em`,
+    color: 'var(--text-muted)',
+  },
+  // A table being edited: its raw source in monospace (PLAN 4.2).
+  '.cm-lp-table-source': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: `${String(CODE_SIZE_EM)}em`,
+  },
+  // Images (PLAN 4.2): scaled to the column's width, never wider than they are.
+  '.cm-lp-images': { paddingBlock: '4px' },
+  '.cm-lp-image': { display: 'block' },
+  '.cm-lp-image img': { display: 'block', maxWidth: '100%', height: 'auto' },
+  '.cm-lp-image-missing, .cm-lp-image-pending': {
+    padding: '10px 12px',
+    border: '1px dashed var(--border)',
+    borderRadius: '4px',
+    color: 'var(--text-muted)',
+    fontSize: '0.9em',
+    overflowWrap: 'anywhere',
+  },
+  '.cm-lp-image-pending': { minHeight: 'inherit', boxSizing: 'border-box' },
+  // Rendered tables (PLAN 4.2): header, rows and alignment, in the text's font.
+  '.cm-lp-table-wrap': { overflowX: 'auto', paddingBlock: '4px' },
+  '.cm-lp-table': { borderCollapse: 'collapse', lineHeight: 'var(--line-height)' },
+  '.cm-lp-table th, .cm-lp-table td': {
+    border: '1px solid var(--border)',
+    padding: '4px 10px',
+    textAlign: 'left',
+    verticalAlign: 'top',
+  },
+  '.cm-lp-table th': {
+    fontWeight: '700',
+    color: 'var(--heading)',
+    backgroundColor: 'var(--panel)',
+  },
   // A horizontal rule: a 1 px line across the empty line its hidden source leaves.
   '.cm-lp-hr': {
     backgroundImage: 'linear-gradient(var(--border), var(--border))',

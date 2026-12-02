@@ -280,33 +280,33 @@ key and passphrase, not the test ones. The next app and the test vault are not a
 
 ### Before deploying
 
-- [ ] **R-0.1-1 Rules to production.** Firebase console → the **production** project → Build →
+- [x] **R-0.1-1 Rules to production.** Firebase console → the **production** project → Build →
       Realtime Database → Rules. Replace everything with the contents of `database.rules.json`
       (unchanged since M3a) and press **Publish**. The Publish button is greyed afterwards, and the
       editor starts with `"tamandua": { "$key": {` and contains `data.child('rev').val() + 1`.
 
 ### Deploy
 
-- [ ] **R-0.1-2 Deploy stable.** The stable repository → Actions → "Deploy stable" → Run workflow →
+- [x] **R-0.1-2 Deploy stable.** The stable repository → Actions → "Deploy stable" → Run workflow →
       tag `v0.1.0`. The run is green.
-- [ ] **R-0.1-3 Update prompt.** Open the installed stable app (or STABLE_URL): "A new version is
+- [x] **R-0.1-3 Update prompt.** Open the installed stable app (or STABLE_URL): "A new version is
       ready" → Reload. The window title reads "Tamanduá" (not "(next)").
 
 ### First use with real notes (Fedora)
 
-- [ ] **R-0.1-4 Start the real vault.** The welcome screen shows (the stable app held no notes). Choose
+- [x] **R-0.1-4 Start the real vault.** The welcome screen shows (the stable app held no notes). Choose
       "Start a new synced vault", name the device, and type a **new** passphrase of four or more
       random words, twice. Store the key and the passphrase in your password manager as a separate
       entry from the test ones, then "I stored them". The chip reaches "Synced".
-- [ ] **R-0.1-5 Only ciphertext.** Firebase console → production → Data → `tamandua` → the new key
+- [x] **R-0.1-5 Only ciphertext.** Firebase console → production → Data → `tamandua` → the new key
       → `items`: names and texts are unreadable.
-- [ ] **R-0.1-6 Offline.** Turn the network off and reopen the stable app: everything is there and
+- [x] **R-0.1-6 Offline.** Turn the network off and reopen the stable app: everything is there and
       editable; back online, the chip returns to "Synced".
-- [ ] **R-0.1-7 First export.** Settings → Data → Export vault: keep the `.zip` as your first backup.
+- [x] **R-0.1-7 First export.** Settings → Data → Export vault: keep the `.zip` as your first backup.
 
 ### Windows
 
-- [ ] **R-0.1-8 Second device.** On Windows, open the stable app, take the update, and "Connect to my
+- [x] **R-0.1-8 Second device.** On Windows, open the stable app, take the update, and "Connect to my
       vault" with the real key and passphrase: the notes arrive, and an edit on either machine reaches
       the other.
 
@@ -319,20 +319,20 @@ they arrive in M5 and M10.
 
 ### Fedora
 
-- [ ] **F-M4-1 It renders.** With the cursor at the end of the kitchen-sink note: headings are
+- [x] **F-M4-1 It renders.** With the cursor at the end of the kitchen-sink note: headings are
       larger and bold with no `#`; bold, italic, struck, highlighted and code text show without their
       markers; links show only their text, underlined in gold; bullets are dots, tasks are
       checkboxes, quotes have a gold bar, the `---` is a thin line, the code block is a box without
       its fences.
-- [ ] **F-M4-2 Touching reveals, and nothing jumps.** Walk the cursor through the note with the arrow
+- [x] **F-M4-2 Touching reveals, and nothing jumps.** Walk the cursor through the note with the arrow
       keys and click into a few elements: an element's markers appear only while the cursor touches
       it (`#` and `>` while it is on that line); no line grows or shrinks and the text below never
       jumps up or down. Only the touched text itself may shift sideways.
-- [ ] **F-M4-3 Accented input beside hidden syntax.** With the Portuguese keyboard, type `á ã ç ê õ`
+- [x] **F-M4-3 Accented input beside hidden syntax.** With the Portuguese keyboard, type `á ã ç ê õ`
       with the dead keys (and Compose, if you use it): inside a heading, inside a bold word, at the
       start of a list item right after its hidden bullet, and right after `**bold**`. The characters
       come out right, the cursor stays where it was, and nothing flickers while a dead key is pending.
-- [ ] **F-M4-4 A dead-key backtick and quotes.** Type a backtick with its dead key followed by a
+- [x] **F-M4-4 A dead-key backtick and quotes.** Type a backtick with its dead key followed by a
       space: exactly one backtick appears, or a pair with the cursor between them (auto-pairing is
       skipped when Brave delivers the dead key as a composition; note which one you see). Type
       `d'água` and `"aspas"`: the apostrophe stays single, the quotes pair.
@@ -340,14 +340,63 @@ they arrive in M5 and M10.
       for a task); Enter on an empty item ends the list. Tab and Shift+Tab move an item in and out a
       level. Make an item long enough to wrap: the second line starts under the text, not under the
       bullet.
-- [ ] **F-M4-6 Checkbox.** Click a task's box: it ticks and the text dims; the cursor does not move
+- [x] **F-M4-6 Checkbox.** Click a task's box: it ticks and the text dims; the cursor does not move
       and the note saves ("Saved"). Click again to untick. Ctrl+Z undoes the tick.
-- [ ] **F-M4-7 Shortcuts in the editor.** Select a word: Ctrl+B bolds it and Ctrl+B again unbolds it;
+- [x] **F-M4-7 Shortcuts in the editor.** Select a word: Ctrl+B bolds it and Ctrl+B again unbolds it;
       Ctrl+I the same for italic; Ctrl+K makes `[word]()` with the cursor in the parentheses. Select a
       word, type `=` twice: it is highlighted. Select a word and paste a copied `https://` address: it
       becomes a link.
-- [ ] **F-M4-8 Source mode.** Ctrl+E shows the plain Markdown of this tab with the same text and
+- [x] **F-M4-8 Source mode.** Ctrl+E shows the plain Markdown of this tab with the same text and
       cursor; Ctrl+Z still undoes what was typed before. Ctrl+E again returns to live preview. Switch
       one tab to source, reload: it is still in source mode.
-- [ ] **F-M4-9 Sharpness at 150 %.** On the 4K screen at 150 % scaling, bullets, checkboxes and the
+- [x] **F-M4-9 Sharpness at 150 %.** On the 4K screen at 150 % scaling, bullets, checkboxes and the
       quote bar are crisp and line up with the text.
+
+## M5: live preview, blocks and images
+
+At NEXT_URL in Brave on Fedora, with the test vault. For the first checks, import the kitchen-sink
+folder (Settings → Data → Import Markdown → Choose a folder…, and pick
+`tests/fixtures/kitchen-sink/` in the repository) and open "Kitchen sink". Block math and coloured
+text still show as text; they arrive in M10.
+
+For F-M5-8, make the two long notes in a terminal in the repository, then import both files with
+Choose files or a .zip…:
+
+```sh
+node --input-type=module -e "import { largeNote } from './tests/support/largeNote.ts'; process.stdout.write(largeNote(10000))" > /tmp/long-10000.md
+node --input-type=module -e "import { largeNote } from './tests/support/largeNote.ts'; process.stdout.write(largeNote(25000))" > /tmp/long-25000.md
+```
+
+### Fedora
+
+- [ ] **F-M5-1 Blocks render.** With the cursor at the top of the kitchen-sink note: the banner and
+      the small square image are drawn; the missing image is a dashed box naming its path; the table
+      has borders, a shaded header and the right column aligned right; the JavaScript block has
+      coloured keywords and strings and a small `js` label at its top right; the front matter at the
+      top is dim monospace.
+- [ ] **F-M5-2 Touching a block.** Click a table cell: the table turns into its Markdown source in
+      monospace, with the cursor in the cell you clicked. Move the cursor away: the table is drawn
+      again. Click an image: its `![](…)` line appears above it and the image stays; nothing below
+      jumps. Scroll the whole note up and down: images do not make the page jump.
+- [ ] **F-M5-3 Paste a screenshot.** Take a screenshot to the clipboard (Print Screen, then copy) and
+      press Ctrl+V on an empty line of a note: `![](pasted-….png)` is inserted and drawn, and the file
+      appears beside the note in the tree (with "Show all files" on). Ctrl+Z removes the link; the
+      file stays.
+- [ ] **F-M5-4 Drop an image.** Drag a PNG or JPEG from the Files app onto the middle of a line: its
+      link is inserted where you dropped it and the image is drawn. Drag a PDF: a message says only
+      images can be dropped, and the note does not change.
+- [ ] **F-M5-5 The image reaches the other profile.** With the test vault also open in a second Brave
+      profile on the same note, paste an image in the first: within a few seconds the second shows
+      the link and then the image, without reloading.
+- [ ] **F-M5-6 Attachments folder.** In Settings → Files, choose "A subfolder named "attachments" in
+      the note's folder", and paste an image into a note in a folder without one: an `attachments`
+      folder appears in that folder with the image inside, and the link starts `attachments/`.
+- [ ] **F-M5-7 Code highlighting offline.** Load the app once, then turn the network off (unplug, or
+      Wi-Fi off) and reload. In a note, type a code block in a language not used yet, such as
+      ` ```rust ` with `fn main() { let x = 1; }`: it is highlighted, and the label says `rust`.
+- [ ] **F-M5-8 Long notes.** Open `long-10000`: live preview is on and typing anywhere, also among
+      the tables and images, keeps up with you. Open `long-25000`: a line above it says it is shown as
+      plain text; typing at its end keeps up; Ctrl+E shows a message and changes nothing.
+- [ ] **F-M5-9 Sharpness at 150 %.** On the 4K screen at 150 % scaling, table borders, the dashed
+      box and the code label are crisp; the images are not blurred more than their own resolution
+      allows.

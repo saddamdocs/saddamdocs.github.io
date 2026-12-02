@@ -5,9 +5,9 @@
  *
  * Handles: headings, bold, italic, strikethrough, highlight, inline code, links and bare URLs,
  * bullet and numbered lists with their hanging indent, tasks, quotes, code-block lines and fences,
- * horizontal rules, escapes, footnotes and raw HTML. Images, tables, block math and front matter
- * are M5 (`blocks.ts`); inline math and the colour span are drawn in M10. Their syntax is left as
- * text here.
+ * horizontal rules, escapes, footnotes, raw HTML, front matter, code-block labels and the source
+ * lines of a table being edited. Images and rendered tables come from `blocks.ts`; math and the
+ * colour span are drawn in M10, and their syntax is left as text until then.
  *
  * Every hidden marker is a replace decoration without a widget, never atomic, so the cursor can
  * always reach it (PLAN 6.1). Whether a marker shows is decided only by `reveal.ts`.
@@ -29,6 +29,8 @@ import { MONO_ADVANCE_EM } from '../../settings/fonts.ts';
 import { isTouched, type Scope } from './reveal.ts';
 import { BULLET } from './widgets/bullet.ts';
 import { CheckboxWidget } from './widgets/checkbox.ts';
+import { CodeLabelWidget } from './widgets/codeLabel.ts';
+import { codeLabel } from '../codeLanguages.ts';
 
 /** What the builder needs besides the state. */
 export interface InlineOptions {
@@ -73,8 +75,11 @@ const HTML_NODES = new Set([
   'ProcessingInstructionBlock',
 ]);
 
-/** Syntax drawn by later milestones; left as text, children included. */
-const LATER_NODES = new Set(['Image', 'InlineMath', 'BlockMath', 'FrontMatter', 'Table']);
+/**
+ * Syntax this builder leaves alone, children included: images are drawn by `blocks.ts`; math is
+ * drawn in M10 and stays text until then.
+ */
+const LATER_NODES = new Set(['Image', 'InlineMath', 'BlockMath']);
 
 /** Nodes whose URL child is part of their own syntax, not a bare URL. */
 const URL_OWNERS = new Set(['Link', 'Image', 'Autolink', 'LinkReference']);
@@ -403,9 +408,42 @@ function codeBlock(c: Collector, node: SyntaxNode): void {
   if (node.name !== 'FencedCode' || c.touched(node.from, node.to, 'block')) return;
   const marks = node.getChildren('CodeMark');
   const open = marks[0];
-  if (open !== undefined) c.hide(open.from, doc.lineAt(open.from).to);
+  if (open !== undefined) {
+    const openLine = doc.lineAt(open.from);
+    c.hide(open.from, openLine.to);
+    const info = node.getChild('CodeInfo');
+    const label = info === null ? '' : codeLabel(c.state.sliceDoc(info.from, info.to));
+    if (label !== '' && c.visible(openLine.from)) {
+      c.widget(
+        openLine.from,
+        openLine.from,
+        Decoration.widget({ widget: new CodeLabelWidget(label), side: -1 }),
+      );
+    }
+  }
   const close = marks[1];
   if (close !== undefined) c.hide(close.from, close.to);
+}
+
+/** Front matter: a dim monospace block, never hidden (PLAN 4.2). */
+function frontMatter(c: Collector, node: SyntaxNode): void {
+  const doc = c.state.doc;
+  const lastLine = doc.lineAt(node.to).number;
+  for (const line of c.linesOf(node.from, node.to)) {
+    let cls = 'cm-lp-frontmatter';
+    if (line.number === 1) cls += ' cm-lp-frontmatter-first';
+    if (line.number === lastLine) cls += ' cm-lp-frontmatter-last';
+    c.line(line.from, cls);
+  }
+}
+
+/**
+ * A table: while the cursor is inside it, its raw source in monospace (PLAN 4.2); otherwise
+ * `blocks.ts` draws it in place of these lines.
+ */
+function tableSource(c: Collector, node: SyntaxNode): void {
+  if (!c.touched(node.from, node.to, 'block')) return;
+  for (const line of c.linesOf(node.from, node.to)) c.line(line.from, 'cm-lp-table-source');
 }
 
 /** Horizontal rules: drawn as a line by the theme; the source shows when the line is touched. */
@@ -469,6 +507,12 @@ function visit(c: Collector, ref: SyntaxNodeRef): boolean | undefined {
     case 'HorizontalRule':
       horizontalRule(c, ref.node);
       break;
+    case 'FrontMatter':
+      frontMatter(c, ref.node);
+      return false;
+    case 'Table':
+      tableSource(c, ref.node);
+      return false;
     case 'Escape':
       if (!c.touched(ref.from, ref.to, 'inline')) c.hide(ref.from, ref.from + 1);
       break;

@@ -90,3 +90,20 @@ export async function treeText(page: Page): Promise<string[]> {
     }),
   );
 }
+
+/**
+ * Imports a folder from disk through Settings → Data → "Import a folder", then closes the summary
+ * and Settings.
+ *
+ * @param page - The page.
+ * @param folder - Absolute path of the folder.
+ * @returns Resolves when the dialogs are closed.
+ */
+export async function importFolder(page: Page, folder: string): Promise<void> {
+  await page.getByTestId('settings').click();
+  await page.getByTestId('import-folder').setInputFiles(folder);
+  const summary = page.getByTestId('import-summary');
+  await expect(summary).toBeVisible();
+  await summary.getByRole('button', { name: 'Close' }).click();
+  await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).click();
+}

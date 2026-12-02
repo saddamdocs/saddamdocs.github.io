@@ -1,0 +1,12 @@
+widget(bullet) 9:0-9:1 "-"
+line 9 .cm-lp-list-line [--lp-hang: 1.2em]
+mark 9:1-9:2 .cm-lp-list-gap " " [width: 0.6em]
+-- blocks --
+block-widget(image:file map.png) 3:0-3:17 "![A map](map.png)"
+hide 5:4-5:28 "![icon](icons/a%20b.png)"
+hide 5:38-5:60 "![gone](missing/x.png)"
+block-widget(image:file icons/a%20b.png, missing missing/x.png) 5:61-5:61 ""
+block-widget(image:file with space.png) 7:0-7:29 "![](<with space.png> \"title\")"
+hide 9:2-9:24 "![in a list](list.png)"
+block-widget(image:file list.png) 9:24-9:24 ""
+block-widget(image:external https://example.org/a.png) 11:0-11:33 "![web](https://example.org/a.png)"
