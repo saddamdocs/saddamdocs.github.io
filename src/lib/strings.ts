@@ -217,6 +217,9 @@ export const settingsText = {
   sections: { files: 'Files', data: 'Data', sync: 'Sync' },
   showAllFiles: 'Show all files in the tree',
   showAllFilesHint: 'Images in the vault appear in the tree and open in a viewer.',
+  pastedTitle: 'Pasted images go to',
+  pastedNoteFolder: "The note's own folder",
+  pastedAttachments: 'A subfolder named "attachments" in the note\'s folder',
   exportTitle: 'Export',
   exportWarning:
     'An export is not encrypted: anyone who gets the archive can read your notes. It is also the one backup that needs neither the passphrase nor the database.',

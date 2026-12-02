@@ -82,7 +82,8 @@ describe('the table model (PLAN 4.2, "Table")', () => {
 });
 
 describe('when the block field rebuilds (PLAN 6.1, "Performance")', () => {
-  const doc = 'Some text here.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n![pic](pic.png)\n\nMore text.\n';
+  const doc =
+    'Some text here.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n![pic](pic.png)\n\nMore text.\n';
   it('keeps its decorations while the cursor moves through ordinary text', () => {
     const state = stateOf(doc, 1);
     const moved = state.update({ selection: EditorSelection.cursor(5) }).state;

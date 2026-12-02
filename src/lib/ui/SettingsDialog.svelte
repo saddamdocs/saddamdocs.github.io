@@ -382,6 +382,19 @@
               <small>{t.showAllFilesHint}</small>
             </span>
           </label>
+          <h3>{t.pastedTitle}</h3>
+          {#each [['note-folder', t.pastedNoteFolder], ['attachments', t.pastedAttachments]] as const as [value, label] (value)}
+            <label class="row">
+              <input
+                type="radio"
+                name="pasted-images-to"
+                checked={session.settings.pastedImagesTo === value}
+                onchange={() => void session.settingsStore.update({ pastedImagesTo: value })}
+                data-testid={`pasted-${value}`}
+              />
+              <span>{label}</span>
+            </label>
+          {/each}
         {:else}
           <h3>{t.exportTitle}</h3>
           <p class="warning">{t.exportWarning}</p>

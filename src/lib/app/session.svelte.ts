@@ -32,13 +32,15 @@ import type { SettingsStore } from '../settings/store.ts';
 import { logEvent } from '../store/log.ts';
 import {
   history as historyText,
+  images as imagesText,
   notices as noticeText,
   transfer as transferText,
   problems,
   sidebar as sidebarText,
   syncText,
 } from '../strings.ts';
-import type { OpProblem, OpResult, Vault } from '../vault/operations.ts';
+import type { ImportItem, OpProblem, OpResult, Vault } from '../vault/operations.ts';
+import { ATTACHMENTS, planPaste } from '../vault/pasted.ts';
 import { VaultIndex } from '../vault/tree.ts';
 import {
   closeMissing,
@@ -677,6 +679,44 @@ export class Session {
       this.fail('import-failed', error);
     } finally {
       this.transferBusy = false;
+    }
+  }
+
+  /**
+   * Stores images pasted or dropped into a note (PLAN 4.2, 4.13) and returns the links to insert.
+   * The files and the `attachments` folder, when it must be made, are created in one transaction,
+   * marked for upload like any new item. A file that is not an image, or is over 7 MB, refuses the
+   * whole paste with a message; nothing is stored.
+   *
+   * @param noteId - The note being edited.
+   * @param files - The pasted or dropped files.
+   * @returns The link paths, in order, or null when nothing was stored.
+   */
+  async storePastedImages(noteId: string, files: readonly File[]): Promise<string[] | null> {
+    const plan = planPaste(this.index, noteId, this.settings.pastedImagesTo, files, Date.now());
+    if (!plan.ok) {
+      this.notify(
+        plan.problem === 'too-large' ? imagesText.tooLarge(plan.name) : imagesText.notAnImage,
+      );
+      return null;
+    }
+    try {
+      const items: ImportItem[] = [];
+      if (plan.folder === null) items.push({ kind: 'folder', name: ATTACHMENTS, parent: -1 });
+      const parent = plan.folder === null ? 0 : -1;
+      for (const image of plan.images) {
+        const file = files[image.index];
+        if (file === undefined) continue;
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        items.push({ kind: 'file', name: image.name, parent, bytes, mime: image.mime });
+      }
+      await this.vault.importItems(plan.folder ?? plan.parent, items);
+      return plan.images.map((image) => image.link);
+    } catch (error) {
+      const name = error instanceof Error ? error.name : 'Error';
+      void logEvent(this.vault.db, 'error', 'paste-image-failed', name);
+      this.notify(imagesText.pasteFailed);
+      return null;
     }
   }
 

@@ -8,6 +8,7 @@
   The parent mounts one per tab and keys it by tab and note, so props never change under it.
 
   Talks to: `editor/setup.ts`, `editor/vaultImages.ts` (images in live preview),
+  `editor/pasteImages.ts` (pasted and dropped images),
   `autosave/controller.ts`, `app/session.svelte.ts`, `editor/words.ts`.
 -->
 <script lang="ts">
@@ -17,6 +18,7 @@
   import { NoteSaver } from '../autosave/controller.ts';
   import { createEditor, setEditorMode } from '../editor/setup.ts';
   import { imageHost } from '../editor/livePreview/images.ts';
+  import { imagePasting } from '../editor/pasteImages.ts';
   import { redrawImagesOnChange, vaultImageHost } from '../editor/vaultImages.ts';
   import { countWords } from '../editor/words.ts';
   import { SNAPSHOT_IDLE_MS } from '../config.ts';
@@ -99,7 +101,10 @@
             onPosition: (c, s) => session.rememberPosition(tabId, c, s),
             onToggleMode: () => session.toggleTabMode(tabId),
           },
-          imageHost.of(vaultImageHost(session.vault, itemId)),
+          [
+            imageHost.of(vaultImageHost(session.vault, itemId)),
+            imagePasting((files) => session.storePastedImages(itemId, files)),
+          ],
         );
         stopImages = redrawImagesOnChange(view, session.vault, itemId);
         editorView = view;

@@ -1,0 +1,226 @@
+/**
+ * M5 UI tests of live preview's block rows (PLAN 4.2, 6.1): images from the vault, the missing
+ * image box, rendered tables and their click-to-edit, and pasting and dropping images (PLAN 4.2
+ * "Typing behaviour", 4.13). Paste and drop are dispatched as real DOM events carrying files, as
+ * the browser would send them.
+ */
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { expect, test, type Page } from '@playwright/test';
+import { newNote, startLocal, treeRow } from '../support/app.ts';
+import { editorText, nextFrames, selection, setCursor, setText } from '../support/editor.ts';
+
+/** A 16 × 16 PNG (the import fixture's), as base64. */
+const PNG = readFileSync(
+  fileURLToPath(new URL('../fixtures/import/source/images/img.png', import.meta.url)),
+).toString('base64');
+
+/** Opens a new note in a fresh vault and puts the cursor in it. */
+async function freshNote(page: Page, name = 'Pictures'): Promise<void> {
+  await startLocal(page);
+  await newNote(page, name);
+  await page.locator('.cm-content').click();
+}
+
+/** Pastes files into the editor, as the browser does for a pasted image. */
+async function pasteFiles(
+  page: Page,
+  files: { name: string; type: string; base64?: string; size?: number }[],
+): Promise<void> {
+  await page.locator('.cm-content').evaluate((content, list) => {
+    const data = new DataTransfer();
+    for (const f of list) {
+      const bytes =
+        f.base64 !== undefined
+          ? Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0))
+          : new Uint8Array(f.size ?? 1);
+      data.items.add(new File([bytes], f.name, { type: f.type }));
+    }
+    content.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  }, files);
+}
+
+/** Pastes the PNG and waits for its link. */
+async function pastePng(page: Page): Promise<string> {
+  await pasteFiles(page, [{ name: 'image.png', type: 'image/png', base64: PNG }]);
+  await expect.poll(() => editorText(page)).toMatch(/!\[\]\(pasted-\d{8}-\d{6}\.png\)/);
+  return /pasted-\d{8}-\d{6}\.png/.exec(await editorText(page))?.[0] ?? '';
+}
+
+test('a pasted image is stored beside the note, linked, drawn, and Ctrl+Z removes the link @brave', async ({
+  page,
+}) => {
+  await freshNote(page);
+  await setText(page, 'Before\n\n\n\nAfter', 8);
+  const name = await pastePng(page);
+  expect(await editorText(page)).toBe(`Before\n\n![](${name})\n\nAfter`);
+  // The cursor on another line: the image line is drawn as the image.
+  await setCursor(page, 0);
+  const img = page.locator('.cm-lp-image img');
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(16);
+  // The file is in the note's folder (shown with "Show all files").
+  await page.getByTestId('settings').click();
+  await page
+    .getByTestId('settings-dialog')
+    .getByRole('button', { name: 'Files', exact: true })
+    .click();
+  await page.getByTestId('show-all-files').check();
+  await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).click();
+  // The tree shows a file's name without its extension, with the type beside it.
+  await expect(treeRow(page, name.replace(/\.png$/, ''))).toBeVisible();
+  // Undo takes the link out; the file stays, as in Obsidian.
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => editorText(page)).toBe('Before\n\n\n\nAfter');
+});
+
+test('with "attachments" chosen, pasted images go to that subfolder, made when missing', async ({
+  page,
+}) => {
+  await freshNote(page);
+  await page.getByTestId('settings').click();
+  await page
+    .getByTestId('settings-dialog')
+    .getByRole('button', { name: 'Files', exact: true })
+    .click();
+  await page.getByTestId('pasted-attachments').check();
+  await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).click();
+  await page.locator('.cm-content').click();
+  await pasteFiles(page, [{ name: 'image.png', type: 'image/png', base64: PNG }]);
+  await expect
+    .poll(() => editorText(page))
+    .toMatch(/^!\[\]\(attachments\/pasted-\d{8}-\d{6}\.png\)$/);
+  await expect(treeRow(page, 'attachments')).toBeVisible();
+  await setText(page, `${await editorText(page)}\n\nText`);
+  await expect(page.locator('.cm-lp-image img')).toBeVisible();
+});
+
+test('an image over 7 MB and a file that is not an image are refused, and nothing changes', async ({
+  page,
+}) => {
+  await freshNote(page);
+  await setText(page, 'Text');
+  await pasteFiles(page, [{ name: 'huge.png', type: 'image/png', size: 7_000_001 }]);
+  await expect(page.getByTestId('snackbar')).toContainText(
+    'huge.png is larger than 7 MB, the most an image can be.',
+  );
+  await pasteFiles(page, [{ name: 'doc.pdf', type: 'application/pdf', size: 10 }]);
+  await expect(page.getByTestId('snackbar')).toContainText('Only PNG, JPEG, GIF, WebP and SVG');
+  expect(await editorText(page)).toBe('Text');
+});
+
+test('a dropped image is linked where it was dropped', async ({ page }) => {
+  await freshNote(page);
+  await setText(page, 'First line\n\nSecond line', 0);
+  const target = page.locator('.cm-line', { hasText: 'Second line' });
+  const box = await target.boundingBox();
+  if (box === null) throw new Error('no line');
+  await target.evaluate(
+    (line, args) => {
+      const data = new DataTransfer();
+      const bytes = Uint8Array.from(atob(args.png), (c) => c.charCodeAt(0));
+      data.items.add(new File([bytes], 'photo.png', { type: 'image/png' }));
+      line.dispatchEvent(
+        new DragEvent('drop', {
+          dataTransfer: data,
+          clientX: args.x,
+          clientY: args.y,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { png: PNG, x: box.x + box.width - 1, y: box.y + box.height / 2 },
+  );
+  await expect
+    .poll(() => editorText(page))
+    .toMatch(/^First line\n\nSecond line!\[\]\(pasted-\d{8}-\d{6}\.png\)$/);
+});
+
+test('touching an image shows its source above it; typing elsewhere never redraws it', async ({
+  page,
+}) => {
+  await freshNote(page);
+  await setText(page, 'Intro\n\n\n\nEnd', 7);
+  const name = await pastePng(page);
+  await setCursor(page, 0);
+  const img = page.locator('.cm-lp-image img');
+  await expect(img).toBeVisible();
+  await expect(page.locator('.cm-line', { hasText: name })).toHaveCount(0);
+  // Mark the drawn element, type on another line, and check it is the same element.
+  await img.evaluate((el) => el.setAttribute('data-probe', '1'));
+  await page.keyboard.type('More ');
+  await nextFrames(page);
+  await expect(page.locator('.cm-lp-image img[data-probe="1"]')).toHaveCount(1);
+  // A click on the image puts the cursor on its line: the source shows, the image stays below.
+  await img.click();
+  await expect(page.locator('.cm-line', { hasText: `![](${name})` })).toBeVisible();
+  await expect(img).toBeVisible();
+  const source = await page.locator('.cm-line', { hasText: name }).boundingBox();
+  const picture = await img.boundingBox();
+  expect((picture?.y ?? 0) > (source?.y ?? 0)).toBe(true);
+});
+
+test('a link to nothing shows a box that names the path; a web image is not loaded', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await freshNote(page);
+  await setText(page, '![gone](pictures/missing.png)\n\n![web](https://example.org/a.png)\n\nEnd');
+  await expect(page.locator('.cm-lp-image-missing').first()).toHaveText(
+    'Missing image: pictures/missing.png',
+  );
+  await expect(page.locator('.cm-lp-image-missing').nth(1)).toHaveText(
+    'Images from the internet are not shown: https://example.org/a.png',
+  );
+  expect(requests.some((u) => u.startsWith('https://example.org'))).toBe(false);
+});
+
+const TABLE = [
+  'Above',
+  '',
+  '| Name | Count |',
+  '| :--- | ----: |',
+  '| **apples** | 3 |',
+  '| pears | 12 |',
+  '',
+  'Below',
+].join('\n');
+
+test('a table renders with its header and alignment; a click on a cell edits that cell', async ({
+  page,
+}) => {
+  await freshNote(page);
+  await setText(page, TABLE, 0);
+  const table = page.locator('.cm-lp-table');
+  await expect(table.locator('th')).toHaveText(['Name', 'Count']);
+  await expect(table.locator('td').first()).toHaveText('apples');
+  await expect(table.locator('td .cm-lp-strong')).toHaveText('apples');
+  await expect(table.locator('td').nth(1)).toHaveCSS('text-align', 'right');
+  await table.locator('td', { hasText: '12' }).click();
+  await expect(table).toHaveCount(0);
+  await expect(page.locator('.cm-lp-table-source')).toHaveCount(4);
+  expect((await selection(page)).head).toBe(TABLE.indexOf('12'));
+  // Leaving the table draws it again.
+  await setCursor(page, TABLE.length);
+  await expect(page.locator('.cm-lp-table')).toBeVisible();
+});
+
+test('a code block is highlighted in its language and labelled', async ({ page }) => {
+  await freshNote(page);
+  await setText(page, '```python\ndef greet():\n    return "hi"\n```\n\nEnd');
+  await expect(page.locator('.cm-lp-code-label')).toHaveText('python');
+  await expect(page.locator('.cm-lp-codeblock span', { hasText: /^def$/ })).toHaveCSS(
+    'font-weight',
+    '700',
+  );
+  // Touching the block shows its fences and hides the label.
+  await setCursor(page, 12);
+  await expect(page.locator('.cm-line', { hasText: '```python' })).toBeVisible();
+  await expect(page.locator('.cm-lp-code-label')).toHaveCount(0);
+});
