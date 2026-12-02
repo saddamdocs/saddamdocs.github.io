@@ -14,7 +14,6 @@
 import {
   commonmarkLanguage,
   deleteMarkupBackward,
-  insertNewlineContinueMarkup,
   pasteURLAsLink,
 } from '@codemirror/lang-markdown';
 import { Language, LanguageSupport } from '@codemirror/language';
@@ -47,21 +46,16 @@ export const tamanduaMarkdown = new Language(
 );
 
 /**
- * The language with its editing support: Enter continues lists, tasks and quotes and ends them on
- * an empty item; Backspace removes list and quote markup; a URL pasted over a selection makes a
- * link (PLAN 4.2, "Typing behaviour").
+ * The language with its editing support: Backspace removes list and quote markup; a URL pasted
+ * over a selection makes a link (PLAN 4.2, "Typing behaviour"). Enter is bound in
+ * `editor/typing.ts`, which wraps lang-markdown's command.
  *
  * @returns The language support extension.
  */
 export function markdownSupport(): LanguageSupport {
   return new LanguageSupport(tamanduaMarkdown, [
     pasteURLAsLink,
-    Prec.high(
-      keymap.of([
-        { key: 'Enter', run: insertNewlineContinueMarkup },
-        { key: 'Backspace', run: deleteMarkupBackward },
-      ]),
-    ),
+    Prec.high(keymap.of([{ key: 'Backspace', run: deleteMarkupBackward }])),
   ]);
 }
 

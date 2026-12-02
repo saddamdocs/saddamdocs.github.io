@@ -91,25 +91,20 @@ export const livePreviewTheme = EditorView.theme({
     borderInlineStart: '3px solid var(--accent)',
     marginInlineStart: `${String(LINE_PADDING_PX)}px`,
   },
-  // Lists: the indentation, the marker and the space after it are set in the code font, white
-  // space in boxes of a computed width, and the line hangs by the prefix's width (`--lp-hang`), so
-  // wrapped lines start under the text (PLAN 4.2).
+  // Lists: the indentation, the marker and the space after it are set in the code font, each in a
+  // box of a computed width, and the line hangs by the prefix's width (`--lp-hang`), so wrapped
+  // lines start under the text (PLAN 4.2).
   '.cm-lp-list-line': {
     paddingInlineStart: 'calc(var(--lp-base) + var(--lp-hang))',
     textIndent: 'calc(-1 * var(--lp-hang))',
   },
-  '.cm-lp-list-gap': {
+  '.cm-lp-list-gap, .cm-lp-list-mark, .cm-lp-list-number': {
     display: 'inline-block',
     fontFamily: 'var(--font-mono)',
     whiteSpace: 'pre',
     textIndent: '0',
-    overflow: 'hidden',
-    verticalAlign: 'bottom',
   },
-  '.cm-lp-list-mark, .cm-lp-list-number': {
-    fontFamily: 'var(--font-mono)',
-    color: 'var(--text-muted)',
-  },
+  '.cm-lp-list-mark, .cm-lp-list-number': { color: 'var(--text-muted)' },
   '.cm-lp-bullet': {
     display: 'inline-block',
     width: COLUMN,

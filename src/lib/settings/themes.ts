@@ -8,7 +8,8 @@
  * Talks to: nothing at import time. `applyTheme()` writes the variables onto an element (the
  * document root at start-up). vite.config.ts imports `TAMANDUA_LIGHT` for the manifest colours.
  *
- * M0 declares Tamanduá Light only. M8 adds the Solarized Light values for the same variables.
+ * Tamanduá Light since M0; Solarized Light's values since M4, for the screenshot tests of live
+ * preview in both themes (PLAN 7). M8 adds the setting that picks it.
  */
 
 /** The names of the theme variables, without the leading `--`. */
@@ -33,7 +34,7 @@ export type ThemeVariable =
 export type Theme = Readonly<Record<ThemeVariable, string>>;
 
 /** Identifiers of the themes this version knows. */
-export type ThemeId = 'tamandua-light';
+export type ThemeId = 'tamandua-light' | 'solarized-light';
 
 /**
  * Tamanduá Light, the default theme (PLAN 4.9). Built from the icon's colours (Appendix A), the
@@ -72,9 +73,48 @@ export const TAMANDUA_LIGHT: Theme = {
   danger: '#A23B2A',
 };
 
+/**
+ * Solarized Light (PLAN 4.9): the published Solarized palette for the same variables. Hover and
+ * border are its base2 mixed with 10% base01 and 25% base1; the gold, the selection and highlight
+ * tints and the red are shared with Tamanduá Light.
+ */
+export const SOLARIZED_LIGHT: Theme = {
+  /** base3. */
+  paper: '#fdf6e3',
+  /** base2. */
+  sidebar: '#eee8d5',
+  /** base2. */
+  panel: '#eee8d5',
+  /** base2 with 10% base01. */
+  hover: '#DFDCCB',
+  /** base2 with 25% base1. */
+  border: '#D7D6C8',
+  /** base00. */
+  text: '#657b83',
+  /** base01. */
+  heading: '#586e75',
+  /** base1. */
+  'text-muted': '#93a1a1',
+  /** base02. */
+  dark: '#073642',
+  /** base3. */
+  'on-dark': '#fdf6e3',
+  /** The nib gold, shared. */
+  accent: '#E0A43A',
+  /** Gold with 45% black, shared. */
+  'accent-text': '#7B5A20',
+  /** Selected text. */
+  selection: '#F3D9A8',
+  /** `==highlighted==` text. */
+  highlight: '#F1D59F',
+  /** Errors, shared. */
+  danger: '#A23B2A',
+};
+
 /** Every theme by id. */
 export const THEMES: Readonly<Record<ThemeId, Theme>> = {
   'tamandua-light': TAMANDUA_LIGHT,
+  'solarized-light': SOLARIZED_LIGHT,
 };
 
 /**
