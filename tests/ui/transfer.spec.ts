@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { unzipSync, zipSync } from 'fflate';
 import { newNote, startLocal, treeRow, treeText } from '../support/app.ts';
+import { editorText } from '../support/editor.ts';
 
 const FIXTURE_FOLDER = fileURLToPath(new URL('../fixtures/import/source', import.meta.url));
 const FIXTURE_ZIP = fileURLToPath(new URL('../fixtures/import/source.zip', import.meta.url));
@@ -101,16 +102,18 @@ test('moving a note rewrites its image links, and Undo puts them back', async ({
   await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).click();
   await treeRow(page, 'Notas').click();
   await treeRow(page, 'with images').click();
-  await expect(page.locator('.cm-content')).toContainText('![png](../images/img.png)');
+  // The note's text, not the page's: live preview draws image-only lines as the images (M5).
+  await expect(page.locator('.cm-content')).toBeVisible();
+  await expect.poll(() => editorText(page)).toContain('![png](../images/img.png)');
   // One level deeper, the old links would name Notas/images/…, which does not exist.
   await treeRow(page, 'with images').dragTo(treeRow(page, 'sub'));
   await expect(page.getByTestId('status-path')).toHaveText('Notas/sub/with images.md');
-  await expect(page.locator('.cm-content')).toContainText('![png](../../images/img.png)');
+  await expect.poll(() => editorText(page)).toContain('![png](../../images/img.png)');
   // A link to a missing image stays as written (PLAN 4.3).
-  await expect(page.locator('.cm-content')).toContainText('![missing](../images/nowhere.png)');
+  await expect.poll(() => editorText(page)).toContain('![missing](../images/nowhere.png)');
   await page.getByTestId('snackbar').getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByTestId('status-path')).toHaveText('Notas/with images.md');
-  await expect(page.locator('.cm-content')).toContainText('![png](../images/img.png)');
+  await expect.poll(() => editorText(page)).toContain('![png](../images/img.png)');
 });
 
 test('History keeps a snapshot when a tab closes, and Restore is an undoable edit', async ({
