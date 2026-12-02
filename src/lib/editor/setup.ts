@@ -1,20 +1,21 @@
 /**
- * The CodeMirror 6 editor in source mode (PLAN 3, 4.2, 6.1): the plain Markdown text with syntax
- * highlighting, the browser's spellcheck and right-click menu, undo history, and the theme's
- * fonts and colours through CSS variables. M4 adds live preview on top of this setup.
+ * The CodeMirror 6 editor (PLAN 3, 4.2, 6.1): the plain Markdown text with syntax highlighting,
+ * the browser's spellcheck and right-click menu, undo history, the typing behaviour of PLAN 4.2,
+ * and the theme's fonts and colours through CSS variables. Each editor is in live preview or in
+ * source mode (PLAN 4.2, rule 4); live preview sits in a compartment, so Ctrl+E switches it
+ * without rebuilding the editor or losing its undo history.
  *
- * Parser: CommonMark with GFM (tables, task lists, strikethrough, autolinks), without subscript,
- * superscript and emoji, so parsing matches Obsidian (PLAN 6.1). `markdownLanguage` from
- * `@codemirror/lang-markdown` would add those three, so the base is `commonmarkLanguage`.
+ * Parser: `editor/language.ts` (CommonMark, GFM and Tamanduá's extensions, PLAN 6.1).
  *
- * Talks to: CodeMirror packages only. The UI passes callbacks for changes, blur and position.
+ * Talks to: CodeMirror packages, `editor/language.ts`, `editor/typing.ts`, `livePreview/inline.ts`.
+ * The UI passes callbacks for changes, blur, position and the mode switch.
  */
 
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { commonmarkLanguage, markdown } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import {
   Annotation,
+  Compartment,
   EditorSelection,
   EditorState,
   Transaction,
@@ -22,7 +23,12 @@ import {
 } from '@codemirror/state';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
-import { GFM } from '@lezer/markdown';
+import { markdownReadOnly, markdownSupport } from './language.ts';
+import { inlinePreview } from './livePreview/inline.ts';
+import { typingBehaviour } from './typing.ts';
+
+/** How a tab shows its note (PLAN 4.2, rule 4). */
+export type EditorMode = 'preview' | 'source';
 
 /** What the editor reports to its owner. */
 export interface EditorHooks {
@@ -36,6 +42,28 @@ export interface EditorHooks {
   onSaveNow: () => void;
   /** A change from another device was put into the text (word count, nothing to save). */
   onRemote?: () => void;
+  /** Ctrl+E: switch this tab between live preview and source mode (PLAN 4.2, 4.12). */
+  onToggleMode?: () => void;
+}
+
+/** Holds live preview, or source mode's highlighting. One for all editors: compartments are per state. */
+const previewCompartment = new Compartment();
+
+/** The extensions of a mode: live preview, or source mode's syntax colours. */
+function modeExtensions(mode: EditorMode): Extension {
+  return mode === 'preview' ? inlinePreview() : syntaxHighlighting(sourceHighlight);
+}
+
+/**
+ * Switches an editor between live preview and source mode. The text, the selection and the undo
+ * history stay as they are (PLAN 4.2, rule 4).
+ *
+ * @param view - The editor.
+ * @param mode - The mode to show.
+ * @returns Nothing.
+ */
+export function setEditorMode(view: EditorView, mode: EditorMode): void {
+  view.dispatch({ effects: previewCompartment.reconfigure(modeExtensions(mode)) });
 }
 
 /** Marks a transaction that puts another device's change into the editor (PLAN 6.2, 6.3). */
@@ -107,25 +135,36 @@ const editorTheme = EditorView.theme({
 });
 
 /**
- * The extensions of a source-mode editor.
+ * The extensions of a note's editor.
  *
- * @param hooks - Callbacks for edits, blur and position.
+ * @param hooks - Callbacks for edits, blur, position and the mode switch.
+ * @param mode - The mode to start in.
  * @returns The extension list.
  */
-export function sourceExtensions(hooks: EditorHooks): Extension[] {
+export function editorExtensions(hooks: EditorHooks, mode: EditorMode): Extension[] {
   return [
     history(),
     drawSelection(),
     EditorView.lineWrapping,
-    markdown({ base: commonmarkLanguage, extensions: GFM }),
-    syntaxHighlighting(sourceHighlight),
+    EditorState.allowMultipleSelections.of(true),
+    markdownSupport(),
+    typingBehaviour(),
     editorTheme,
+    previewCompartment.of(modeExtensions(mode)),
     keymap.of([
       {
         key: 'Mod-s',
         preventDefault: true,
         run: () => {
           hooks.onSaveNow();
+          return true;
+        },
+      },
+      {
+        key: 'Mod-e',
+        preventDefault: true,
+        run: () => {
+          hooks.onToggleMode?.();
           return true;
         },
       },
@@ -167,7 +206,7 @@ export function sourceExtensions(hooks: EditorHooks): Extension[] {
 export function readOnlyExtensions(): Extension[] {
   return [
     EditorView.lineWrapping,
-    markdown({ base: commonmarkLanguage, extensions: GFM }),
+    markdownReadOnly(),
     syntaxHighlighting(sourceHighlight),
     editorTheme,
     EditorView.theme({ '.cm-content': { padding: '12px' } }),
@@ -182,6 +221,7 @@ export function readOnlyExtensions(): Extension[] {
  * @param parent - The element to draw into.
  * @param text - The note's text.
  * @param cursor - Cursor offset to restore; clamped to the text.
+ * @param mode - Live preview or source mode (PLAN 4.2, rule 4).
  * @param hooks - Callbacks.
  * @returns The editor view. Call `destroy()` when the tab closes.
  */
@@ -189,6 +229,7 @@ export function createEditor(
   parent: HTMLElement,
   text: string,
   cursor: number,
+  mode: EditorMode,
   hooks: EditorHooks,
 ): EditorView {
   const position = Math.max(0, Math.min(cursor, text.length));
@@ -197,7 +238,7 @@ export function createEditor(
     state: EditorState.create({
       doc: text,
       selection: EditorSelection.cursor(position),
-      extensions: sourceExtensions(hooks),
+      extensions: editorExtensions(hooks, mode),
     }),
   });
 }

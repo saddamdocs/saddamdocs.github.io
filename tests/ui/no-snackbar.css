@@ -1,0 +1,5 @@
+/* Hides the snackbar in screenshot tests (tests/ui/live-preview.spec.ts): it comes and goes with the
+   service worker's timing. `!important` outranks the component's scoped style. */
+[data-testid='snackbar'] {
+  display: none !important;
+}

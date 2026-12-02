@@ -1,0 +1,6 @@
+mark 1:2-1:12 .cm-lp-em "***both***"
+hide 1:2-1:3 "*"
+mark 1:3-1:11 .cm-lp-strong "**both**"
+hide 1:3-1:5 "**"
+hide 1:9-1:11 "**"
+hide 1:11-1:12 "*"

@@ -1,8 +1,9 @@
 <!--
   @component
-  One open note: a CodeMirror editor in source mode (M4 adds live preview) and its saver (PLAN 6.2).
-  Restores the tab's cursor and scroll position, reports edits, blur and Ctrl+S to the saver,
-  updates the word count, and, when it closes, saves before letting go.
+  One open note: a CodeMirror editor in live preview or source mode (PLAN 4.2) and its saver
+  (PLAN 6.2). Restores the tab's cursor and scroll position, reports edits, blur and Ctrl+S to the
+  saver, follows the tab's mode (Ctrl+E), updates the word count, and, when it closes, saves before
+  letting go.
 
   The parent mounts one per tab and keys it by tab and note, so props never change under it.
 
@@ -14,7 +15,7 @@
   import type { EditorView } from '@codemirror/view';
   import type { Session } from '../app/session.svelte.ts';
   import { NoteSaver } from '../autosave/controller.ts';
-  import { createEditor } from '../editor/setup.ts';
+  import { createEditor, setEditorMode } from '../editor/setup.ts';
   import { countWords } from '../editor/words.ts';
   import { SNAPSHOT_IDLE_MS } from '../config.ts';
   import { logEvent } from '../store/log.ts';
@@ -29,11 +30,19 @@
   }
   let { session, tab }: Props = $props();
   let host: HTMLDivElement | undefined = $state();
+  /** The editor, once the note's text has been read. */
+  let editorView: EditorView | null = $state.raw(null);
+
+  // PLAN 4.2, rule 4: the tab's mode changes (Ctrl+E) without rebuilding the editor.
+  $effect(() => {
+    const mode = tab.mode;
+    if (editorView !== null) setEditorMode(editorView, mode);
+  });
 
   $effect(() => {
     const element = host;
     if (element === undefined) return;
-    const { id: tabId, itemId, cursor, scroll } = untrack(() => tab);
+    const { id: tabId, itemId, cursor, scroll, mode } = untrack(() => tab);
     let view: EditorView | null = null;
     let saver: NoteSaver | null = null;
     let closed = false;
@@ -67,7 +76,7 @@
         session.saves.add(newSaver);
         session.focusedSaver = newSaver;
         session.saveState = newSaver.current;
-        view = createEditor(element, text ?? '', cursor, {
+        view = createEditor(element, text ?? '', cursor, mode, {
           onEdit: () => {
             newSaver.edit();
             session.wordCount = countWords(current());
@@ -80,7 +89,9 @@
           // PLAN 4.4: Ctrl+S saves now and asks sync to upload now.
           onSaveNow: () => void session.saveAndSync(),
           onPosition: (c, s) => session.rememberPosition(tabId, c, s),
+          onToggleMode: () => session.toggleTabMode(tabId),
         });
+        editorView = view;
         session.focusedEditor = { itemId, view };
         view.scrollDOM.scrollTop = scroll;
         session.wordCount = countWords(text ?? '');
@@ -97,6 +108,7 @@
       // PLAN 4.3: a snapshot when the tab closes.
       snapshot('close');
       if (session.focusedEditor?.view === view) session.focusedEditor = null;
+      editorView = null;
       const s = saver;
       const v = view;
       if (s !== null) {
@@ -112,7 +124,13 @@
   });
 </script>
 
-<div class="editor" bind:this={host} data-testid="editor" data-item={tab.itemId}></div>
+<div
+  class="editor"
+  bind:this={host}
+  data-testid="editor"
+  data-item={tab.itemId}
+  data-mode={tab.mode}
+></div>
 
 <style>
   .editor {

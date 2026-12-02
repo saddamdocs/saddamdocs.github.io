@@ -1,0 +1,3 @@
+mark 1:5-1:15 .cm-lp-strike "~~struck~~"
+hide 1:5-1:7 "~~"
+hide 1:13-1:15 "~~"

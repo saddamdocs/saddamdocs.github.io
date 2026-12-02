@@ -1,0 +1,6 @@
+hide 1:0-1:2 "> "
+line 1 .cm-lp-quote
+hide 2:0-2:2 "> "
+line 2 .cm-lp-quote
+line 3 .cm-lp-quote
+line 5 .cm-lp-quote
