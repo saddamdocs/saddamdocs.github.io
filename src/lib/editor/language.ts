@@ -6,9 +6,11 @@
  * `markdown()` from `@codemirror/lang-markdown` is not used: it brings `@codemirror/lang-html` and
  * its HTML, CSS and JavaScript grammars, which notes never need (they never render HTML) and which
  * weighed about a fifth of the first-screen JavaScript (DECISIONS, M1 decision 20). The language is
- * built here from the same pieces instead. Code-block languages arrive in M5.
+ * built here from the same pieces instead. Code blocks are parsed in their language, loaded on
+ * demand (`codeLanguages.ts`).
  *
- * Talks to: `@codemirror/lang-markdown`, `@codemirror/language`, `livePreview/parser/index.ts`.
+ * Talks to: `@codemirror/lang-markdown`, `@codemirror/language`, `livePreview/parser/index.ts`,
+ * `codeLanguages.ts`.
  */
 
 import {
@@ -19,7 +21,8 @@ import {
 import { Language, LanguageSupport } from '@codemirror/language';
 import { Prec } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
-import { MarkdownParser } from '@lezer/markdown';
+import { MarkdownParser, parseCode } from '@lezer/markdown';
+import { codeParser } from './codeLanguages.ts';
 import { TAMANDUA_EXTENSIONS } from './livePreview/parser/index.ts';
 
 /**
@@ -30,7 +33,8 @@ function editorParser(): MarkdownParser {
   const base = commonmarkLanguage.parser;
   if (!(base instanceof MarkdownParser))
     throw new Error('commonmarkLanguage has no Markdown parser');
-  return base.configure(TAMANDUA_EXTENSIONS);
+  // No HTML parser: raw HTML is dim text, never highlighted as HTML (M4, decision 1).
+  return base.configure([TAMANDUA_EXTENSIONS, parseCode({ codeParser })]);
 }
 
 /**

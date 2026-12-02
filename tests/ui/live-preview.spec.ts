@@ -7,11 +7,10 @@
  * themes.
  */
 
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { SOLARIZED_LIGHT, TAMANDUA_LIGHT, type Theme } from '../../src/lib/settings/themes.ts';
-import { newNote, startLocal, treeRow } from '../support/app.ts';
+import { importFolder, newNote, startLocal, treeRow } from '../support/app.ts';
 import {
   coordsAt,
   editorText,
@@ -291,23 +290,40 @@ async function applyThemeColours(page: Page, theme: Theme): Promise<void> {
   }, theme);
 }
 
-const KITCHEN_SINK = readFileSync(
-  fileURLToPath(new URL('../fixtures/kitchen-sink/Kitchen sink.md', import.meta.url)),
-  'utf8',
-);
+/** The kitchen-sink folder: the note and its images (PLAN 8, "Fixtures"). */
+const KITCHEN_SINK_DIR = fileURLToPath(new URL('../fixtures/kitchen-sink', import.meta.url));
+
+/**
+ * Imports the kitchen-sink folder's contents into a fresh vault and opens its note, with every image drawn
+ * and the code block highlighted.
+ */
+async function openKitchenSink(page: Page): Promise<void> {
+  await startLocal(page);
+  await importFolder(page, KITCHEN_SINK_DIR);
+  await treeRow(page, 'Kitchen sink').click();
+  await expect(page.locator('.cm-lp-image img')).toHaveCount(2);
+  await page
+    .locator('.cm-lp-image img')
+    .evaluateAll((imgs) => Promise.all(imgs.map((img) => (img as HTMLImageElement).decode())));
+  // The JavaScript language loads on first use; then `function` is a bold keyword.
+  await expect(page.locator('.cm-lp-codeblock span', { hasText: /^function$/ }).first()).toHaveCSS(
+    'font-weight',
+    '700',
+  );
+}
 
 for (const [name, theme] of [
   ['tamandua-light', TAMANDUA_LIGHT],
   ['solarized-light', SOLARIZED_LIGHT],
 ] as const) {
   test(`kitchen-sink screenshot in ${name} (PLAN 6.1)`, async ({ page }) => {
-    await page.setViewportSize({ width: 1100, height: 1900 });
-    await freshNote(page, 'Kitchen sink');
-    await setText(page, KITCHEN_SINK);
+    await page.setViewportSize({ width: 1100, height: 2300 });
+    await openKitchenSink(page);
     await applyThemeColours(page, theme);
-    // The cursor on the last line, then out of the editor, so nothing near the top is revealed
-    // and no cursor is drawn.
+    // The focus in the tree, so no cursor is drawn; the cursor at the note's start reveals
+    // nothing but the front matter, which is never hidden.
     await treeRow(page, 'Kitchen sink').click();
+    await expect(page.locator('.cm-editor')).not.toHaveClass(/cm-focused/);
     await page.evaluate(() => document.fonts.ready);
     await nextFrames(page);
     // The snackbar ("ready to work offline") comes and goes with the service worker's timing.

@@ -11,6 +11,7 @@
  * `workspace/store.ts`, `autosave/controller.ts`, `strings.ts`, `config.ts`.
  */
 
+import { reportLanguageFailures } from '../editor/codeLanguages.ts';
 import type { NoteSaver, SaveRegistry } from '../autosave/controller.ts';
 import type { PersistState } from '../store/persist.ts';
 import { readNumber, writeState } from '../store/state.ts';
@@ -169,6 +170,9 @@ export class Session {
       if (change.origin === 'remote' && closed.length > 0) this.closedElsewhere(closed, before);
     });
     settingsStore.subscribe((s) => (this.settings = s));
+    reportLanguageFailures((language, errorName) => {
+      void logEvent(vault.db, 'warn', 'code-language-load-failed', `${language} ${errorName}`);
+    });
   }
 
   /**

@@ -31,6 +31,9 @@ A [link to example.org](https://example.org "Example"), a bare URL https://examp
 
 ```js
 const answer = 42; // a code block
+function greet(name) {
+  return `Olá, ${name}`;
+}
 ```
 
 Inline math $x^2 + y^2$, and a price of $5 that is not math.
@@ -43,7 +46,9 @@ $$
 | :----- | ------: |
 | a      |       1 |
 
-![An image](pictures/missing.png)
+![A banner](images/banner.svg)
+
+An inline image ![a square](images/square.png) in a sentence, and a missing one: ![gone](pictures/missing.png).
 
 <span style="color:#dc322f">Red text</span> and <b>raw HTML</b>, which is never rendered.
 

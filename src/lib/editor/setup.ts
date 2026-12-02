@@ -23,6 +23,7 @@ import {
 } from '@codemirror/state';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
+import { codeHighlight } from './codeLanguages.ts';
 import { markdownReadOnly, markdownSupport } from './language.ts';
 import { inlinePreview } from './livePreview/inline.ts';
 import { typingBehaviour } from './typing.ts';
@@ -150,6 +151,8 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode): Extensio
     markdownSupport(),
     typingBehaviour(),
     editorTheme,
+    // Code colours (PLAN 4.9) in both modes.
+    syntaxHighlighting(codeHighlight),
     previewCompartment.of(modeExtensions(mode)),
     keymap.of([
       {
@@ -208,6 +211,7 @@ export function readOnlyExtensions(): Extension[] {
     EditorView.lineWrapping,
     markdownReadOnly(),
     syntaxHighlighting(sourceHighlight),
+    syntaxHighlighting(codeHighlight),
     editorTheme,
     EditorView.theme({ '.cm-content': { padding: '12px' } }),
     EditorState.readOnly.of(true),
@@ -223,6 +227,7 @@ export function readOnlyExtensions(): Extension[] {
  * @param cursor - Cursor offset to restore; clamped to the text.
  * @param mode - Live preview or source mode (PLAN 4.2, rule 4).
  * @param hooks - Callbacks.
+ * @param extra - More extensions: the note's image host, its paste handler.
  * @returns The editor view. Call `destroy()` when the tab closes.
  */
 export function createEditor(
@@ -231,6 +236,7 @@ export function createEditor(
   cursor: number,
   mode: EditorMode,
   hooks: EditorHooks,
+  extra: Extension = [],
 ): EditorView {
   const position = Math.max(0, Math.min(cursor, text.length));
   return new EditorView({
@@ -238,7 +244,7 @@ export function createEditor(
     state: EditorState.create({
       doc: text,
       selection: EditorSelection.cursor(position),
-      extensions: editorExtensions(hooks, mode),
+      extensions: [editorExtensions(hooks, mode), extra],
     }),
   });
 }

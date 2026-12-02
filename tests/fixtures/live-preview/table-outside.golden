@@ -1,0 +1,2 @@
+-- blocks --
+block-widget(table:3x2) 3:0-6:9 "| Name | **Bold** | Right |\n| :--- | :---: | ---: |\n| a \\| b | `code` | [link](https://e.org) |\n| short |"

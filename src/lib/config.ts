@@ -105,3 +105,9 @@ export const SNAPSHOT_MIN_INTERVAL_MS = 10 * 60 * 1000;
  * Largest file the vault takes, in bytes (PLAN 4.2, 4.15, 5.5: 7,000,000, the sync limit).
  */
 export const MAX_FILE_BYTES = 7_000_000;
+
+/**
+ * Height of an image not yet drawn on this device, in px: the placeholder's height and the
+ * estimate CodeMirror uses until the image is drawn and its height remembered (PLAN 6.1).
+ */
+export const IMAGE_ESTIMATE_PX = 160;

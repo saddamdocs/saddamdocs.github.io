@@ -1,0 +1,4 @@
+-- blocks --
+block-widget(image:file map.png) 3:17-3:17 ""
+hide 5:4-5:28 "![icon](icons/a%20b.png)"
+block-widget(image:file icons/a%20b.png, missing missing/x.png) 5:61-5:61 ""
