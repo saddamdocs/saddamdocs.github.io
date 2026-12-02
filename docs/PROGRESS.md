@@ -12,8 +12,9 @@ Updated at the end of every session (PLAN 10, "Process").
 | M3a       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
 | M3b       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
 | M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
-| M4        | Built; waiting for Felipe's Fedora checks                                                            |
-| M5 to M11 | Not started                                                                                          |
+| M4        | Accepted by Felipe on 2 December 2026; tagged `m4`                                                   |
+| M5        | Built; merged to `main` (next deployed); waiting for Felipe's acceptance                             |
+| M6 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
 
@@ -117,21 +118,40 @@ Branch `m3c-whole-vault`.
 
 Branch `m4-live-preview`.
 
-| #   | Task                                                                                                                                   | State                     |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| 1   | `livePreview/parser/`: highlight, inline and block math, front matter, colour span, footnotes; the Markdown language without lang-html | done                      |
-| 2   | `reveal.ts` (rules 1 and 2 of PLAN 4.2) and `buildInline` for every inline row; golden fixtures in `tests/fixtures/live-preview/`      | done                      |
-| 3   | `inline.ts` view plugin: visible ranges, drag freeze, composition guard; checkbox widget; the theme module; Solarized Light values     | done                      |
-| 4   | Typing behaviours: lists, quotes, Tab, Ctrl+B/I/K, auto-pair, wrap on marker, paste URL as link                                        | done                      |
-| 5   | Source-mode switch (Ctrl+E), per tab, kept in the workspace                                                                            | done                      |
-| 6   | UI tests: no line-height change on reveal, composition, checkbox, typing; screenshot tests in both themes                              | done                      |
-| 7   | Docs (ARCHITECTURE how-to, DECISIONS, MANUAL_TESTS) and gate                                                                           | done; gate pending Felipe |
+| #   | Task                                                                                                                                   | State          |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| 1   | `livePreview/parser/`: highlight, inline and block math, front matter, colour span, footnotes; the Markdown language without lang-html | done           |
+| 2   | `reveal.ts` (rules 1 and 2 of PLAN 4.2) and `buildInline` for every inline row; golden fixtures in `tests/fixtures/live-preview/`      | done           |
+| 3   | `inline.ts` view plugin: visible ranges, drag freeze, composition guard; checkbox widget; the theme module; Solarized Light values     | done           |
+| 4   | Typing behaviours: lists, quotes, Tab, Ctrl+B/I/K, auto-pair, wrap on marker, paste URL as link                                        | done           |
+| 5   | Source-mode switch (Ctrl+E), per tab, kept in the workspace                                                                            | done           |
+| 6   | UI tests: no line-height change on reveal, composition, checkbox, typing; screenshot tests in both themes                              | done           |
+| 7   | Docs (ARCHITECTURE how-to, DECISIONS, MANUAL_TESTS) and gate                                                                           | done; accepted |
+
+## M5: live preview, blocks and images
+
+Branch `m5-blocks-images`.
+
+| #   | Task                                                                                                           | State |
+| --- | -------------------------------------------------------------------------------------------------------------- | ----- |
+| 1   | Code blocks: languages from `@codemirror/language-data` on demand, code colours of 4.9, the language label     | done  |
+| 2   | Front matter as a dim monospace block; table source in monospace while edited                                  | done  |
+| 3   | The drag freeze in the editor state, shared by both providers                                                  | done  |
+| 4   | `blocks.ts`: images (lookup of 4.3, object URLs, placeholder, remembered heights) and rendered tables; goldens | done  |
+| 5   | Pasting and dropping images: the file in the note's folder or `attachments`, the link, the 7 MB limit          | done  |
+| 6   | The large-note fallback; the 10,000-line fixture; the typing budget measured                                   | done  |
+| 7   | UI tests: images, tables, paste and drop, an image pasted on one device appears on the other; screenshots      | done  |
+| 8   | Docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                                          | done  |
+
+Results: the typing budget is met on the 10,000-line note (work p95 9.0 / 9.8 / 11.3 ms at the
+start, middle and end; DECISIONS, M5); first-screen JavaScript 196.1 KB, precache 2,276.5 KB.
+Unit 414, rules 27, sync 41, sim 7, UI 65, Brave smoke 12: all pass.
 
 ## Next
 
-- Felipe runs the M4 Fedora checks (F-M4-1 to F-M4-9) at NEXT_URL and accepts M4, or asks for
-  changes; then tag `m4`.
-- M5: live preview, blocks and images (after Felipe says to start).
+- Felipe runs the M5 checks in `docs/MANUAL_TESTS.md` (F-M5-1 to F-M5-9) and decides on `v0.2.0`.
+- F-M4-5 (lists) was left unticked at the M4 gate; worth a second look with the M5 build.
+- Then tag `m5` and start M6.
 
 ## Blockers
 

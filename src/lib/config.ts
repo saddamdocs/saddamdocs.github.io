@@ -105,3 +105,23 @@ export const SNAPSHOT_MIN_INTERVAL_MS = 10 * 60 * 1000;
  * Largest file the vault takes, in bytes (PLAN 4.2, 4.15, 5.5: 7,000,000, the sync limit).
  */
 export const MAX_FILE_BYTES = 7_000_000;
+
+/**
+ * Height of an image not yet drawn on this device, in px: the placeholder's height and the
+ * estimate CodeMirror uses until the image is drawn and its height remembered (PLAN 6.1).
+ */
+export const IMAGE_ESTIMATE_PX = 160;
+
+/**
+ * Pause after the last keystroke before the status bar's word count is updated, in ms. Counting on
+ * every key would cost a long note part of its frame (PLAN 8, typing budget).
+ */
+export const WORD_COUNT_DELAY_MS = 300;
+
+/**
+ * A note longer than this, in characters, opens as plain text: no live preview, no syntax colours
+ * (PLAN 6.1, 8, 11). Measured in M5 (docs/DECISIONS.md): typing at the end of a note costs the
+ * Markdown parser about 15 ms at 700,000 characters and 25–30 ms at 1.4 million, in either mode;
+ * this leaves a margin under the 16 ms budget. The 10,000-line fixture is about 234,000.
+ */
+export const LARGE_NOTE_CHARS = 500_000;

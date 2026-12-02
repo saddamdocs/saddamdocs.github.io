@@ -134,6 +134,8 @@ export const status = {
   noNote: 'No note open',
   emptyPane: 'Open a note from the sidebar, or create one with New note.',
   openFailed: 'Could not open the note: ',
+  largeNote:
+    'This note is very long, so it is shown as plain text: no live preview or colours while it is open.',
 } as const;
 
 /** Texts of files in the vault (PLAN 4.3). */
@@ -145,6 +147,22 @@ export const files = {
       : bytes < 1024 * 1024
         ? `${(bytes / 1024).toFixed(1)} KB`
         : `${(bytes / 1024 / 1024).toFixed(1)} MB`,
+} as const;
+
+/** Texts of live preview's images and pasted images (PLAN 4.2, 4.3 "Image links"). */
+export const images = {
+  /** The box in place of an image the vault does not have; names the path. */
+  missing: (path: string) => `Missing image: ${path}`,
+  /** The box in place of an image from the internet, which the app never loads (PLAN 2). */
+  external: (url: string) => `Images from the internet are not shown: ${url}`,
+  /** The placeholder of an image whose contents have not arrived on this device yet. */
+  pending: 'Waiting for this image to arrive from another device…',
+  /** A pasted or dropped image over the sync limit. */
+  tooLarge: (name: string) => `${name} is larger than 7 MB, the most an image can be.`,
+  /** A pasted or dropped file that is not one of the image types. */
+  notAnImage: 'Only PNG, JPEG, GIF, WebP and SVG images can be pasted or dropped into a note.',
+  /** Storing a pasted image failed. */
+  pasteFailed: 'The image could not be stored. Nothing was changed.',
 } as const;
 
 /** Texts of the History view (PLAN 4.3, "Local snapshots"). */
@@ -201,6 +219,9 @@ export const settingsText = {
   sections: { files: 'Files', data: 'Data', sync: 'Sync' },
   showAllFiles: 'Show all files in the tree',
   showAllFilesHint: 'Images in the vault appear in the tree and open in a viewer.',
+  pastedTitle: 'Pasted images go to',
+  pastedNoteFolder: "The note's own folder",
+  pastedAttachments: 'A subfolder named "attachments" in the note\'s folder',
   exportTitle: 'Export',
   exportWarning:
     'An export is not encrypted: anyone who gets the archive can read your notes. It is also the one backup that needs neither the passphrase nor the database.',

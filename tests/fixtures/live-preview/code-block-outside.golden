@@ -1,5 +1,6 @@
 hide 3:0-3:5 "```js"
 line 3 .cm-lp-codeblock cm-lp-codeblock-first
+widget(code-label:js) 3:0-3:0 ""
 line 4 .cm-lp-codeblock
 hide 5:0-5:3 "```"
 line 5 .cm-lp-codeblock cm-lp-codeblock-last

@@ -14,6 +14,7 @@
 
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -99,6 +100,47 @@ function stubProbe(enabled: boolean): Plugin {
   };
 }
 
+/** Virtual module that stands in for `@codemirror/lang-html` inside lang-markdown. */
+const NO_HTML = '\0tamandua-no-html';
+
+/**
+ * Keeps `@codemirror/lang-html` and its HTML, CSS and JavaScript grammars off the first screen
+ * (M1 decision 20, M4 decision 1, M5). Two imports would put them there, now that code blocks load
+ * languages on demand through `@codemirror/language-data`:
+ *
+ * - language-data's `import('@codemirror/lang-markdown')`, for Markdown code blocks, made the
+ *   bundler keep all of lang-markdown, `markdown()` included. It is resolved to
+ *   `src/lib/editor/nestedMarkdown.ts`, Tamanduá's own Markdown language.
+ * - lang-markdown's static `import { html, htmlCompletionSource } from '@codemirror/lang-html'`,
+ *   used only by `markdown()`, which Tamanduá never calls, pulled lang-html into the main chunk once
+ *   language-data imports it on demand too (for HTML code blocks). Inside lang-markdown it is
+ *   resolved to a stub whose functions throw if called; an HTML code block still loads the real one.
+ *
+ * @returns A Vite plugin.
+ */
+function markdownWithoutHtml(): Plugin {
+  const nested = fileURLToPath(new URL('./src/lib/editor/nestedMarkdown.ts', import.meta.url));
+  return {
+    name: 'tamandua-markdown-without-html',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      const from = (pkg: string): boolean => importer?.includes(`/${pkg}/`) === true;
+      if (source === '@codemirror/lang-markdown' && from('@codemirror/language-data'))
+        return nested;
+      if (source === '@codemirror/lang-html' && from('@codemirror/lang-markdown')) return NO_HTML;
+      return null;
+    },
+    load(id) {
+      if (id !== NO_HTML) return null;
+      return [
+        "const unused = () => { throw new Error('lang-html is not part of the editor (vite.config.ts)'); };",
+        'export const html = unused;',
+        'export const htmlCompletionSource = unused;',
+      ].join('\n');
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const useEmulator = mode === 'emulator' || mode === 'development';
   const channelName: ChannelName = useEmulator ? 'next' : (mode as ChannelName);
@@ -133,6 +175,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       stubProbe(channelName === 'stable'),
+      markdownWithoutHtml(),
       htmlPlaceholders({
         CSP: csp,
         APP_NAME: def.appName,

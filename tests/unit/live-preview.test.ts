@@ -1,7 +1,7 @@
 /**
- * Golden tests of live preview's inline decorations (PLAN 6.1, "How to check it"): every fixture
- * in `tests/fixtures/live-preview/` against the decoration list stored beside it, plus the reveal
- * rule on its own.
+ * Golden tests of live preview's decorations (PLAN 6.1, "How to check it"): every fixture in
+ * `tests/fixtures/live-preview/` against the decoration list stored beside it (inline, then block
+ * decorations when there are any), plus the reveal rule on its own.
  *
  * Talks to: `src/lib/editor/livePreview/`, `src/lib/editor/language.ts`, the fixtures.
  */
@@ -13,7 +13,9 @@ import { EditorSelection, EditorState, type SelectionRange } from '@codemirror/s
 import type { Decoration, DecorationSet } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import { markdownSupport } from '../../src/lib/editor/language.ts';
+import { buildBlocks } from '../../src/lib/editor/livePreview/blocks.ts';
 import { buildInline } from '../../src/lib/editor/livePreview/buildInline.ts';
+import type { ImageTarget } from '../../src/lib/editor/livePreview/images.ts';
 import { isTouched } from '../../src/lib/editor/livePreview/reveal.ts';
 
 const DIR = join(import.meta.dirname, '..', 'fixtures', 'live-preview');
@@ -50,13 +52,24 @@ function at(state: EditorState, pos: number): string {
   return `${String(line.number)}:${String(pos - line.from)}`;
 }
 
+/**
+ * The image lookup of the golden tests: a path that starts with `missing` names nothing, a path
+ * with a scheme is from the internet, and any other path is a file whose id is the path.
+ */
+function fakeResolve(path: string): ImageTarget {
+  if (/^[a-z]+:/i.test(path)) return { kind: 'external', url: path };
+  if (path.startsWith('missing')) return { kind: 'missing', path };
+  return { kind: 'file', id: path };
+}
+
 /** One decoration as a golden line. */
 function describeOne(state: EditorState, from: number, to: number, deco: Decoration): string {
   const spec = deco.spec as {
     class?: string;
     attributes?: { style?: string };
-    widget?: { kind?: string; checked?: boolean };
+    widget?: { kind?: string; checked?: boolean; detail?: string };
     lp?: string;
+    block?: boolean;
   };
   const style = spec.attributes?.style === undefined ? '' : ` [${spec.attributes.style}]`;
   const text = JSON.stringify(state.sliceDoc(from, to));
@@ -66,7 +79,9 @@ function describeOne(state: EditorState, from: number, to: number, deco: Decorat
   const span = `${at(state, from)}-${at(state, to)}`;
   if (spec.widget !== undefined) {
     const checked = spec.widget.checked === undefined ? '' : `:${String(spec.widget.checked)}`;
-    return `widget(${spec.widget.kind ?? '?'}${checked}) ${span} ${text}`;
+    const detail = spec.widget.detail === undefined ? '' : `:${spec.widget.detail}`;
+    const kind = spec.block === true ? 'block-widget' : 'widget';
+    return `${kind}(${spec.widget.kind ?? '?'}${checked}${detail}) ${span} ${text}`;
   }
   if (spec.lp === 'hide') return `hide ${span} ${text}`;
   return `mark ${span} .${spec.class ?? ''} ${text}${style}`;
@@ -91,10 +106,16 @@ describe('live preview golden files (PLAN 6.1)', () => {
     it(file, () => {
       const { text, ranges } = parseFixture(readFileSync(join(DIR, file), 'utf8'));
       const state = stateOf(text, ranges);
-      const actual = describeSet(
+      const inline = describeSet(
         state,
         buildInline(state, [{ from: 0, to: state.doc.length }], { selection: state.selection }),
       );
+      const blocks = describeSet(
+        state,
+        buildBlocks(state, { selection: state.selection, resolve: fakeResolve }).decorations,
+      );
+      const head = inline === '\n' ? '' : inline;
+      const actual = blocks === '\n' ? inline : `${head}-- blocks --\n${blocks}`;
       const goldenPath = join(DIR, file.replace(/\.md$/, '.golden'));
       if (process.env.UPDATE_GOLDEN === '1' || !existsSync(goldenPath)) {
         writeFileSync(goldenPath, actual);

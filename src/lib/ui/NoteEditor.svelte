@@ -3,21 +3,26 @@
   One open note: a CodeMirror editor in live preview or source mode (PLAN 4.2) and its saver
   (PLAN 6.2). Restores the tab's cursor and scroll position, reports edits, blur and Ctrl+S to the
   saver, follows the tab's mode (Ctrl+E), updates the word count, and, when it closes, saves before
-  letting go.
+  letting go. A note too long for the Markdown parser opens as plain text with a notice above it
+  (PLAN 8, `isLargeNote`).
 
   The parent mounts one per tab and keys it by tab and note, so props never change under it.
 
-  Talks to: `editor/setup.ts`, `autosave/controller.ts`, `app/session.svelte.ts`,
-  `editor/words.ts`.
+  Talks to: `editor/setup.ts`, `editor/vaultImages.ts` (images in live preview),
+  `editor/pasteImages.ts` (pasted and dropped images),
+  `autosave/controller.ts`, `app/session.svelte.ts`, `editor/words.ts`.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { EditorView } from '@codemirror/view';
   import type { Session } from '../app/session.svelte.ts';
   import { NoteSaver } from '../autosave/controller.ts';
-  import { createEditor, setEditorMode } from '../editor/setup.ts';
+  import { createEditor, isLargeNote, setEditorMode } from '../editor/setup.ts';
+  import { imageHost } from '../editor/livePreview/images.ts';
+  import { imagePasting } from '../editor/pasteImages.ts';
+  import { redrawImagesOnChange, vaultImageHost } from '../editor/vaultImages.ts';
   import { countWords } from '../editor/words.ts';
-  import { SNAPSHOT_IDLE_MS } from '../config.ts';
+  import { SNAPSHOT_IDLE_MS, WORD_COUNT_DELAY_MS } from '../config.ts';
   import { logEvent } from '../store/log.ts';
   import { status as t } from '../strings.ts';
   import type { Tab } from '../workspace/model.ts';
@@ -32,6 +37,8 @@
   let host: HTMLDivElement | undefined = $state();
   /** The editor, once the note's text has been read. */
   let editorView: EditorView | null = $state.raw(null);
+  /** The note is too long for the parser: plain text while it is open (PLAN 8, `isLargeNote`). */
+  let plain = $state(false);
 
   // PLAN 4.2, rule 4: the tab's mode changes (Ctrl+E) without rebuilding the editor.
   $effect(() => {
@@ -48,6 +55,8 @@
     let closed = false;
     let editedSinceSnapshot = false;
     let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let stopImages: (() => void) | null = null;
+    let countTimer: ReturnType<typeof setTimeout> | undefined;
 
     /** Keeps a snapshot of the current text; the vault applies the 10-minute rule. */
     const snapshot = (reason: 'idle' | 'close'): void => {
@@ -76,21 +85,42 @@
         session.saves.add(newSaver);
         session.focusedSaver = newSaver;
         session.saveState = newSaver.current;
-        view = createEditor(element, text ?? '', cursor, mode, {
-          onEdit: () => {
-            newSaver.edit();
-            session.wordCount = countWords(current());
-            // PLAN 4.3: a note edited and then left alone for 5 minutes gets a snapshot.
-            editedSinceSnapshot = true;
-            clearTimeout(idleTimer);
-            idleTimer = setTimeout(() => snapshot('idle'), SNAPSHOT_IDLE_MS);
+        plain = isLargeNote(text ?? '');
+        view = createEditor(
+          element,
+          text ?? '',
+          cursor,
+          plain ? 'plain' : mode,
+          {
+            onEdit: () => {
+              newSaver.edit();
+              // Counting a long note's words on every key would cost a frame (PLAN 8, typing
+              // budget): the count follows once typing pauses.
+              clearTimeout(countTimer);
+              countTimer = setTimeout(() => {
+                if (!closed) session.wordCount = countWords(current());
+              }, WORD_COUNT_DELAY_MS);
+              // PLAN 4.3: a note edited and then left alone for 5 minutes gets a snapshot.
+              editedSinceSnapshot = true;
+              clearTimeout(idleTimer);
+              idleTimer = setTimeout(() => snapshot('idle'), SNAPSHOT_IDLE_MS);
+            },
+            onBlur: () => newSaver.flush(),
+            // PLAN 4.4: Ctrl+S saves now and asks sync to upload now.
+            onSaveNow: () => void session.saveAndSync(),
+            onPosition: (c, s) => session.rememberPosition(tabId, c, s),
+            // Ctrl+E in a large note says why the mode does not change.
+            onToggleMode: () => {
+              if (plain) session.notify(t.largeNote);
+              else session.toggleTabMode(tabId);
+            },
           },
-          onBlur: () => newSaver.flush(),
-          // PLAN 4.4: Ctrl+S saves now and asks sync to upload now.
-          onSaveNow: () => void session.saveAndSync(),
-          onPosition: (c, s) => session.rememberPosition(tabId, c, s),
-          onToggleMode: () => session.toggleTabMode(tabId),
-        });
+          [
+            imageHost.of(vaultImageHost(session.vault, itemId)),
+            imagePasting((files) => session.storePastedImages(itemId, files)),
+          ],
+        );
+        stopImages = redrawImagesOnChange(view, session.vault, itemId);
         editorView = view;
         session.focusedEditor = { itemId, view };
         view.scrollDOM.scrollTop = scroll;
@@ -105,6 +135,8 @@
     return () => {
       closed = true;
       clearTimeout(idleTimer);
+      clearTimeout(countTimer);
+      stopImages?.();
       // PLAN 4.3: a snapshot when the tab closes.
       snapshot('close');
       if (session.focusedEditor?.view === view) session.focusedEditor = null;
@@ -124,17 +156,37 @@
   });
 </script>
 
-<div
-  class="editor"
-  bind:this={host}
-  data-testid="editor"
-  data-item={tab.itemId}
-  data-mode={tab.mode}
-></div>
+<div class="note" class:plain>
+  {#if plain}
+    <div class="large-note" data-testid="large-note" role="note">{t.largeNote}</div>
+  {/if}
+  <div
+    class="editor"
+    bind:this={host}
+    data-testid="editor"
+    data-item={tab.itemId}
+    data-mode={plain ? 'plain' : tab.mode}
+  ></div>
+</div>
 
 <style>
-  .editor {
+  .note {
+    display: flex;
+    flex-direction: column;
     height: 100%;
+    min-height: 0;
+  }
+  .large-note {
+    flex: none;
+    padding: 4px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+  }
+  .editor {
+    flex: 1;
     min-height: 0;
   }
   .editor :global(.cm-editor) {
