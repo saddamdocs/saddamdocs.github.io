@@ -46,78 +46,97 @@ A user action goes: component → `Session` method → `Vault` operation (one st
 transaction) → the vault's listeners → `Session.index` replaced → components update. Typing goes:
 CodeMirror → `NoteSaver.edit()` → timer → `Vault.saveText()`.
 
+Live preview draws with two providers on the same syntax tree (`editor/language.ts`; code blocks
+parsed in their language, loaded on demand by `codeLanguages.ts`): `livePreview/inline.ts`, a view
+plugin over the visible ranges that calls the pure `buildInline.ts`, and `livePreview/blocks.ts`, a
+state field for what spans lines or changes their height (images, tables), which rebuilds only the
+blocks an edit reached. Both ask `reveal.ts` what the cursor touches and read the drag freeze from
+`freeze.ts`. Images reach the editor through the `imageHost` facet (`livePreview/images.ts`), which
+`NoteEditor.svelte` fills from the vault (`editor/vaultImages.ts`). A pasted or dropped image goes:
+`editor/pasteImages.ts` → `Session.storePastedImages` → `vault/pasted.ts` plans names and folder →
+`Vault.importItems` (marked for sync) → the link is inserted where the paste happened. A note over
+`LARGE_NOTE_CHARS` opens as plain text, without the parser (`editor/setup.ts`, `isLargeNote`).
+
 ## Module map
 
-| Path                              | Job                                                                                                                                         |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                      | The page; CSP, title and splash colours filled in at build time                                                                             |
-| `vite.config.ts`                  | Modes (channels), defines, HTML placeholders, PWA plugin, probe stub                                                                        |
-| `src/main.ts`                     | Default appearance, mounts `App.svelte`, removes the splash                                                                                 |
-| `src/App.svelte`                  | Lock, start-up phases, update prompt, probe entry                                                                                           |
-| `src/app.css`                     | Global element styles, buttons, the focus ring of PLAN 4.9                                                                                  |
-| `src/lib/channel.ts`              | Channel table and the running `channel`; the only home of database URLs                                                                     |
-| `src/lib/config.ts`               | Every tunable value, with unit and range                                                                                                    |
-| `src/lib/build.ts`                | Version, commit and build date injected by Vite                                                                                             |
-| `src/lib/csp.ts`                  | The content security policy text (PLAN 5.9)                                                                                                 |
-| `src/lib/strings.ts`              | Every text shown to the user                                                                                                                |
-| `src/lib/device.ts`               | Default device name ("Linux · Brave")                                                                                                       |
-| `src/lib/updates.ts`              | Service worker registration, hourly update check, reload on request                                                                         |
-| `src/lib/app/boot.ts`             | Start-up order; "Use only on this device for now"                                                                                           |
-| `src/lib/app/session.svelte.ts`   | Running state and actions; reports refusals and failures                                                                                    |
-| `src/lib/app/notices.svelte.ts`   | The snackbar's state                                                                                                                        |
-| `src/lib/store/schema.ts`         | Record types of every IndexedDB store (PLAN 5.3)                                                                                            |
-| `src/lib/store/db.ts`             | Opening, migrations, newer-data guard, `writeTx` with strict durability                                                                     |
-| `src/lib/store/log.ts`            | Diagnostic log, 500 entries, no note text                                                                                                   |
-| `src/lib/vault/ids.ts`            | Item ids (PLAN 5.5)                                                                                                                         |
-| `src/lib/vault/names.ts`          | Name rules, clashes, free names (PLAN 4.3)                                                                                                  |
-| `src/lib/vault/records.ts`        | New records and `changed()`: the sync bookkeeping of every local change                                                                     |
-| `src/lib/vault/tree.ts`           | `VaultIndex`: parents, paths, Trash, tree rows, Trash entries                                                                               |
-| `src/lib/vault/operations.ts`     | `Vault`: every operation on items and texts                                                                                                 |
-| `src/lib/vault/links.ts`          | Image links: find, look up (PLAN 4.3), rewrite on a move, follow import renames                                                             |
-| `src/lib/store/state.ts`          | Typed reads and writes of the `state` store                                                                                                 |
-| `src/lib/store/persist.ts`        | The persistent-storage request at every start (PLAN 4.16)                                                                                   |
-| `src/lib/transfer/exportZip.ts`   | Export plan and bytes (PLAN 4.15)                                                                                                           |
-| `src/lib/transfer/importFiles.ts` | Import plan, name fixes, summary (PLAN 4.15)                                                                                                |
-| `src/lib/transfer/reminder.ts`    | When the export reminder shows                                                                                                              |
-| `src/lib/transfer/zip.ts`         | Page side of the zip worker                                                                                                                 |
-| `src/lib/transfer/zip.worker.ts`  | The worker: fflate's synchronous zip and unzip                                                                                              |
-| `src/lib/transfer/zipCore.ts`     | Zip and unzip functions, shared by the worker and the tests                                                                                 |
-| `src/lib/transfer/download.ts`    | Saving a Blob through the browser's download; date stamps                                                                                   |
-| `src/lib/settings/schema.ts`      | Settings, defaults, ranges, safe parsing                                                                                                    |
-| `src/lib/settings/store.ts`       | Settings item load and save                                                                                                                 |
-| `src/lib/settings/themes.ts`      | Theme variables (Tamanduá Light; Solarized Light's values, picked in M8)                                                                    |
-| `src/lib/settings/fonts.ts`       | Font registry; the only file with font names                                                                                                |
-| `src/lib/settings/apply.ts`       | Writes theme, fonts and sizes as CSS variables                                                                                              |
-| `src/lib/workspace/model.ts`      | Panes, tabs, expanded folders; pure functions                                                                                               |
-| `src/lib/workspace/store.ts`      | Workspace load and coalesced save                                                                                                           |
-| `src/lib/autosave/machine.ts`     | The save state machine of PLAN 6.2 (pure)                                                                                                   |
-| `src/lib/autosave/controller.ts`  | Runs it: timers, writes, retries; page hide and close                                                                                       |
-| `src/lib/editor/setup.ts`         | The note editor: base extensions, keymap, theme; the live preview / source compartment                                                      |
-| `src/lib/editor/language.ts`      | The Markdown language (CommonMark, GFM, our extensions) without lang-html                                                                   |
-| `src/lib/editor/typing.ts`        | Typing behaviour of PLAN 4.2: Enter, Tab, Ctrl+B/I/K, auto-pairing, wrapping on a marker                                                    |
-| `src/lib/editor/livePreview/`     | `parser/` (syntax extensions), `reveal.ts` (the touching rule), `buildInline.ts` (pure), `inline.ts` (view plugin), `theme.ts`, `widgets/`  |
-| `src/lib/editor/words.ts`         | Word count                                                                                                                                  |
-| `src/lib/instance/lock.ts`        | One window at a time (PLAN 5.10)                                                                                                            |
-| `src/lib/sync/rest.ts`            | Every database request (PLAN 5.8), response classes, timeouts, four at a time; the spike D probe                                            |
-| `src/lib/sync/stream.ts`          | The `EventSource` on `head`                                                                                                                 |
-| `src/lib/sync/crypto.ts`          | Key derivation, seal and open, deflate (PLAN 5.6)                                                                                           |
-| `src/lib/sync/format.ts`          | Local items ↔ database records, validation, limits                                                                                          |
-| `src/lib/sync/keys.ts`            | "Start a new synced vault", "Connect to my vault"                                                                                           |
-| `src/lib/sync/engine.ts`          | `SyncEngine`: upload schedule, push, pull, merges, tombstones, the rules after a catch-up, the `moved` check, reconcile, the chip           |
-| `src/lib/sync/merge.ts`           | The merge table of PLAN 6.3 as pure functions; conflict copy names                                                                          |
-| `src/lib/sync/folders.ts`         | F1 to F4 (F3 with `deletionSeen`), the cycle repair, the upload order around deleted folders                                                |
-| `src/lib/sync/purge.ts`           | Which Trash entries are past their time by the database's clock (I9)                                                                        |
-| `src/lib/probe/`                  | Spike B and D probe page (next channel only)                                                                                                |
-| `src/lib/ui/`                     | Components: Shell, Sidebar, FileTree, TrashView, TabBar, NoteEditor, StatusBar, Welcome, Screen, Snackbar, ConfirmDialog, ContextMenu, Icon |
-| `scripts/`                        | Icons, origin and size checks, release notes, screenshots                                                                                   |
-| `database.rules.json`             | Appendix B, byte for byte                                                                                                                   |
-| `tests/unit/`                     | Vitest, pure logic and the vault on fake-indexeddb                                                                                          |
-| `tests/rules/`                    | Vitest against the emulator                                                                                                                 |
-| `tests/sync/`                     | Vitest: two or three devices' engines against the emulator                                                                                  |
-| `tests/sim/`                      | The three-device simulation on a simulated database (PLAN 8), its regressions, and a seed replayer                                          |
-| `tests/perf/`                     | Budget measurements in Playwright (`npm run test:perf`, not in CI): the initial sync of 5,000 notes                                         |
-| `tests/ui/`                       | Playwright against `vite preview` of the next and emulator builds                                                                           |
-| `tests/support/`                  | Emulator helpers and UI helpers                                                                                                             |
+| Path                                   | Job                                                                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                           | The page; CSP, title and splash colours filled in at build time                                                                             |
+| `vite.config.ts`                       | Modes (channels), defines, HTML placeholders, PWA plugin, probe stub, lang-html redirects                                                   |
+| `src/main.ts`                          | Default appearance, mounts `App.svelte`, removes the splash                                                                                 |
+| `src/App.svelte`                       | Lock, start-up phases, update prompt, probe entry                                                                                           |
+| `src/app.css`                          | Global element styles, buttons, the focus ring of PLAN 4.9                                                                                  |
+| `src/lib/channel.ts`                   | Channel table and the running `channel`; the only home of database URLs                                                                     |
+| `src/lib/config.ts`                    | Every tunable value, with unit and range                                                                                                    |
+| `src/lib/build.ts`                     | Version, commit and build date injected by Vite                                                                                             |
+| `src/lib/csp.ts`                       | The content security policy text (PLAN 5.9)                                                                                                 |
+| `src/lib/strings.ts`                   | Every text shown to the user                                                                                                                |
+| `src/lib/device.ts`                    | Default device name ("Linux · Brave")                                                                                                       |
+| `src/lib/updates.ts`                   | Service worker registration, hourly update check, reload on request                                                                         |
+| `src/lib/app/boot.ts`                  | Start-up order; "Use only on this device for now"                                                                                           |
+| `src/lib/app/session.svelte.ts`        | Running state and actions; reports refusals and failures                                                                                    |
+| `src/lib/app/notices.svelte.ts`        | The snackbar's state                                                                                                                        |
+| `src/lib/store/schema.ts`              | Record types of every IndexedDB store (PLAN 5.3)                                                                                            |
+| `src/lib/store/db.ts`                  | Opening, migrations, newer-data guard, `writeTx` with strict durability                                                                     |
+| `src/lib/store/log.ts`                 | Diagnostic log, 500 entries, no note text                                                                                                   |
+| `src/lib/vault/ids.ts`                 | Item ids (PLAN 5.5)                                                                                                                         |
+| `src/lib/vault/names.ts`               | Name rules, clashes, free names (PLAN 4.3)                                                                                                  |
+| `src/lib/vault/records.ts`             | New records and `changed()`: the sync bookkeeping of every local change                                                                     |
+| `src/lib/vault/tree.ts`                | `VaultIndex`: parents, paths, Trash, tree rows, Trash entries                                                                               |
+| `src/lib/vault/operations.ts`          | `Vault`: every operation on items and texts                                                                                                 |
+| `src/lib/vault/links.ts`               | Image links: find, look up (PLAN 4.3), rewrite on a move, follow import renames                                                             |
+| `src/lib/store/state.ts`               | Typed reads and writes of the `state` store                                                                                                 |
+| `src/lib/store/persist.ts`             | The persistent-storage request at every start (PLAN 4.16)                                                                                   |
+| `src/lib/transfer/exportZip.ts`        | Export plan and bytes (PLAN 4.15)                                                                                                           |
+| `src/lib/transfer/importFiles.ts`      | Import plan, name fixes, summary (PLAN 4.15)                                                                                                |
+| `src/lib/transfer/reminder.ts`         | When the export reminder shows                                                                                                              |
+| `src/lib/transfer/zip.ts`              | Page side of the zip worker                                                                                                                 |
+| `src/lib/transfer/zip.worker.ts`       | The worker: fflate's synchronous zip and unzip                                                                                              |
+| `src/lib/transfer/zipCore.ts`          | Zip and unzip functions, shared by the worker and the tests                                                                                 |
+| `src/lib/transfer/download.ts`         | Saving a Blob through the browser's download; date stamps                                                                                   |
+| `src/lib/settings/schema.ts`           | Settings, defaults, ranges, safe parsing                                                                                                    |
+| `src/lib/settings/store.ts`            | Settings item load and save                                                                                                                 |
+| `src/lib/settings/themes.ts`           | Theme variables (Tamanduá Light; Solarized Light's values, picked in M8)                                                                    |
+| `src/lib/settings/fonts.ts`            | Font registry; the only file with font names                                                                                                |
+| `src/lib/settings/apply.ts`            | Writes theme, fonts and sizes as CSS variables                                                                                              |
+| `src/lib/workspace/model.ts`           | Panes, tabs, expanded folders; pure functions                                                                                               |
+| `src/lib/workspace/store.ts`           | Workspace load and coalesced save                                                                                                           |
+| `src/lib/autosave/machine.ts`          | The save state machine of PLAN 6.2 (pure)                                                                                                   |
+| `src/lib/autosave/controller.ts`       | Runs it: timers, writes, retries; page hide and close                                                                                       |
+| `src/lib/editor/setup.ts`              | The note editor: base extensions, keymap, theme; the live preview / source compartment; plain text for a large note                         |
+| `src/lib/editor/language.ts`           | The Markdown language (CommonMark, GFM, our extensions) without lang-html                                                                   |
+| `src/lib/editor/typing.ts`             | Typing behaviour of PLAN 4.2: Enter, Tab, Ctrl+B/I/K, auto-pairing, wrapping on a marker                                                    |
+| `src/lib/editor/livePreview/`          | `parser/` (syntax extensions), `reveal.ts` (the touching rule), `buildInline.ts` (pure), `inline.ts` (view plugin), `theme.ts`, `widgets/`  |
+| `src/lib/editor/livePreview/blocks.ts` | The block layer: images and tables as a state field, incremental after an edit; a click on a table cell                                     |
+| `src/lib/editor/livePreview/freeze.ts` | The drag freeze in the editor state, shared by both providers                                                                               |
+| `src/lib/editor/livePreview/images.ts` | The `imageHost` facet (look up, read, wait for an image) and the remembered heights                                                         |
+| `src/lib/editor/codeLanguages.ts`      | Code-block languages from `@codemirror/language-data`, the code colours, the label text                                                     |
+| `src/lib/editor/nestedMarkdown.ts`     | Markdown inside a code block; with `vite.config.ts` keeps lang-html off the first screen                                                    |
+| `src/lib/editor/vaultImages.ts`        | The vault as an `imageHost`; redraws a note's images when the vault's files change                                                          |
+| `src/lib/editor/pasteImages.ts`        | Paste and drop of image files: the waiting place, the link, one undoable edit                                                               |
+| `src/lib/vault/pasted.ts`              | Names and folder of pasted images, the accepted types and the 7 MB limit (pure)                                                             |
+| `src/lib/editor/words.ts`              | Word count                                                                                                                                  |
+| `src/lib/instance/lock.ts`             | One window at a time (PLAN 5.10)                                                                                                            |
+| `src/lib/sync/rest.ts`                 | Every database request (PLAN 5.8), response classes, timeouts, four at a time; the spike D probe                                            |
+| `src/lib/sync/stream.ts`               | The `EventSource` on `head`                                                                                                                 |
+| `src/lib/sync/crypto.ts`               | Key derivation, seal and open, deflate (PLAN 5.6)                                                                                           |
+| `src/lib/sync/format.ts`               | Local items ↔ database records, validation, limits                                                                                          |
+| `src/lib/sync/keys.ts`                 | "Start a new synced vault", "Connect to my vault"                                                                                           |
+| `src/lib/sync/engine.ts`               | `SyncEngine`: upload schedule, push, pull, merges, tombstones, the rules after a catch-up, the `moved` check, reconcile, the chip           |
+| `src/lib/sync/merge.ts`                | The merge table of PLAN 6.3 as pure functions; conflict copy names                                                                          |
+| `src/lib/sync/folders.ts`              | F1 to F4 (F3 with `deletionSeen`), the cycle repair, the upload order around deleted folders                                                |
+| `src/lib/sync/purge.ts`                | Which Trash entries are past their time by the database's clock (I9)                                                                        |
+| `src/lib/probe/`                       | Spike B and D probe page (next channel only)                                                                                                |
+| `src/lib/ui/`                          | Components: Shell, Sidebar, FileTree, TrashView, TabBar, NoteEditor, StatusBar, Welcome, Screen, Snackbar, ConfirmDialog, ContextMenu, Icon |
+| `scripts/`                             | Icons, origin and size checks, release notes, screenshots                                                                                   |
+| `database.rules.json`                  | Appendix B, byte for byte                                                                                                                   |
+| `tests/unit/`                          | Vitest, pure logic and the vault on fake-indexeddb                                                                                          |
+| `tests/rules/`                         | Vitest against the emulator                                                                                                                 |
+| `tests/sync/`                          | Vitest: two or three devices' engines against the emulator                                                                                  |
+| `tests/sim/`                           | The three-device simulation on a simulated database (PLAN 8), its regressions, and a seed replayer                                          |
+| `tests/perf/`                          | Budget measurements in Playwright (`npm run test:perf`, not in CI): the initial sync of 5,000 notes, the typing budget                      |
+| `tests/ui/`                            | Playwright against `vite preview` of the next and emulator builds                                                                           |
+| `tests/support/`                       | Emulator helpers and UI helpers                                                                                                             |
 
 ## How builds differ by channel
 
@@ -184,7 +203,9 @@ or failure through `notify`. Components call the method; they never write to the
 
 Add its extension and MIME type to `IMAGE_TYPES` in `src/lib/transfer/importFiles.ts` (the limit of
 `MAX_FILE_BYTES` applies), a sample to `scripts/fixtures.ts`, regenerate the fixtures, and update
-the expectations in `tests/unit/transfer.test.ts`. M5 shows it in the editor.
+the expectations in `tests/unit/transfer.test.ts`. If it is an image, add it to `EXTENSIONS` and
+`TYPES` in `src/lib/vault/pasted.ts` too, so it can be pasted. The editor draws whatever file a
+link points to, through the browser's `<img>`.
 
 ### …add a remote origin the app may use
 
@@ -225,8 +246,8 @@ each failure found into a named test in `tests/sim/regressions.test.ts`.
    Ask `c.touched(from, to, scope)`, which calls `reveal.ts`; never write another touching rule.
 3. **Decorate it** in `buildInline.ts`: a case in `visit()` that calls `c.mark` (a class on a range),
    `c.hide` (a replace decoration without a widget, never atomic), `c.line` (a class on a line) or
-   `c.widget`. Decorations that change vertical layout or span lines belong in `blocks.ts` (M5), a
-   state field, not here. A widget is a class in `widgets/` with `eq()`, so it is not redrawn on
+   `c.widget`. Decorations that change vertical layout or span lines belong in `blocks.ts` instead
+   (see the next guide). A widget is a class in `widgets/` with `eq()`, so it is not redrawn on
    every keystroke; only widgets that act on clicks ignore events (the checkbox).
 4. **Style it** in `livePreview/theme.ts`, with CSS variables only. Rule 3: anything shown when
    touched must keep the line's height (sizes come from line classes, not from the revealed text).
@@ -236,6 +257,27 @@ each failure found into a named test in `tests/sim/regressions.test.ts`.
 6. **The browser:** add a line to `ROWS` in `tests/ui/live-preview.spec.ts` (the height test), and the
    element to the kitchen-sink note; update the screenshot baselines with
    `npx playwright test live-preview --update-snapshots` after looking at the new images.
+
+### …add a block element to live preview (PLAN 6.1)
+
+1. Do the syntax, scope and golden steps of the previous guide; the goldens print block widgets after
+   a `-- blocks --` line.
+2. In `buildBlocks` (`livePreview/blocks.ts`), recognise the node in the tree walk. Push its range to
+   `touchables`, and only while `isTouched(…, 'block')` is false push a `block: true` replace over
+   whole lines (or a block widget at a line's end, `side: 1`). Leave the touched source to
+   `buildInline.ts` (a line class, as `tableSource` does).
+3. Write the widget in `widgets/` with `eq()` comparing everything it draws, a `detail` for the
+   goldens, and an `estimatedHeight`. Build its DOM from text nodes, never `innerHTML`. Remember
+   rendered heights if they vary, as `ImageWidget` does, so scrolling does not jump.
+4. Add the element to `tests/support/largeNote.ts` and run `npm run test:perf`: the typing budget
+   must still hold. The randomised test in `tests/unit/blocks.test.ts` checks that the incremental
+   rebuild still equals a whole one; add the element to its starting text.
+
+### …add or recolour a code language
+
+Languages come from `@codemirror/language-data`; a new one arrives with an update of that package.
+Colours come from the tags in `codeHighlight` (`editor/codeLanguages.ts`) and the `code-*` theme
+variables; follow "add a theme variable" for a new colour.
 
 ### Guides still to write
 

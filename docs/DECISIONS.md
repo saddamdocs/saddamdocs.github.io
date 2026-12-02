@@ -674,3 +674,123 @@ app (Settings → About, M11). M3c accepted.
   (decision 7).
 - Tab inserts tab characters (decision 17); Enter on an empty nested item moves it out a level.
 - Ctrl+B and Ctrl+I toggle, and Ctrl+K's three forms (decision 18).
+
+## M5: live preview, blocks and images
+
+### Decisions
+
+1. **Code languages come from `@codemirror/language-data`**, each loaded the first time a block
+   names it (`editor/codeLanguages.ts`). The info string's first word is matched against each
+   language's name and aliases, case-insensitively (`js`, `py`, `sh`), and failing that against a
+   name found inside it (`CodeMirror`'s `matchLanguageName`, fuzzy). An unknown language, or one that fails to
+   load, leaves the block as plain monospace; a failure is logged once per language
+   (`code-language-load-failed`, the name only). Every language chunk is precached, so code
+   highlights offline; the precache went from 1,052.8 KB to 2,276.5 KB of the 5 MB budget.
+2. **Code colours** (PLAN 4.9) are five new theme variables, `code-keyword`, `code-string`,
+   `code-title`, `code-type` and `code-builtin`, plus `code-keyword-weight`: Tamanduá Light uses
+   one dark green with bold keywords and a brown for strings; Solarized Light uses its published
+   accents. Comments are muted and italic in both. All pass the contrast test of PLAN 4.9.
+3. **The language label** shows the info string's first word as typed (`JS` stays `JS`), small and
+   muted at the top right of the block, and only while the block is untouched: touched, the fence
+   line shows the same word.
+4. **Front matter** is a dim monospace block at 0.9 em without a background, so it reads as data
+   and not as code. Its keys are not styled.
+5. **Tables are drawn from the syntax tree** (`widgets/table.ts`) while untouched, as an HTML table
+   with the header row on `--panel` and the alignment of the delimiter row. Cells are built from
+   text nodes only (never `innerHTML`): bold, italic, struck, highlighted and code text keep their
+   styles; a link shows its text, not clickable (link opening is M6); inline math shows as source
+   until M10. A row with fewer cells is padded, extra cells are dropped, as GFM says. A touched table
+   shows its whole source in monospace.
+6. **A click on a drawn table's cell** puts the cursor at the start of that cell's text, which
+   reveals the source with the cursor where the click was aimed. Obsidian edits the cell inside the
+   drawn table; a second editing surface was not worth its risk here.
+7. **Images are block widgets** (`blocks.ts`). A line holding only images, outside lists, quotes and
+   footnotes, is replaced by them while untouched. Anywhere else the image's source is hidden inline
+   and the image is drawn below the line. A touched image shows its source with the image still
+   below it, so the text never jumps when the cursor arrives.
+8. **Remembered image heights live in memory only**, keyed by the file's id, with 160 px
+   (`IMAGE_ESTIMATE_PX`) before the first load. Kept in IndexedDB they would be one more store to
+   migrate, for a jump that happens once per image per session.
+9. **Images from the internet are never loaded** (PLAN 5.9): a dashed box names the address. A link
+   to a file that does not exist shows a box naming the path; one whose file has not arrived yet
+   shows "Waiting for this image to arrive from another device…" at the remembered height and fills
+   in when it arrives.
+10. **Paste and drop.** A paste with files and no text is images; a paste with text (a cell copied
+    from a spreadsheet carries both) pastes the text. A drop of files is always handled here, at the
+    drop point. One file that is not a PNG, JPEG, GIF, WebP or SVG, or is over 7 MB, refuses the
+    whole paste with a message, so nothing half happens. Ctrl+Z removes the link and keeps the file,
+    as Obsidian does.
+11. **Pasted names** are `pasted-YYYYMMDD-HHMMSS.png` in local time (PLAN 4.2); a name already taken,
+    or a second image in the same second, gets `-2`, `-3` before the extension, never a space.
+12. **"Pasted images go to" is in Settings → Files from M5**, as two radio buttons, not M8, so the
+    `attachments` choice of PLAN 4.13 can be used and tested now. An existing `attachments` folder
+    is found whatever its case, and the link uses its real name.
+13. **A pasted image reaches the other device by the ordinary file sync**: it is stored through the
+    same path as an import, marked for upload, and the other device's open note redraws when the
+    file arrives (`vaultImages.ts`). Tested with two browser contexts and the emulator in `tests/ui/sync.spec.ts`.
+14. **The drag freeze moved into the editor state** (`livePreview/freeze.ts`), shared by the inline
+    plugin and the block field, so a press inside a table or on an image freezes both.
+15. **Block math stays text until M10**, with inline math, as planned; its syntax is parsed so nothing
+    inside it is styled.
+16. **The block layer rebuilds only what an edit reached.** After a single edit, the top-level
+    blocks around it in the old tree and in the new one are rebuilt, and the range grows until both
+    trees agree again (a fence turned into text makes the next fence open a block to the end of the
+    note). Everything else is mapped. Several edits at once, a changed parse, an image arriving or
+    the cursor entering or leaving a block rebuild everything. A unit test checks that the result
+    always equals a whole rebuild, over 2,000 random edits. Table widgets are kept by their source
+    text, and image lookups until the vault's images change.
+17. **The typing budget is measured as main-thread work** (`tests/perf/typing.spec.ts`): from a
+    Chromium trace, the busy time from the keydown to the end of the first paint after the input.
+    Wall-clock latency includes the wait for the next frame, up to 16.7 ms on a 60 Hz display even in
+    an empty note (17–19 ms p95 for every note size, 100 lines included), so it cannot tell a slow
+    editor from the display's clock. It is reported beside the work, not checked.
+18. **The word count follows typing after a 300 ms pause** (`WORD_COUNT_DELAY_MS`). Counting the
+    10,000-line note on every key cost about 2 ms, an eighth of the budget.
+19. **The large-note fallback.** A note over 500,000 characters (`LARGE_NOTE_CHARS`, about 21,000
+    lines of the fixture) opens as plain text: no live preview, no syntax colours, no list
+    continuation, with a notice above it; Ctrl+E says why the mode does not change. Plain, because
+    the cost at that size is Lezer's incremental Markdown parse itself, which source mode needs too
+    (typing at the end of a 1.4-million-character note: 28 ms in live preview, 24 ms in source mode,
+    6 ms as plain text). The size is checked when the note opens; a note that grows past it while
+    open stays as it is until reopened.
+20. **lang-html stays off the first screen** (M1 decision 20, M4 decision 1). Loading languages on
+    demand put it back, through two imports the bundler resolved into the main chunk; a Vite plugin
+    (`markdownWithoutHtml` in `vite.config.ts`) resolves them to Tamanduá's own Markdown language and,
+    inside lang-markdown only, to a stub. First-screen JavaScript: 175.4 KB at M4, 260.1 KB before
+    the plugin, 196.1 KB with it, of 300 KB. A Markdown code block is parsed with Tamanduá's own
+    Markdown; an HTML block loads the real lang-html.
+
+### Typing budget (PLAN 8), measured on 2 December 2026
+
+The development machine (Fedora 45), Chromium from Playwright, viewport 1280 × 900, 150 key presses per place
+at about 15 a second. Work p95 in ms (latency p95 in brackets); budget 16 ms of work.
+
+| Note                                  | Mode         | Start       | Middle      | End         |
+| ------------------------------------- | ------------ | ----------- | ----------- | ----------- |
+| 100 lines                             | live preview | 8.8 (18.3)  | 7.6 (18.0)  | 7.5 (18.4)  |
+| 10,000 lines, before the M5 work      | live preview | 16.5 (17.7) | 18.6 (18.6) | 20.0 (20.1) |
+| 10,000 lines (234,000 characters)     | live preview | 9.0 (18.4)  | 9.8 (18.1)  | 11.3 (18.0) |
+| 21,000 lines (just under the limit)   | live preview | 9.3 (18.6)  | 9.8 (18.3)  | 13.2 (18.0) |
+| 60,000 lines (1.4 million characters) | live preview | 9.7 (18.5)  | 9.7 (18.7)  | 28.4 (28.4) |
+| 60,000 lines                          | source       | 8.1 (18.0)  | 8.6 (18.3)  | 23.8 (23.8) |
+| 60,000 lines, as opened               | plain text   | 5.6 (17.4)  | 5.8 (17.3)  | 5.8 (18.1)  |
+
+"Middle" is beside section 100 of the fixture (about line 5,000), among tables, code and images.
+
+### Dependency added in M5
+
+| Package                   | Version | Licence | Purpose                                                                       | Ships                                                         |
+| ------------------------- | ------- | ------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| @codemirror/language-data | 6.5.2   | MIT     | The list of code languages and their loaders, for highlighting in code blocks | yes: its list on the first screen; each language a lazy chunk |
+
+First-screen JavaScript with all of M5: 196.1 KB of 300 KB (175.4 KB at M4).
+
+`npm audit --omit=dev`: 0 vulnerabilities. `npm audit` (development tools included): 19, in
+firebase-tools and vite-plugin-pwa's build dependencies; none ships.
+
+### Copied from Obsidian, not verified against the screenshots
+
+- An image-only line replaced by the image; the source above the image when touched (decision 7).
+- The code label at the top right of the block (decision 3).
+- The table's look: borders, a header on the panel colour (decision 5).
+- Undo after a paste keeps the file (decision 10).
