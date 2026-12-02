@@ -586,3 +586,91 @@ All Fedora and Windows checks passed, and the 50,000-seed simulation passed on t
 (16 min 56 s). Felipe chose to release this state as `v0.1.0`, the first release with sync.
 `THIRD_PARTY_LICENSES.md` gained node-diff3; it is still kept by hand and not yet served with the
 app (Settings → About, M11). M3c accepted.
+
+## M4: live preview, inline
+
+### Decisions
+
+1. **The Markdown language is built without `markdown()`** (`editor/language.ts`). That function
+   imports `@codemirror/lang-html`, whose HTML, CSS and JavaScript grammars notes never use (M1,
+   decision 20). The language is CodeMirror's CommonMark language reconfigured with GFM and our
+   extensions, keeping its data facet so lang-markdown's commands recognise it. First-screen
+   JavaScript went from 237.3 KB to 169.3 KB; with all of M4 it is 175.4 KB of 300 KB.
+2. **A fifth parser extension, footnotes.** PLAN 6.1 lists four (highlight, math, front matter,
+   colour span), but `@lezer/markdown` has no footnote syntax: it read `[^1]` as a shortcut link and
+   `[^1]: text` as a link reference definition. `parser/footnote.ts` adds `FootnoteReference` and
+   `FootnoteDefinition`.
+3. **Math syntax** (PLAN 4.10, drawn in M10): a formula never contains a backtick, so a code span
+   always wins over an overlapping formula; `$$…$$` inside a paragraph is inline math with
+   two-character markers; a `$$` line opens a block that runs to the next line ending in `$$`, or to
+   the end of the note when unclosed, as a code fence does.
+4. **Front matter** opens only on the note's first line, closes at `---` or `...`, and runs to the
+   end of the note when unclosed, so YAML being typed is never read as Markdown.
+5. **The colour span's exact shape** (PLAN 4.14, drawn in M10): spaces around the value and one
+   trailing `;` are accepted (`color: #DC322F;`); single quotes, other attributes, other properties,
+   named and three-digit colours are not. In nested spans, both the outer and the inner are rejected.
+6. **Reference links** (`[text][ref]`, `[text]`) are styled only when `[ref]: url` is defined in the
+   note. Lezer reads any `[label]` as a link, so without this `[[wikilinks]]` would look like links.
+7. **List markers are inline elements** for the reveal rule: the `-` shows when the cursor touches
+   the marker itself, not anywhere on the line (rule 2 names only `#` and `>` as line markers).
+8. **Tasks** show the checkbox in the bullet's place; the bullet is hidden. Done tasks are dimmed
+   (`--text-muted`), not struck through, as PLAN 4.2 says.
+9. **Code blocks in M4**: monospace lines on `--panel` with the fences hidden while untouched (the
+   empty fence lines pad the box, PLAN 6.1). Highlighting and the language label are M5.
+10. **Left as text until their milestone**: images, tables, block math and front matter (M5), inline
+    math and the colour span (M10). Their syntax is parsed, so nothing inside them is styled.
+11. **List layout.** The indentation, the marker and the space after it are set in the code font,
+    each in a box of an exact width (columns × 0.6 em, `MONO_ADVANCE_EM` in `fonts.ts`), and the line
+    hangs by the prefix's width. Fixed boxes are needed because Chromium on Linux rounds each glyph's
+    advance to whole pixels (JetBrains Mono at 16 px draws 10 px, not 9.6), and because a tab inside
+    a line with a negative text indent would jump to the wrong stop. A revealed `-` takes exactly
+    the bullet's place; a revealed `- [ ]` is wider than the checkbox alone and moves the task's
+    text right while touched.
+12. **The inline plugin has the lowest precedence.** In CodeMirror, higher-precedence marks make the
+    inner elements and are split at the boundaries of lower ones (checked in the type definitions
+    after a test showed the number boxes split). Lowest makes ours the outer, unsplit elements.
+13. **Live preview has its own syntax colours** (`previewHighlight`): only markers and labels are
+    muted; the decorations draw headings, emphasis, links and code. Source mode keeps M1's style.
+14. **The drag freeze** holds the selection of the moment the button went down until it comes up,
+    for clicks too: a click reveals the element under it on mouse-up, so nothing moves under the
+    pointer while the button is held.
+15. **Compositions freeze the whole editor's decorations**, not only the composing line: while
+    `view.composing`, decorations are mapped through the changes and never rebuilt; they are rebuilt
+    once the composition ends. Simpler than per-line tracking and meets "no decoration changed".
+16. **Enter** wraps lang-markdown's command: on an empty item the list ends at once (lang-markdown
+    first turned a tight list into a loose one), an empty nested item moves out one level, and an
+    empty quote line leaves the quote.
+17. **Tab** indents list items by one tab character (Obsidian's default, "Use tabs"); outside a list
+    it inserts a tab, or indents selected lines. Shift+Tab removes a tab or up to four spaces.
+18. **Ctrl+B and Ctrl+I toggle**, telling `*` from `**` by the run of stars around the selection.
+    **Ctrl+K** makes `[text]()` with the cursor in the parentheses, `[](url)` when the selection is a
+    URL, and `[]()` with nothing selected.
+19. **Auto-pairing** of `( [ { ' " `` ` `` uses `closeBrackets` from `@codemirror/autocomplete`; a quote
+    after a letter does not pair, so apostrophes (d'água) type as one character, and nothing pairs
+    during a composition. Typing `*`, `_`, `~` or `=` over a selection wraps it.
+20. **Ctrl+E is bound in the editor's keymap.** It works while the editor has focus; M6 adds the
+    app-wide shortcuts. The mode is kept per tab in the workspace and survives a reload.
+21. **Ctrl+click on links is M6** ("link opening", PLAN 7); M4 styles links only.
+22. **Solarized Light's values are in `themes.ts` from M4**, for the screenshot tests in both themes
+    (PLAN 7). The screenshot test applies them as CSS variables; M8 adds the setting.
+23. **Heading sizes** follow Obsidian's default theme (1.802, 1.602, 1.424, 1.266, 1.125 and 1 em),
+    with a line height of 1.3 on heading lines.
+24. **UI tests reach the editor's view** through the `cmTile` property CodeMirror keeps on
+    `.cm-content` (`tests/support/editor.ts`), to place the cursor at exact offsets. It is an
+    internal of the pinned version; the app exposes nothing for tests.
+
+### Dependency made direct in M4
+
+| Package                  | Version | Licence | Purpose                                                        | Ships                                   |
+| ------------------------ | ------- | ------- | -------------------------------------------------------------- | --------------------------------------- |
+| @codemirror/autocomplete | 6.20.4  | MIT     | `closeBrackets` for auto-pairing (PLAN 4.2); no autocompletion | yes; already installed by lang-markdown |
+
+`npm audit --omit=dev`: 0 vulnerabilities.
+
+### Copied from Obsidian, not verified against the screenshots
+
+- Heading sizes (decision 23); the bullet as a dot one character wide; numbers in muted text.
+- The checkbox in place of a task's bullet (decision 8); a list marker revealed only when touched
+  (decision 7).
+- Tab inserts tab characters (decision 17); Enter on an empty nested item moves it out a level.
+- Ctrl+B and Ctrl+I toggle, and Ctrl+K's three forms (decision 18).

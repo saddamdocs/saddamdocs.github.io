@@ -309,3 +309,45 @@ key and passphrase, not the test ones. The next app and the test vault are not a
 - [ ] **R-0.1-8 Second device.** On Windows, open the stable app, take the update, and "Connect to my
       vault" with the real key and passphrase: the notes arrive, and an edit on either machine reaches
       the other.
+
+## M4: live preview, inline
+
+At NEXT_URL in Brave on Fedora, with the test vault. Paste the kitchen-sink note
+(`tests/fixtures/kitchen-sink/Kitchen sink.md` in the repository) into a new note for the first
+checks. Images, tables, block and inline math, front matter and coloured text still show as text;
+they arrive in M5 and M10.
+
+### Fedora
+
+- [ ] **F-M4-1 It renders.** With the cursor at the end of the kitchen-sink note: headings are
+      larger and bold with no `#`; bold, italic, struck, highlighted and code text show without their
+      markers; links show only their text, underlined in gold; bullets are dots, tasks are
+      checkboxes, quotes have a gold bar, the `---` is a thin line, the code block is a box without
+      its fences.
+- [ ] **F-M4-2 Touching reveals, and nothing jumps.** Walk the cursor through the note with the arrow
+      keys and click into a few elements: an element's markers appear only while the cursor touches
+      it (`#` and `>` while it is on that line); no line grows or shrinks and the text below never
+      jumps up or down. Only the touched text itself may shift sideways.
+- [ ] **F-M4-3 Accented input beside hidden syntax.** With the Portuguese keyboard, type `á ã ç ê õ`
+      with the dead keys (and Compose, if you use it): inside a heading, inside a bold word, at the
+      start of a list item right after its hidden bullet, and right after `**bold**`. The characters
+      come out right, the cursor stays where it was, and nothing flickers while a dead key is pending.
+- [ ] **F-M4-4 A dead-key backtick and quotes.** Type a backtick with its dead key followed by a
+      space: exactly one backtick appears, or a pair with the cursor between them (auto-pairing is
+      skipped when Brave delivers the dead key as a composition; note which one you see). Type
+      `d'água` and `"aspas"`: the apostrophe stays single, the quotes pair.
+- [ ] **F-M4-5 Lists.** In a list, Enter makes the next item (the next number for `1.`, an open box
+      for a task); Enter on an empty item ends the list. Tab and Shift+Tab move an item in and out a
+      level. Make an item long enough to wrap: the second line starts under the text, not under the
+      bullet.
+- [ ] **F-M4-6 Checkbox.** Click a task's box: it ticks and the text dims; the cursor does not move
+      and the note saves ("Saved"). Click again to untick. Ctrl+Z undoes the tick.
+- [ ] **F-M4-7 Shortcuts in the editor.** Select a word: Ctrl+B bolds it and Ctrl+B again unbolds it;
+      Ctrl+I the same for italic; Ctrl+K makes `[word]()` with the cursor in the parentheses. Select a
+      word, type `=` twice: it is highlighted. Select a word and paste a copied `https://` address: it
+      becomes a link.
+- [ ] **F-M4-8 Source mode.** Ctrl+E shows the plain Markdown of this tab with the same text and
+      cursor; Ctrl+Z still undoes what was typed before. Ctrl+E again returns to live preview. Switch
+      one tab to source, reload: it is still in source mode.
+- [ ] **F-M4-9 Sharpness at 150 %.** On the 4K screen at 150 % scaling, bullets, checkboxes and the
+      quote bar are crisp and line up with the text.
