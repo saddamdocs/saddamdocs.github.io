@@ -45,6 +45,7 @@ import {
   emptyWorkspace,
   openNote,
   rememberPosition,
+  setTabMode,
   setExpanded,
   type Workspace,
 } from '../workspace/model.ts';
@@ -846,6 +847,20 @@ export class Session {
   async closeTab(tabId: string): Promise<void> {
     await this.flushOpenNotes();
     this.setWorkspace(closeTab(this.workspace, tabId));
+  }
+
+  /**
+   * Switches a tab between live preview and source mode (PLAN 4.2, rule 4; Ctrl+E). The mode is
+   * kept with the tab in this device's workspace.
+   *
+   * @param tabId - The tab.
+   */
+  toggleTabMode(tabId: string): void {
+    const tab = this.workspace.panes.flatMap((p) => p.tabs).find((t) => t.id === tabId);
+    if (tab === undefined) return;
+    this.setWorkspace(
+      setTabMode(this.workspace, tabId, tab.mode === 'preview' ? 'source' : 'preview'),
+    );
   }
 
   /**

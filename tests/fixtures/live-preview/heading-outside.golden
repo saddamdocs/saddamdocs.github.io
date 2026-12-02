@@ -1,0 +1,5 @@
+hide 1:0-1:2 "# "
+line 1 .cm-lp-h1
+hide 5:0-5:4 "### "
+line 5 .cm-lp-h3
+hide 5:9-5:12 " ##"

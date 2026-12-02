@@ -85,14 +85,17 @@ CodeMirror → `NoteSaver.edit()` → timer → `Vault.saveText()`.
 | `src/lib/transfer/download.ts`    | Saving a Blob through the browser's download; date stamps                                                                                   |
 | `src/lib/settings/schema.ts`      | Settings, defaults, ranges, safe parsing                                                                                                    |
 | `src/lib/settings/store.ts`       | Settings item load and save                                                                                                                 |
-| `src/lib/settings/themes.ts`      | Theme variables (Tamanduá Light)                                                                                                            |
+| `src/lib/settings/themes.ts`      | Theme variables (Tamanduá Light; Solarized Light's values, picked in M8)                                                                    |
 | `src/lib/settings/fonts.ts`       | Font registry; the only file with font names                                                                                                |
 | `src/lib/settings/apply.ts`       | Writes theme, fonts and sizes as CSS variables                                                                                              |
 | `src/lib/workspace/model.ts`      | Panes, tabs, expanded folders; pure functions                                                                                               |
 | `src/lib/workspace/store.ts`      | Workspace load and coalesced save                                                                                                           |
 | `src/lib/autosave/machine.ts`     | The save state machine of PLAN 6.2 (pure)                                                                                                   |
 | `src/lib/autosave/controller.ts`  | Runs it: timers, writes, retries; page hide and close                                                                                       |
-| `src/lib/editor/setup.ts`         | CodeMirror source mode                                                                                                                      |
+| `src/lib/editor/setup.ts`         | The note editor: base extensions, keymap, theme; the live preview / source compartment                                                      |
+| `src/lib/editor/language.ts`      | The Markdown language (CommonMark, GFM, our extensions) without lang-html                                                                   |
+| `src/lib/editor/typing.ts`        | Typing behaviour of PLAN 4.2: Enter, Tab, Ctrl+B/I/K, auto-pairing, wrapping on a marker                                                    |
+| `src/lib/editor/livePreview/`     | `parser/` (syntax extensions), `reveal.ts` (the touching rule), `buildInline.ts` (pure), `inline.ts` (view plugin), `theme.ts`, `widgets/`  |
 | `src/lib/editor/words.ts`         | Word count                                                                                                                                  |
 | `src/lib/instance/lock.ts`        | One window at a time (PLAN 5.10)                                                                                                            |
 | `src/lib/sync/rest.ts`            | Every database request (PLAN 5.8), response classes, timeouts, four at a time; the spike D probe                                            |
@@ -212,7 +215,28 @@ PLAN 8 asks for it after every change under `src/lib/sync/`. A failing seed is p
 steps; `tests/sim/replay.test.ts` replays it and can follow a token or an item step by step. Turn
 each failure found into a named test in `tests/sim/regressions.test.ts`.
 
+### …add a Markdown element to live preview (PLAN 4.2, 6.1)
+
+1. **Syntax.** If `@lezer/markdown` does not parse it, add an extension in
+   `src/lib/editor/livePreview/parser/` (an inline parser, a block parser, or a leaf parser that
+   takes over a paragraph; `highlight.ts`, `math.ts` and `footnote.ts` show one of each), list it in
+   `parser/index.ts`, and test the node names and ranges in `tests/unit/parser.test.ts`.
+2. **Decide its scope** (PLAN 4.2 rule 2): inline (reveals only itself), line (`#`, `>`) or block.
+   Ask `c.touched(from, to, scope)`, which calls `reveal.ts`; never write another touching rule.
+3. **Decorate it** in `buildInline.ts`: a case in `visit()` that calls `c.mark` (a class on a range),
+   `c.hide` (a replace decoration without a widget, never atomic), `c.line` (a class on a line) or
+   `c.widget`. Decorations that change vertical layout or span lines belong in `blocks.ts` (M5), a
+   state field, not here. A widget is a class in `widgets/` with `eq()`, so it is not redrawn on
+   every keystroke; only widgets that act on clicks ignore events (the checkbox).
+4. **Style it** in `livePreview/theme.ts`, with CSS variables only. Rule 3: anything shown when
+   touched must keep the line's height (sizes come from line classes, not from the revealed text).
+5. **Golden fixtures:** add `tests/fixtures/live-preview/<row>-outside.md` and `-inside.md` (`‸` is a
+   cursor, `«…»` a selection), run `UPDATE_GOLDEN=1 npx vitest run --project unit live-preview`,
+   read every line of the new `.golden` files, and commit them.
+6. **The browser:** add a line to `ROWS` in `tests/ui/live-preview.spec.ts` (the height test), and the
+   element to the kitchen-sink note; update the screenshot baselines with
+   `npx playwright test live-preview --update-snapshots` after looking at the new images.
+
 ### Guides still to write
 
-Written when their modules land: a Markdown element in live preview (M4), a theme (M8), a shortcut
-(M6).
+Written when their modules land: a theme (M8), a shortcut (M6).

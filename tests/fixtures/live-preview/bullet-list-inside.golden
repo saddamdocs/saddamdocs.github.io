@@ -1,0 +1,6 @@
+widget(bullet) 1:0-1:1 "-"
+line 1 .cm-lp-list-line [--lp-hang: 1.2em]
+mark 1:1-1:2 .cm-lp-list-gap " " [width: 0.6em]
+mark 2:0-2:1 .cm-lp-list-mark "-" [width: 0.6em]
+line 2 .cm-lp-list-line [--lp-hang: 1.2em]
+mark 2:1-2:2 .cm-lp-list-gap " " [width: 0.6em]

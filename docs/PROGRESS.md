@@ -11,8 +11,9 @@ Updated at the end of every session (PLAN 10, "Process").
 | M2        | Accepted by Felipe on 25 November 2026, with the tree layout of his Obsidian screenshot; tagged `m2` |
 | M3a       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
 | M3b       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
-| M3c       | Built; waiting for Felipe's checks (Fedora and Windows)                                              |
-| M4 to M11 | Not started                                                                                          |
+| M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
+| M4        | Built; waiting for Felipe's Fedora checks                                                            |
+| M5 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
 
@@ -103,20 +104,34 @@ Branch `m3b-merges`.
 
 Branch `m3c-whole-vault`.
 
-| #   | Task                                                                                                                                           | State                     |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| 1   | `deletionSeen`: a folder's deletion records what its device had seen; F3 compares with it (approved format change)                             | done                      |
-| 2   | The `moved` check, Retry, "Overwrite with this device's copy", the damage and refusal tests of PLAN 8                                          | done                      |
-| 3   | Reconcile (`SyncEngine.reconcile`), "Connect to my vault" on a device with notes, Repair sync, the last-key fingerprint                        | done                      |
-| 4   | Settings → Sync (key, device name, last sync, estimate, Check and Forget passphrase, Repair, Disconnect) and Settings → Data's Remove all data | done                      |
-| 5   | Whole-vault tests, I6 over the browser suite, the initial-sync measurement (5,000 notes: 8.3 s, no long task)                                  | done                      |
-| 6   | Docs and gate (Fedora and Windows checks)                                                                                                      | done; gate pending Felipe |
+| #   | Task                                                                                                                                           | State          |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| 1   | `deletionSeen`: a folder's deletion records what its device had seen; F3 compares with it (approved format change)                             | done           |
+| 2   | The `moved` check, Retry, "Overwrite with this device's copy", the damage and refusal tests of PLAN 8                                          | done           |
+| 3   | Reconcile (`SyncEngine.reconcile`), "Connect to my vault" on a device with notes, Repair sync, the last-key fingerprint                        | done           |
+| 4   | Settings → Sync (key, device name, last sync, estimate, Check and Forget passphrase, Repair, Disconnect) and Settings → Data's Remove all data | done           |
+| 5   | Whole-vault tests, I6 over the browser suite, the initial-sync measurement (5,000 notes: 8.3 s, no long task)                                  | done           |
+| 6   | Docs and gate (Fedora and Windows checks)                                                                                                      | done; accepted |
+
+## M4: live preview, inline
+
+Branch `m4-live-preview`.
+
+| #   | Task                                                                                                                                   | State                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| 1   | `livePreview/parser/`: highlight, inline and block math, front matter, colour span, footnotes; the Markdown language without lang-html | done                      |
+| 2   | `reveal.ts` (rules 1 and 2 of PLAN 4.2) and `buildInline` for every inline row; golden fixtures in `tests/fixtures/live-preview/`      | done                      |
+| 3   | `inline.ts` view plugin: visible ranges, drag freeze, composition guard; checkbox widget; the theme module; Solarized Light values     | done                      |
+| 4   | Typing behaviours: lists, quotes, Tab, Ctrl+B/I/K, auto-pair, wrap on marker, paste URL as link                                        | done                      |
+| 5   | Source-mode switch (Ctrl+E), per tab, kept in the workspace                                                                            | done                      |
+| 6   | UI tests: no line-height change on reveal, composition, checkbox, typing; screenshot tests in both themes                              | done                      |
+| 7   | Docs (ARCHITECTURE how-to, DECISIONS, MANUAL_TESTS) and gate                                                                           | done; gate pending Felipe |
 
 ## Next
 
-- Felipe publishes the rules to the production database, deploys `v0.1.0` to the stable channel,
-  and runs the release checks (R-0.1-1 to R-0.1-8).
-- M4: live preview, inline.
+- Felipe runs the M4 Fedora checks (F-M4-1 to F-M4-9) at NEXT_URL and accepts M4, or asks for
+  changes; then tag `m4`.
+- M5: live preview, blocks and images (after Felipe says to start).
 
 ## Blockers
 

@@ -1,0 +1,10 @@
+mark 1:0-1:1 .cm-lp-list-mark "-" [width: 0.6em]
+line 1 .cm-lp-list-line [--lp-hang: 3.6em]
+mark 1:1-1:2 .cm-lp-list-gap " " [width: 0.6em]
+mark 1:2-1:5 .cm-lp-list-mark "[ ]" [width: 1.8em]
+mark 1:5-1:6 .cm-lp-list-gap " " [width: 0.6em]
+hide 2:0-2:2 "- "
+line 2 .cm-lp-list-line [--lp-hang: 2.4em]
+widget(checkbox:true) 2:2-2:5 "[x]"
+mark 2:5-2:6 .cm-lp-list-gap " " [width: 0.6em]
+mark 2:6-2:10 .cm-lp-task-done "done"

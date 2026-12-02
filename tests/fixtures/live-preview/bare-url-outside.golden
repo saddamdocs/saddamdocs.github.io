@@ -1,0 +1,4 @@
+mark 1:6-1:31 .cm-lp-link "https://example.org/a?b=1"
+hide 1:36-1:37 "<"
+mark 1:37-1:50 .cm-lp-link "https://x.org"
+hide 1:50-1:51 ">"

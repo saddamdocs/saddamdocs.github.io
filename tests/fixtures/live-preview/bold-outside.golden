@@ -1,0 +1,6 @@
+mark 1:5-1:13 .cm-lp-strong "**bold**"
+hide 1:5-1:7 "**"
+hide 1:11-1:13 "**"
+mark 1:18-1:26 .cm-lp-strong "__also__"
+hide 1:18-1:20 "__"
+hide 1:24-1:26 "__"
