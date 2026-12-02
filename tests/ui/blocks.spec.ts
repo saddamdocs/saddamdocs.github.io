@@ -1,7 +1,7 @@
 /**
  * M5 UI tests of live preview's block rows (PLAN 4.2, 6.1): images from the vault, the missing
  * image box, rendered tables and their click-to-edit, and pasting and dropping images (PLAN 4.2
- * "Typing behaviour", 4.13). Paste and drop are dispatched as real DOM events carrying files, as
+ * "Typing behaviour", 4.13), and the large-note fallback (PLAN 8). Paste and drop are dispatched as real DOM events carrying files, as
  * the browser would send them.
  */
 
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { newNote, startLocal, treeRow } from '../support/app.ts';
 import { editorText, nextFrames, selection, setCursor, setText } from '../support/editor.ts';
+import { largeNote } from '../support/largeNote.ts';
 
 /** A 16 × 16 PNG (the import fixture's), as base64. */
 const PNG = readFileSync(
@@ -223,4 +224,33 @@ test('a code block is highlighted in its language and labelled', async ({ page }
   await setCursor(page, 12);
   await expect(page.locator('.cm-line', { hasText: '```python' })).toBeVisible();
   await expect(page.locator('.cm-lp-code-label')).toHaveCount(0);
+});
+
+test('a note over the large-note threshold opens as plain text, with a notice', async ({
+  page,
+}) => {
+  await freshNote(page, 'Big');
+  // About 585,000 characters, over LARGE_NOTE_CHARS (500,000).
+  await setText(page, largeNote(25_000), 0);
+  await expect(page.getByTestId('save-state')).toHaveText('Saved');
+  // Open another note, then the long one again: the threshold applies when a note opens.
+  await newNote(page, 'Other');
+  await treeRow(page, 'Big').click();
+  await expect(page.getByTestId('large-note')).toBeVisible();
+  await expect(page.getByTestId('editor')).toHaveAttribute('data-mode', 'plain');
+  await expect(page.locator('.cm-lp-table, .cm-lp-h2, .cm-lp-code-label')).toHaveCount(0);
+  // Plain text: Enter at the end of a list item does not continue the list.
+  const item = '- First item of the list';
+  const text = await editorText(page);
+  await setCursor(page, text.indexOf(item) + item.length);
+  await page.keyboard.press('Enter');
+  expect((await editorText(page)).slice(0, 400)).toContain(`${item}\n\n- Second item`);
+  // Ctrl+E says why the mode does not change.
+  await page.keyboard.press('Control+e');
+  await expect(page.getByTestId('snackbar')).toContainText('This note is very long');
+  await expect(page.getByTestId('editor')).toHaveAttribute('data-mode', 'plain');
+  // An ordinary note is unaffected.
+  await treeRow(page, 'Other').click();
+  await expect(page.getByTestId('large-note')).toHaveCount(0);
+  await expect(page.getByTestId('editor')).toHaveAttribute('data-mode', 'preview');
 });

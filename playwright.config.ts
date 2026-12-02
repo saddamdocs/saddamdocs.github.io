@@ -52,7 +52,8 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     // PLAN 8, "Budgets": measurements, run only by `npm run test:perf`.
-    { name: 'perf', testDir: 'tests/perf', use: { ...devices['Desktop Chrome'] } },
+    // No Playwright trace: its DOM snapshot after every action would be measured as the app's work.
+    { name: 'perf', testDir: 'tests/perf', use: { ...devices['Desktop Chrome'], trace: 'off' } },
     ...(existsSync(BRAVE_PATH)
       ? [
           {

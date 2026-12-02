@@ -12,10 +12,12 @@
  *   its source shows (in monospace, from `buildInline`). A click on a cell puts the cursor there.
  * - Block math is drawn in M10.
  *
- * When the field rebuilds (PLAN 6.1, "Performance"): on a change to the document or the syntax
- * tree, on `refreshBlocks` (the vault's images changed), or when the selection moves into or out of
- * an image or a table. A cursor moving through ordinary text costs one pass over the field's list of
- * touchable ranges. During an input-method composition decorations are only mapped (PLAN 4.2).
+ * When the field rebuilds (PLAN 6.1, "Performance"): on a change to the document, only the
+ * top-level blocks the edit reached (`updateAfterEdit`); on a change to the syntax tree alone (the
+ * background parse), on `refreshBlocks` (the vault's images changed), or when the selection moves
+ * into or out of an image or a table, everything. A cursor moving through ordinary text costs one
+ * pass over the field's list of touchable ranges. During an input-method composition decorations
+ * are only mapped (PLAN 4.2).
  *
  * Talks to: `@codemirror/state`, `@codemirror/view`, `@codemirror/language`, `reveal.ts`,
  * `freeze.ts`, `images.ts`, `widgets/image.ts`, `widgets/table.ts`.
@@ -29,9 +31,10 @@ import {
   type EditorState,
   type Extension,
   type Range,
+  type Transaction,
 } from '@codemirror/state';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
-import type { SyntaxNode, SyntaxNodeRef } from '@lezer/common';
+import type { SyntaxNode, SyntaxNodeRef, Tree } from '@lezer/common';
 import { freezeChanged, revealingSelection } from './freeze.ts';
 import { imageHost, type ImageTarget } from './images.ts';
 import { isTouched } from './reveal.ts';
@@ -84,6 +87,39 @@ const CONTAINERS = new Set([
   'Highlight',
   'ColorSpan',
 ]);
+
+/** Blocks of text that hold inline syntax; the walk enters one only when it contains `![`. */
+const TEXT_BLOCKS = new Set([
+  'Paragraph',
+  'SetextHeading1',
+  'SetextHeading2',
+  'ATXHeading1',
+  'ATXHeading2',
+  'ATXHeading3',
+  'ATXHeading4',
+  'ATXHeading5',
+  'ATXHeading6',
+]);
+
+/** Largest number of table widgets kept for reuse. */
+const TABLE_CACHE_SIZE = 500;
+
+/**
+ * Table widgets by the table's source text. A table's drawing depends only on its text, so a
+ * table that did not change reuses its widget instead of being read again on every key press.
+ */
+const tableCache = new Map<string, TableWidget>();
+
+/** The widget of a table node, from the cache when its text is unchanged. */
+function tableWidget(state: EditorState, node: SyntaxNode): TableWidget {
+  const source = state.sliceDoc(node.from, node.to);
+  const cached = tableCache.get(source);
+  if (cached !== undefined) return cached;
+  const widget = new TableWidget(tableModel(state, node));
+  if (tableCache.size >= TABLE_CACHE_SIZE) tableCache.clear();
+  tableCache.set(source, widget);
+  return widget;
+}
 
 /** One image link found in the walk. */
 interface FoundImage {
@@ -154,28 +190,44 @@ function imageLine(
 }
 
 /**
- * Builds the block decorations of the whole note.
+ * Builds the block decorations of the whole note, or of a part of it.
  *
  * @param state - The editor state; its syntax tree is used as far as it is parsed.
  * @param options - The revealing selection and the image lookup.
+ * @param range - Only the top-level blocks inside this range, whole lines; the whole note when
+ *   omitted.
  * @returns The decorations and the touchable ranges. It never throws on any text.
  */
-export function buildBlocks(state: EditorState, options: BlockOptions): BlockBuild {
+export function buildBlocks(
+  state: EditorState,
+  options: BlockOptions,
+  range?: Touchable,
+): BlockBuild {
   const { selection, resolve } = options;
   const out: Range<Decoration>[] = [];
   const touchables: Touchable[] = [];
   const images: FoundImage[] = [];
   syntaxTree(state).iterate({
+    from: range?.from ?? 0,
+    to: range?.to ?? state.doc.length,
     enter: (ref: SyntaxNodeRef) => {
+      // A neighbour that only touches the range belongs to another part.
+      if (range !== undefined && (ref.from > range.to || ref.to < range.from)) return false;
       if (ref.name === 'Table') {
         const node = ref.node;
         const from = state.doc.lineAt(node.from).from;
         const to = state.doc.lineAt(node.to).to;
         touchables.push({ from: node.from, to: node.to });
         if (!isTouched(state.doc, selection, node.from, node.to, 'block')) {
-          const widget = new TableWidget(tableModel(state, node));
-          out.push(Decoration.replace({ widget, block: true }).range(from, to));
+          out.push(
+            Decoration.replace({ widget: tableWidget(state, node), block: true }).range(from, to),
+          );
         }
+        return false;
+      }
+      // Text blocks are entered only when they may hold an image: walking every inline node of
+      // a long note on each key press would cost the typing budget (PLAN 8).
+      if (TEXT_BLOCKS.has(ref.name) && !state.sliceDoc(ref.from, ref.to).includes('![')) {
         return false;
       }
       if (ref.name === 'Image') {
@@ -215,6 +267,11 @@ export const refreshBlocks = StateEffect.define<null>();
 interface BlockState extends BlockBuild {
   /** Which touchables were touched at the last build, one character each. */
   readonly mask: string;
+  /**
+   * Image lookups by path, kept until the vault's images change (`refreshBlocks`) or the host
+   * does: looking every link up again on each key press would cost the typing budget.
+   */
+  readonly resolved: Map<string, ImageTarget>;
 }
 
 /** The touched state of every touchable, as a string of 0 and 1. */
@@ -224,17 +281,168 @@ function touchMask(state: EditorState, selection: EditorSelection, list: readonl
   return mask;
 }
 
-/** Builds the field's value from a state. */
-function build(state: EditorState): BlockState {
+/**
+ * The top-level block (a child of the document) at a position, or null between blocks. With
+ * `side` -1 it is the block ending there, with 1 the block starting there.
+ */
+function topBlockAt(tree: Tree, pos: number, side: -1 | 1): SyntaxNode | null {
+  let node: SyntaxNode | null = tree.resolve(pos, side);
+  if (node.name === 'Document') return null;
+  while (node !== null && node.parent !== null && node.parent.name !== 'Document') {
+    node = node.parent;
+  }
+  return node;
+}
+
+/**
+ * Where the two trees agree again after an edit. An edit can change blocks it does not touch: a
+ * fence turned into text makes the next fence open a block that runs to the end of the note.
+ * From `end` on, the top-level blocks of the new tree are compared with those of the old one
+ * (mapped through the edit); the range grows over each block until one is the same in both.
+ *
+ * @returns The new end of the range, in the new document.
+ */
+function syncedEnd(
+  oldTree: Tree,
+  newTree: Tree,
+  tr: Transaction,
+  oldEnd: number,
+  end: number,
+): number {
+  let next: SyntaxNode | null = newTree.topNode.childAfter(end);
+  let old: SyntaxNode | null = oldTree.topNode.childAfter(oldEnd);
+  while (next !== null) {
+    if (next.from < end) {
+      end = Math.max(end, next.to);
+      next = next.nextSibling;
+      continue;
+    }
+    while (old !== null && tr.changes.mapPos(old.from, 1) < next.from) old = old.nextSibling;
+    if (
+      old !== null &&
+      old.name === next.name &&
+      tr.changes.mapPos(old.from, 1) === next.from &&
+      tr.changes.mapPos(old.to, 1) === next.to
+    ) {
+      return end;
+    }
+    end = next.to;
+    next = next.nextSibling;
+  }
+  // The new tree ends here (still being parsed): the rest goes with the next rebuild.
+  return end;
+}
+
+/** The whole top-level blocks around `from..to` in a tree, as a range. */
+function blocksAround(tree: Tree, from: number, to: number): Touchable {
+  const first = topBlockAt(tree, from, -1) ?? topBlockAt(tree, from, 1);
+  const last = topBlockAt(tree, to, 1) ?? topBlockAt(tree, to, -1);
+  return {
+    from: Math.min(from, first?.from ?? from),
+    to: Math.max(to, last?.to ?? to),
+  };
+}
+
+/**
+ * Updates the field after an edit by rebuilding only the top-level blocks the edit reached, in
+ * the old tree and in the new one: a fence opened or closed reaches every block it swallows or
+ * releases, in one tree or the other. Everything else keeps its decorations, mapped. Returns null
+ * when a whole rebuild is needed: several edits, or an element outside the edit whose touched
+ * state changed.
+ */
+function updateAfterEdit(value: BlockState, tr: Transaction): BlockState | null {
+  let changed: { fromA: number; toA: number; fromB: number; toB: number } | null = null;
+  let count = 0;
+  tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+    count += 1;
+    changed = { fromA, toA, fromB, toB };
+  });
+  if (count !== 1 || changed === null) return null;
+  const { fromA, toA, fromB, toB } = changed;
+  const state = tr.state;
+  const oldTree = syntaxTree(tr.startState);
+  const newTree = syntaxTree(state);
+  // Only a tree that covers the edit can say what it reached.
+  if (oldTree.length < toA || newTree.length < toB) return null;
+  const before = blocksAround(oldTree, fromA, toA);
+  const after = blocksAround(newTree, fromB, toB);
+  const doc = state.doc;
+  const region = {
+    from: doc.lineAt(Math.min(after.from, tr.changes.mapPos(before.from, -1))).from,
+    to: doc.lineAt(
+      syncedEnd(
+        oldTree,
+        newTree,
+        tr,
+        before.to,
+        Math.max(after.to, tr.changes.mapPos(before.to, 1)),
+      ),
+    ).to,
+  };
+  const inRegion = (from: number, to: number): boolean => from <= region.to && to >= region.from;
+
+  // Elements outside the region keep their decorations only if their touched state is the same.
   const selection = revealingSelection(state);
+  const kept: Touchable[] = [];
+  for (const [i, t] of value.touchables.entries()) {
+    const mapped = { from: tr.changes.mapPos(t.from), to: tr.changes.mapPos(t.to, 1) };
+    if (inRegion(mapped.from, mapped.to)) continue;
+    const touched = isTouched(doc, selection, mapped.from, mapped.to, 'inline');
+    if (touched !== (value.mask[i] === '1')) return null;
+    kept.push(mapped);
+  }
+  const part = buildBlocks(state, { selection, resolve: resolver(state, value.resolved) }, region);
+  const decorations = value.decorations.map(tr.changes).update({
+    filter: (from, to) => !inRegion(from, to),
+    filterFrom: region.from,
+    filterTo: region.to,
+    add: rangesOf(part.decorations),
+    sort: true,
+  });
+  const touchables = [...kept, ...part.touchables].sort((a, b) => a.from - b.from);
+  return {
+    decorations,
+    touchables,
+    mask: touchMask(state, selection, touchables),
+    resolved: value.resolved,
+  };
+}
+
+/** Every decoration of a set, as ranges. */
+function rangesOf(set: DecorationSet): Range<Decoration>[] {
+  const out: Range<Decoration>[] = [];
+  for (let cursor = set.iter(); cursor.value !== null; cursor.next()) {
+    out.push(cursor.value.range(cursor.from, cursor.to));
+  }
+  return out;
+}
+
+/** Looks paths up through the host, remembering each answer in `resolved`. */
+function resolver(
+  state: EditorState,
+  resolved: Map<string, ImageTarget>,
+): (path: string) => ImageTarget {
   const host = state.facet(imageHost);
-  const result = buildBlocks(state, { selection, resolve: (path) => host.resolve(path) });
-  return { ...result, mask: touchMask(state, selection, result.touchables) };
+  return (path) => {
+    let target = resolved.get(path);
+    if (target === undefined) {
+      target = host.resolve(path);
+      resolved.set(path, target);
+    }
+    return target;
+  };
+}
+
+/** Builds the field's value from a state. */
+function build(state: EditorState, resolved = new Map<string, ImageTarget>()): BlockState {
+  const selection = revealingSelection(state);
+  const result = buildBlocks(state, { selection, resolve: resolver(state, resolved) });
+  return { ...result, mask: touchMask(state, selection, result.touchables), resolved };
 }
 
 /** The block decorations, as a state field. */
 const blockField = StateField.define<BlockState>({
-  create: build,
+  create: (state) => build(state),
   update(value, tr) {
     if (tr.isUserEvent('input.type.compose')) {
       // PLAN 4.2, "Accented input": decorations never change while a composition is open.
@@ -242,19 +450,22 @@ const blockField = StateField.define<BlockState>({
         from: tr.changes.mapPos(t.from),
         to: tr.changes.mapPos(t.to, 1),
       }));
-      return { decorations: value.decorations.map(tr.changes), touchables, mask: value.mask };
+      return { ...value, decorations: value.decorations.map(tr.changes), touchables };
     }
     if (
-      tr.docChanged ||
-      syntaxTree(tr.startState) !== syntaxTree(tr.state) ||
       tr.effects.some((e) => e.is(refreshBlocks)) ||
       tr.startState.facet(imageHost) !== tr.state.facet(imageHost)
     ) {
       return build(tr.state);
     }
+    if (tr.docChanged) return updateAfterEdit(value, tr) ?? build(tr.state, value.resolved);
+    if (syntaxTree(tr.startState) !== syntaxTree(tr.state)) {
+      // The background parse went further (or the language changed): rebuild everything.
+      return build(tr.state, value.resolved);
+    }
     if (tr.selection !== undefined || freezeChanged(tr.effects)) {
       const mask = touchMask(tr.state, revealingSelection(tr.state), value.touchables);
-      if (mask !== value.mask) return build(tr.state);
+      if (mask !== value.mask) return build(tr.state, value.resolved);
     }
     return value;
   },
