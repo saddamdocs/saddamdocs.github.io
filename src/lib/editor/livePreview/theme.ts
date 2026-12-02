@@ -9,7 +9,9 @@
  * Talks to: `@codemirror/view`, `settings/fonts.ts` (the code font's advance).
  */
 
+import { HighlightStyle } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
 import { MONO_ADVANCE_EM } from '../../settings/fonts.ts';
 
 /** Heading sizes in em, h1 to h6, as Obsidian's default theme draws them. */
@@ -42,6 +44,18 @@ const headings = Object.fromEntries(
     },
   ]),
 );
+
+/**
+ * Syntax colours under live preview: only revealed markers and other syntax are muted. Headings,
+ * emphasis, links and code are drawn by the decorations of `buildInline.ts`, which know what is a
+ * real link and what is only text in brackets; the source-mode style would underline `[[x]]`.
+ */
+export const previewHighlight = HighlightStyle.define([
+  {
+    tag: [tags.processingInstruction, tags.meta, tags.contentSeparator, tags.labelName],
+    color: 'var(--text-muted)',
+  },
+]);
 
 /** The live preview theme. */
 export const livePreviewTheme = EditorView.theme({
@@ -77,23 +91,29 @@ export const livePreviewTheme = EditorView.theme({
     borderInlineStart: '3px solid var(--accent)',
     marginInlineStart: `${String(LINE_PADDING_PX)}px`,
   },
-  // Lists: the marker and its indentation sit in a box of the code font, `--lp-hang` wide, and
-  // the line hangs by the same width so wrapped lines start under the text (PLAN 4.2).
+  // Lists: the indentation, the marker and the space after it are set in the code font, white
+  // space in boxes of a computed width, and the line hangs by the prefix's width (`--lp-hang`), so
+  // wrapped lines start under the text (PLAN 4.2).
   '.cm-lp-list-line': {
     paddingInlineStart: 'calc(var(--lp-base) + var(--lp-hang))',
     textIndent: 'calc(-1 * var(--lp-hang))',
   },
-  '.cm-lp-list-prefix': {
+  '.cm-lp-list-gap': {
     display: 'inline-block',
     fontFamily: 'var(--font-mono)',
     whiteSpace: 'pre',
     textIndent: '0',
-    verticalAlign: 'baseline',
+    overflow: 'hidden',
+    verticalAlign: 'bottom',
   },
-  '.cm-lp-list-number': { color: 'var(--text-muted)' },
+  '.cm-lp-list-mark, .cm-lp-list-number': {
+    fontFamily: 'var(--font-mono)',
+    color: 'var(--text-muted)',
+  },
   '.cm-lp-bullet': {
     display: 'inline-block',
     width: COLUMN,
+    textIndent: '0',
     textAlign: 'center',
     '&::before': {
       content: '""',
@@ -107,6 +127,7 @@ export const livePreviewTheme = EditorView.theme({
   },
   '.cm-lp-checkbox-wrap': {
     display: 'inline-block',
+    textIndent: '0',
     width: `calc(3 * ${COLUMN})`,
     cursor: 'pointer',
   },

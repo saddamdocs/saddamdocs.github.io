@@ -258,7 +258,7 @@ function autolink(c: Collector, node: SyntaxNode): void {
 
 /**
  * Where a line's own content starts after quote markers (`> `), which the quote hides: the list
- * prefix box starts there.
+ * prefix starts there.
  */
 function afterQuoteMarks(c: Collector, lineFrom: number, limit: number): number {
   const before = c.state.sliceDoc(lineFrom, limit);
@@ -268,26 +268,38 @@ function afterQuoteMarks(c: Collector, lineFrom: number, limit: number): number 
   return c.state.sliceDoc(at, at + 1) === ' ' ? at + 1 : at;
 }
 
-/**
- * Sets `prefixFrom..textFrom` in the code font, in a box `columns` characters wide, and gives the
- * line a hanging indent of the same width, so wrapped lines start under the text (PLAN 4.2).
- */
-function hangingIndent(
-  c: Collector,
-  lineFrom: number,
-  prefixFrom: number,
-  textFrom: number,
-  columns: number,
-): void {
-  const width = `${String(Math.round(columns * MONO_ADVANCE_EM * 1000) / 1000)}em`;
-  c.line(lineFrom, 'cm-lp-list-line', `--lp-hang: ${width}`);
-  if (textFrom > prefixFrom) c.mark(prefixFrom, textFrom, 'cm-lp-list-prefix', `width: ${width}`);
+/** The width of `columns` characters of the code font, as CSS. */
+function emWidth(columns: number): string {
+  return `${String(Math.round(columns * MONO_ADVANCE_EM * 1000) / 1000)}em`;
 }
 
 /** Column width of a piece of a line, tabs expanded from the piece's own start. */
 function columnsOf(c: Collector, from: number, to: number): number {
   const text = c.state.sliceDoc(from, to);
   return countColumn(text, c.state.tabSize, text.length);
+}
+
+/**
+ * White space before or after a list marker: a box of the code font exactly as wide as its
+ * columns, tabs included (a tab measured inside the box cannot be thrown off by the line's
+ * hanging indent).
+ *
+ * @returns The columns it takes.
+ */
+function gap(c: Collector, from: number, to: number): number {
+  if (to <= from) return 0;
+  const columns = columnsOf(c, from, to);
+  c.mark(from, to, 'cm-lp-list-gap', `width: ${emWidth(columns)}`);
+  return columns;
+}
+
+/**
+ * Gives a list line a hanging indent as wide as its prefix (indentation, marker and the space
+ * after it), so wrapped lines start under the item's text (PLAN 4.2). Every piece of the prefix is
+ * set in the code font, so its width in columns is its width on screen.
+ */
+function hang(c: Collector, lineFrom: number, columns: number): void {
+  c.line(lineFrom, 'cm-lp-list-line', `--lp-hang: ${emWidth(columns)}`);
 }
 
 /** A list marker: the bullet or number, the task checkbox, and the hanging indent of its line. */
@@ -297,38 +309,42 @@ function listMark(c: Collector, mark: SyntaxNode): void {
   if (item === null || item === undefined || list === null || list === undefined) return;
   const line = c.state.doc.lineAt(mark.from);
   const prefixFrom = afterQuoteMarks(c, line.from, mark.from);
+  const indent = gap(c, prefixFrom, mark.from);
+  const markColumns = mark.to - mark.from;
   const task = item.getChild('Task');
   const taskMarker = task?.getChild('TaskMarker') ?? null;
   if (task !== null && taskMarker !== null && taskMarker.from >= mark.to) {
     const textFrom = skipSpaces(c.state, taskMarker.to, line.to);
     const checked = c.state.sliceDoc(taskMarker.from + 1, taskMarker.from + 2) !== ' ';
     if (checked) c.mark(textFrom, task.to, 'cm-lp-task-done');
+    let columns = indent;
     if (c.touched(mark.from, taskMarker.to, 'inline')) {
-      hangingIndent(c, line.from, prefixFrom, textFrom, columnsOf(c, prefixFrom, textFrom));
-      return;
+      c.mark(mark.from, mark.to, 'cm-lp-list-mark');
+      columns += markColumns + gap(c, mark.to, taskMarker.from);
+      c.mark(taskMarker.from, taskMarker.to, 'cm-lp-list-mark');
+    } else {
+      // The bullet of a task is hidden; the checkbox takes its place.
+      c.hide(mark.from, taskMarker.from);
+      c.widget(
+        taskMarker.from,
+        taskMarker.to,
+        Decoration.replace({ widget: new CheckboxWidget(checked) }),
+      );
     }
-    // The bullet of a task is hidden; the checkbox takes its place.
-    c.hide(mark.from, taskMarker.from);
-    c.widget(
-      taskMarker.from,
-      taskMarker.to,
-      Decoration.replace({ widget: new CheckboxWidget(checked) }),
-    );
-    const columns =
-      columnsOf(c, prefixFrom, mark.from) +
-      (taskMarker.to - taskMarker.from) +
-      columnsOf(c, taskMarker.to, textFrom);
-    hangingIndent(c, line.from, prefixFrom, textFrom, columns);
+    columns += taskMarker.to - taskMarker.from + gap(c, taskMarker.to, textFrom);
+    hang(c, line.from, columns);
     return;
   }
-  const textFrom = skipSpaces(c.state, mark.to, line.to);
-  hangingIndent(c, line.from, prefixFrom, textFrom, columnsOf(c, prefixFrom, textFrom));
   if (list.name === 'OrderedList') {
     // Numbers are kept as typed (PLAN 4.2), only styled.
     c.mark(mark.from, mark.to, 'cm-lp-list-number');
-  } else if (!c.touched(mark.from, mark.to, 'inline')) {
+  } else if (c.touched(mark.from, mark.to, 'inline')) {
+    c.mark(mark.from, mark.to, 'cm-lp-list-mark');
+  } else {
     c.widget(mark.from, mark.to, Decoration.replace({ widget: BULLET }));
   }
+  const textFrom = skipSpaces(c.state, mark.to, line.to);
+  hang(c, line.from, indent + markColumns + gap(c, mark.to, textFrom));
 }
 
 /** The innermost list item that holds a position, or null. */
@@ -348,7 +364,7 @@ function listContinuation(c: Collector, item: SyntaxNode): void {
     if (textFrom === line.to) continue;
     // Lines that belong to a nested item are drawn by that item.
     if (itemAt(c.tree, textFrom)?.from !== item.from) continue;
-    hangingIndent(c, line.from, prefixFrom, textFrom, columnsOf(c, prefixFrom, textFrom));
+    hang(c, line.from, gap(c, prefixFrom, textFrom));
   }
 }
 
