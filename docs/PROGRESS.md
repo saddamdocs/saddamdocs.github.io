@@ -14,7 +14,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
 | M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
-| M6 to M11 | Not started                                                                                          |
+| M6        | In progress (branch `m6-tabs-split`)                                                                 |
+| M7 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
 
@@ -155,10 +156,26 @@ with live preview. Felipe deployed `v0.2.0` to stable on 3 December 2026 (stable
 `v0.1.0` since 2 December). F-M4-5 (lists), left unticked at the M4 gate, passed on `v0.2.0` the
 same day, so every M4 and M5 check has passed.
 
+## M6: tabs, split view and navigation
+
+Branch `m6-tabs-split`. A Windows gate: Felipe checks the shortcuts in a Brave tab and in the
+installed window, on Fedora and on Windows.
+
+| #   | Task                                                                                                                                                            | State |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 1   | Workspace model: the second pane (split, close the split, reorder and move tabs, focus, cycle, divider); unit tests                                             | done  |
+| 2   | Open editors per note: every open note's editor, saver, save state and word count; sync reaches an editor in either pane; undo history kept while a tab is open |       |
+| 3   | Split view: a pane component with its banners, the divider (drag, 320 px minimum, double-click), focus follows the pane used                                    |       |
+| 4   | Tab bar: drag to reorder, to the other pane and to the right edge; "Split right" and "Move to the other pane"; the split, new-note and text-colour buttons      |       |
+| 5   | Quick switcher (Ctrl+O): fuzzy matching with unit tests; Enter, Ctrl+Enter, create when nothing matches                                                         |       |
+| 6   | Link opening: Ctrl+click on `http`, `https` and `mailto` links, in text and in drawn tables                                                                     |       |
+| 7   | The shortcuts of PLAN 4.12 for every feature built so far, app-wide, with the matcher of spike B                                                                |       |
+| 8   | UI tests: tabs, splitting, moving tabs between panes, workspace restore, a test per shortcut; screenshots                                                       |       |
+| 9   | Docs (ARCHITECTURE how-to for a shortcut, DECISIONS, MANUAL_TESTS with the Windows checks) and gate                                                             |       |
+
 ## Next
 
-- M6: tabs, split view and navigation (PLAN 7). Branch `m6-<name>`. It is a Windows gate: Felipe
-  checks the shortcuts in a Brave tab and in the installed window, on Fedora and on Windows.
+- M6 task 1.
 
 ## Blockers
 
