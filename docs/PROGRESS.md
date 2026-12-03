@@ -187,7 +187,7 @@ that reads the notes afresh for every search.
 | #   | Task                                                                                                                                       | State |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
 | 1   | Match options (`search/match.ts`): match case, whole word, regex; unit tests, with CodeMirror's own search as the reference                | done  |
-| 2   | Find and replace in the note (`editor/find.ts`): a bar with the match count, the options, Enter and Shift+Enter, replace and replace all   |       |
+| 2   | Find and replace in the note (`editor/find.ts`): a bar with the match count, the options, Enter and Shift+Enter, replace and replace all   | done  |
 | 3   | The search worker: which notes, their order, line snippets, the 1,000-match cap (`search/scan.ts`); one read per search, streaming, cancel |       |
 | 4   | The search view: Ctrl+Shift+F, results in the sidebar after a 150 ms pause, grouped by note, a click opens the note at the match           |       |
 | 5   | UI tests: a search after an edit, a synced change, an import and a deletion reflects each; Ctrl+F, Ctrl+H and Ctrl+Shift+F                 |       |
@@ -196,7 +196,7 @@ that reads the notes afresh for every search.
 
 ## Next
 
-- M7 task 2: find and replace in the note.
+- M7 task 3: the search worker.
 
 ## Blockers
 

@@ -164,6 +164,28 @@ export const switcher = {
   hintClose: 'Esc to close',
 } as const;
 
+/** Texts of find and replace in the note (PLAN 4.7, Ctrl+F and Ctrl+H). */
+export const find = {
+  label: 'Find and replace',
+  find: 'Find',
+  replace: 'Replace',
+  previous: 'Previous match (Shift+Enter)',
+  next: 'Next match (Enter)',
+  matchCase: 'Match case',
+  wholeWord: 'Whole word',
+  regexp: 'Regular expression',
+  showReplace: 'Show replace (Ctrl+H)',
+  hideReplace: 'Hide replace',
+  replaceOne: 'Replace',
+  replaceAll: 'Replace all',
+  close: 'Close (Esc)',
+  noResults: 'No results',
+  invalid: 'Not a valid regular expression',
+  position: (current: number, total: number) => `${String(current)} of ${String(total)}`,
+  total: (n: number) => (n === 1 ? '1 match' : `${String(n)} matches`),
+  capped: (n: number) => `${String(n)}+ matches`,
+} as const;
+
 /** Texts of files in the vault (PLAN 4.3). */
 export const files = {
   notOnDevice: "This device does not have this file's contents.",

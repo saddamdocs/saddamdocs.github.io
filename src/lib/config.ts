@@ -151,3 +151,17 @@ export const SPLIT_DROP_ZONE = 0.25;
  * longer list only adds poor ones; a shorter one may hide what the user wants. Range: 20 to 200.
  */
 export const SWITCHER_MAX_RESULTS = 50;
+
+/**
+ * The most matches find in the note counts (PLAN 4.7: "a match count is shown"). Past it the bar
+ * says "1000+ matches", so counting a very common query in a very long note stays quick. Range:
+ * 100 to 10,000; higher counts cost a full scan of the note after every change.
+ */
+export const FIND_COUNT_LIMIT = 1000;
+
+/**
+ * How long find in the note waits after a change to the text before it counts the matches again,
+ * in ms. Typing with the find bar open then costs no count per key press. Range: 50 to 300; longer
+ * delays leave a stale count on screen for longer.
+ */
+export const FIND_COUNT_DELAY_MS = 100;

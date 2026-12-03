@@ -29,6 +29,7 @@ import { zip, unzip } from '../transfer/zip.ts';
 import { exportName, normalizeName, validateName } from '../vault/names.ts';
 import type { EditorView } from '@codemirror/view';
 import { applyRemoteText } from '../editor/setup.ts';
+import { openFind, openReplace } from '../editor/find.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
 import { countWords } from '../editor/words.ts';
 import { CLEAN, type SaveState } from '../autosave/machine.ts';
@@ -1209,6 +1210,10 @@ export class Session {
       case 'toggle-mode':
         if (tab !== null) this.toggleTabMode(tab.id);
         break;
+      case 'find':
+      case 'replace':
+        this.openFindBar(action === 'replace');
+        break;
       case 'settings':
         this.openSettings();
         break;
@@ -1216,6 +1221,19 @@ export class Session {
         this.setWorkspace({ ...this.workspace, sidebarVisible: !this.workspace.sidebarVisible });
         break;
     }
+  }
+
+  /**
+   * Opens the find bar of the focused pane's note (PLAN 4.7: Ctrl+F, Ctrl+H from outside the
+   * editor). Does nothing when the pane shows no note.
+   *
+   * @param withReplace - Show the replace row too.
+   */
+  openFindBar(withReplace: boolean): void {
+    const id = this.focusedItem;
+    const view = id === null ? undefined : this.editors.get(id)?.view;
+    if (view === undefined) return;
+    (withReplace ? openReplace : openFind)(view);
   }
 
   /** Puts the keyboard focus in the focused pane's editor, if it shows one. */
