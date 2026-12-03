@@ -15,7 +15,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
 | M6        | Accepted by Felipe on 3 December 2026, all nine Fedora and four Windows checks passed; tagged `m6`   |
-| M7 to M11 | Not started                                                                                          |
+| M7        | Built; waiting for Felipe's checks on Fedora (MANUAL_TESTS M7)                                       |
+| M8 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
 
@@ -178,10 +179,26 @@ At the gate (Felipe, 3 December 2026): F-M6-1 to F-M6-9 on Fedora and W-M6-1 to 
 accepted M6; tagged `m6` on the merge of PR #23. Not released: stable stays on `v0.2.0` until
 Felipe asks for a release.
 
+## M7: search
+
+Branch `m7-search`. PLAN 4.7: find and replace in the note; search across all notes in a worker
+that reads the notes afresh for every search.
+
+| #   | Task                                                                                                                                       | State |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+| 1   | Match options (`search/match.ts`): match case, whole word, regex; unit tests, with CodeMirror's own search as the reference                | done  |
+| 2   | Find and replace in the note (`editor/find.ts`): a bar with the match count, the options, Enter and Shift+Enter, replace and replace all   | done  |
+| 3   | The search worker: which notes, their order, line snippets, the 1,000-match cap (`search/scan.ts`); one read per search, streaming, cancel | done  |
+| 4   | The search view: Ctrl+Shift+F, results in the sidebar after a 150 ms pause, grouped by note, a click opens the note at the match           | done  |
+| 5   | UI tests: a search after an edit, a synced change, an import and a deletion reflects each; Ctrl+F, Ctrl+H and Ctrl+Shift+F                 | done  |
+| 6   | Performance: the 500-note budget; the 5,000-note time recorded in DECISIONS                                                                | done  |
+| 7   | Screenshots, docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                                                         | done  |
+
 ## Next
 
-- If Felipe wants it: release M6 as `v0.3.0` (tabs, split view, the quick switcher, per-tab undo).
-- M7: search (PLAN 7), when Felipe says so.
+- M7 gate: Felipe runs the M7 checks in `docs/MANUAL_TESTS.md` on Fedora, in a Brave tab and in the
+  installed window (W-M7-1 waits for the M11 gate, with the other Windows checks since M6). On
+  acceptance, tag `m7`; then M8 (appearance and settings).
 
 ## Blockers
 

@@ -885,3 +885,114 @@ None added. First-screen JavaScript: 202.9 KB of 300 KB (196.1 KB at M5); precac
   name, a footer of key hints, and the "Create" row.
 - The gold line where a dragged tab will land.
 - "Split right" moving the tab, and the "+" button making a new note in a new tab.
+
+## M7: search
+
+### Decisions
+
+1. **Find in the note is `@codemirror/search` with Tamanduá's own bar** (`editor/find.ts`,
+   `editor/FindBar.svelte`, mounted in the editor's top panel). CodeMirror keeps the query, marks
+   every match in view and provides find next, find previous, replace and replace all; the bar only
+   edits the query and shows the count. It works in both modes and in a note opened as plain text.
+2. **Only PLAN 4.12's keys are bound**: Ctrl+F (find), Ctrl+H (find and replace), Escape (close).
+   CodeMirror's other search keys are not: Ctrl+G, F3, Ctrl+D and Ctrl+Shift+L are not in the plan,
+   and Ctrl+Alt+G is an AltGr combination. Ctrl+F shows the bar without its replace row, Ctrl+H
+   with it; both put the focus in the find field, and words selected on one line (100 characters
+   at most) become the query, as CodeMirror does. Enter and Shift+Enter step and wrap around; Enter
+   in the replace field replaces the selected match and moves on. A regular expression's
+   replacement may use `$1` and `$&`. From outside the editor, Ctrl+F and Ctrl+H open the bar of the
+   focused pane's note (app-wide actions `find` and `replace`).
+3. **The match count** reads "3 of 12" when the selection is on a match, "12 matches" otherwise,
+   "No results" and, for a broken expression, "Not a valid regular expression". It stops at
+   `FIND_COUNT_LIMIT` (1,000: "1000+ matches") and is counted again `FIND_COUNT_DELAY_MS` (100 ms)
+   after typing pauses, so typing with the bar open costs no scan per key.
+4. **Match colours without new theme variables**: other matches take `--highlight` with a 1 px gold
+   outline, so they differ from `==highlighted==` text; the selected match is dark green on gold
+   (5.6:1, PLAN 4.9).
+5. **One set of match rules for both searches** (`search/match.ts`, the same as CodeMirror's): text
+   is literal (CodeMirror's default would read `\n` as a line break; the bar turns that off); without
+   "match case" letters match in either case, accented ones included; accents always count
+   (`acao` does not find `ação`, unlike the quick switcher); "whole word" is CodeMirror's rule, with
+   letters, digits and `_` of any script as word characters; a regular expression is JavaScript's
+   with the `u` and `m` flags, may cross line breaks, and its empty matches are skipped. The unit
+   tests check that both searches find the same matches.
+6. **The all-notes search reads note texts only**, not names (the quick switcher finds names), and
+   not files, the settings item or anything in the Trash, a note inside a deleted folder included.
+7. **Results** come in path order (natural, case-insensitive, as the tree). Each line with a match is
+   one result with every match on it marked; a line longer than `SEARCH_SNIPPET_LENGTH` (160) is cut
+   around its first match, `SEARCH_SNIPPET_BEFORE` (40) characters before it, with an ellipsis on
+   each cut side; a match running past its line end is marked to the end of the line. A note's
+   header shows its name, its folder and its number of matches, and folds its lines.
+8. **The cap counts matches** (`SEARCH_MAX_MATCHES`, 1,000), across notes, not lines or notes; the
+   scan stops there, and the view says "Showing the first 1,000 matches. Add words to the search to
+   narrow it."
+9. **The worker opens the database for each search and closes it afterwards** (`readVault`): it
+   keeps nothing between searches (PLAN 4.7) and never stands in the way of a schema upgrade. It
+   reads `items` and `texts` with `getAll` in one read-only transaction. The page passes the
+   database's name and version, so the worker does not import `channel.ts`.
+10. **Streaming and cancelling.** The worker sends what it found after every `SEARCH_SLICE_MS`
+    (25 ms) of scanning, then yields; a newer search or a cancel that arrived meanwhile stops it.
+    The page drops results of a replaced search, and keeps the results on screen until the new
+    search sends its first, so the list does not flicker while typing. In practice a 2.5 MB vault is
+    scanned within one slice: the read dominates (see the budget below).
+11. **Freshness.** Before a search typed or changed by the user, the open notes' pending edits are
+    saved (`SaveRegistry.flushAll`). While the view shows, any change to the vault (`Session.index`
+    replaced: an edit saved, a deletion, an import, a change from another device) runs the query
+    again `SEARCH_REFRESH_MS` (1 s) later, without that flush, since the change was itself a write.
+    The UI tests cover a search after an edit, an import, a deletion and a restore, and on B after
+    a change synced from A.
+12. **The search view replaces the tree** (PLAN 4.1). The sidebar's search button toggles it;
+    Ctrl+Shift+F shows it, the sidebar too when hidden, and focuses its field with its text
+    selected; words selected on one line become the query. Results follow a pause of
+    `SEARCH_DEBOUNCE_MS` (150 ms); Enter searches at once; Escape goes back to the tree. The query
+    and options stay for the session, not across reloads.
+13. **Opening at a match.** A click opens the note in the focused pane (Ctrl+click in a new tab, as
+    in the tree), selects the match, centres it and puts the focus in the text. The session keeps
+    the match until the note's editor has registered (`Session.openAt`); if the text changed since
+    the search read it, the range is kept inside the note.
+14. **User Timing entries** (`tamandua-search-start`, `-first`, `-done`, the last with the worker's
+    read and total times) mark each search, for the performance test; each search replaces the
+    previous entries.
+
+### Search budget (PLAN 8), measured on 3 December 2026
+
+The development machine (Fedora 45, Intel Core i7-12700H), Chromium from Playwright, through the
+search view (`tests/perf/search.spec.ts`): notes of about 5 KB written into the profile's IndexedDB,
+each query searched seven times, medians in ms (worst in brackets). "Done" runs from the start of a
+search to its last results painted; "read" is the worker's `getAll` of `items` and `texts`. The
+first results arrive with the last ones at both sizes: the scan fits in one slice.
+
+| Vault                | Query                         | Done      | Read |
+| -------------------- | ----------------------------- | --------- | ---- |
+| 500 notes, 2.4 MB    | a word in one note in ten     | 51 (73)   | 39   |
+| 500 notes            | a word once in every note     | 52 (75)   | 36   |
+| 500 notes            | a word in no note             | 52 (55)   | 37   |
+| 500 notes            | a word on every line (capped) | 48 (62)   | 39   |
+| 5,000 notes, 23.7 MB | a word in one note in ten     | 303 (347) | 271  |
+| 5,000 notes          | a word once in every note     | 291 (337) | 271  |
+| 5,000 notes          | a word in no note             | 290 (303) | 274  |
+| 5,000 notes          | a word on every line (capped) | 287 (301) | 276  |
+
+Budget for 500 notes: first results within 150 ms and complete within 500 ms: met. 5,000 notes has
+no budget; at about 0.3 s, nearly all of it reading from IndexedDB, the simple design of PLAN 4.7
+reaches well past the expected vault. Felipe's laptop in Brave is the reference (PLAN 8).
+
+### Dependency added in M7
+
+| Package            | Version | Licence | Purpose                                                              | Ships                                       |
+| ------------------ | ------- | ------- | -------------------------------------------------------------------- | ------------------------------------------- |
+| @codemirror/search | 6.7.3   | MIT     | Find and replace in the note: the query state, match marks, commands | yes: on the first screen, with the find bar |
+
+First-screen JavaScript with all of M7: 214.7 KB of 300 KB (202.9 KB at M6); precache 2,349.8 KB
+of 5,120 KB. The search worker is its own file, loaded on the first search.
+
+`npm audit --omit=dev`: 0 vulnerabilities. `npm audit` (development tools included): 19, as at M5;
+none ships.
+
+### Copied from Obsidian, not verified against the screenshots
+
+- The find bar across the top of the editor, with the count inside the field, arrows, a close button
+  and the replace row under it.
+- The option buttons "Aa", "ab" and ".*" (their look follows VS Code's; Obsidian's bar has fewer).
+- The search view: the field, the options, a summary line, results grouped under each note's name
+  with its match count, foldable, each line with its matches in bold on the highlight colour.

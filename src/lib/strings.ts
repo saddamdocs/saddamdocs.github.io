@@ -64,7 +64,7 @@ export const sidebar = {
   newNote: 'New note',
   newFolder: 'New folder',
   newSubfolder: 'New folder inside',
-  search: 'Search all notes (coming in M7)',
+  search: 'Search all notes (Ctrl+Shift+F)',
   calendar: 'Calendar (coming in M9)',
   trash: 'Trash',
   settings: 'Settings',
@@ -80,6 +80,7 @@ export const sidebar = {
   pathCopied: 'Path copied',
   sameName: 'Another item here has the same name, apart from letter case',
   trashTitle: 'Trash',
+  searchTitle: 'Search',
   trashEmpty: 'The Trash is empty.',
   backToNotes: 'Back to notes',
   restore: 'Restore',
@@ -162,6 +163,50 @@ export const switcher = {
   hintNewTab: 'Ctrl+Enter in a new tab',
   hintCreate: 'Enter to create',
   hintClose: 'Esc to close',
+} as const;
+
+/** Texts of the search across all notes, in the sidebar (PLAN 4.7, Ctrl+Shift+F). */
+export const searchView = {
+  placeholder: 'Search all notes',
+  label: 'Search all notes',
+  clear: 'Clear',
+  results: 'Search results',
+  searching: 'Searching…',
+  noResults: 'No results',
+  invalid: 'Not a valid regular expression',
+  failed: 'Search failed: ',
+  summary: (matches: number, notes: number) =>
+    `${matches === 1 ? '1 match' : `${String(matches)} matches`} in ${
+      notes === 1 ? '1 note' : `${String(notes)} notes`
+    }`,
+  capped: (n: number) =>
+    `Showing the first ${n.toLocaleString('en')} matches. Add words to the search to narrow it.`,
+  matchesInNote: (n: number) => (n === 1 ? '1 match' : `${String(n)} matches`),
+  collapse: 'Collapse',
+  expand: 'Expand',
+  backToNotes: 'Back to notes',
+} as const;
+
+/** Texts of find and replace in the note (PLAN 4.7, Ctrl+F and Ctrl+H). */
+export const find = {
+  label: 'Find and replace',
+  find: 'Find',
+  replace: 'Replace',
+  previous: 'Previous match (Shift+Enter)',
+  next: 'Next match (Enter)',
+  matchCase: 'Match case',
+  wholeWord: 'Whole word',
+  regexp: 'Regular expression',
+  showReplace: 'Show replace (Ctrl+H)',
+  hideReplace: 'Hide replace',
+  replaceOne: 'Replace',
+  replaceAll: 'Replace all',
+  close: 'Close (Esc)',
+  noResults: 'No results',
+  invalid: 'Not a valid regular expression',
+  position: (current: number, total: number) => `${String(current)} of ${String(total)}`,
+  total: (n: number) => (n === 1 ? '1 match' : `${String(n)} matches`),
+  capped: (n: number) => `${String(n)}+ matches`,
 } as const;
 
 /** Texts of files in the vault (PLAN 4.3). */

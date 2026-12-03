@@ -8,7 +8,8 @@
  *
  * Parser: `editor/language.ts` (CommonMark, GFM and Tamanduá's extensions, PLAN 6.1).
  *
- * Talks to: CodeMirror packages, `editor/language.ts`, `editor/typing.ts`, `livePreview/inline.ts`.
+ * Talks to: CodeMirror packages, `editor/language.ts`, `editor/typing.ts`, `livePreview/inline.ts`,
+ * `editor/find.ts`.
  * The UI passes callbacks for changes, blur, position and the mode switch.
  */
 
@@ -25,6 +26,7 @@ import {
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { codeHighlight } from './codeLanguages.ts';
+import { findInNote } from './find.ts';
 import { markdownReadOnly, markdownSupport } from './language.ts';
 import { inlinePreview } from './livePreview/inline.ts';
 import { linkOpening } from './linkOpening.ts';
@@ -186,6 +188,8 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
     markdown,
     // PLAN 4.6: Ctrl+click opens http, https and mailto links, in both modes.
     linkOpening(),
+    // PLAN 4.7: Ctrl+F and Ctrl+H, in both modes and in a large note too.
+    findInNote(),
     keymap.of([
       {
         key: 'Mod-s',

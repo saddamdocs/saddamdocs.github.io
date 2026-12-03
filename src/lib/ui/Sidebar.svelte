@@ -1,11 +1,12 @@
 <!--
   @component
   The sidebar (PLAN 4.1): the buttons new note, new folder, search, calendar, Trash and settings;
-  below them the vault's name and its tree, or the Trash. Search (M7), calendar (M9) and settings
-  (M8) are shown disabled until their milestones. Resizable from 180 to 480 px by its right edge.
+  below them the vault's name and its tree, the search across all notes (PLAN 4.7), or the Trash.
+  The calendar (M9) is shown disabled until its milestone. Resizable from 180 to 480 px by its
+  right edge.
 
-  Talks to: `app/session.svelte.ts`, `FileTree.svelte`, `TrashView.svelte`, `strings.ts`,
-  `workspace/model.ts` for the width limits.
+  Talks to: `app/session.svelte.ts`, `FileTree.svelte`, `SearchView.svelte`, `TrashView.svelte`,
+  `strings.ts`, `workspace/model.ts` for the width limits.
 -->
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
@@ -13,6 +14,7 @@
   import { SIDEBAR_LIMITS } from '../workspace/model.ts';
   import FileTree from './FileTree.svelte';
   import Icon, { type IconName } from './Icon.svelte';
+  import SearchView from './SearchView.svelte';
   import TrashView from './TrashView.svelte';
 
   interface Props {
@@ -37,7 +39,16 @@
       run: () => void session.newFolder(),
       testid: 'new-folder',
     },
-    { icon: 'search', label: t.search, testid: 'search' },
+    {
+      icon: 'search',
+      label: t.search,
+      run: () => {
+        if (session.sidebarView === 'search') session.sidebarView = 'tree';
+        else session.openSearch();
+      },
+      pressed: session.sidebarView === 'search',
+      testid: 'search',
+    },
     { icon: 'calendar', label: t.calendar, testid: 'calendar' },
     {
       icon: 'trash',
@@ -107,6 +118,9 @@
   {#if session.sidebarView === 'trash'}
     <h2 class="title">{t.trashTitle}</h2>
     <TrashView {session} />
+  {:else if session.sidebarView === 'search'}
+    <h2 class="title">{t.searchTitle}</h2>
+    <SearchView {session} />
   {:else}
     <h2 class="title">{t.vaultName}</h2>
     <FileTree {session} />
