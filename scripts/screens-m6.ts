@@ -71,6 +71,12 @@ try {
   await tab.click({ button: 'right' });
   await shot('m6-tab-menu');
   await page.keyboard.press('Escape');
+
+  await page.keyboard.press('Control+o');
+  await page.getByTestId('switcher-input').fill('pa');
+  await shot('m6-switcher');
+  await page.getByTestId('switcher-input').fill('Ideias novas');
+  await shot('m6-switcher-create');
 } finally {
   await browser.close();
 }
