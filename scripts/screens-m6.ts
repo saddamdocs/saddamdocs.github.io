@@ -52,9 +52,15 @@ try {
   await page.getByTestId('import-summary').getByRole('button', { name: 'Close' }).click();
   await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).click();
 
-  await newNote(page, 'Plano de ação', '# Plano de ação\n\n- Revisar o orçamento\nLigar para a Ana\n');
+  await newNote(
+    page,
+    'Plano de ação',
+    '# Plano de ação\n\n- Revisar o orçamento\nLigar para a Ana\n',
+  );
   await newNote(page, 'Inbox', 'Things to sort out later.\n');
-  await page.locator('[role="treeitem"]', { hasText: 'Kitchen sink' }).click({ modifiers: ['Control'] });
+  await page
+    .locator('[role="treeitem"]', { hasText: 'Kitchen sink' })
+    .click({ modifiers: ['Control'] });
   await shot('m6-tabs');
 
   await page.getByTestId('split-button').click();
@@ -65,7 +71,6 @@ try {
   await tab.click({ button: 'right' });
   await shot('m6-tab-menu');
   await page.keyboard.press('Escape');
-}
-finally {
+} finally {
   await browser.close();
 }
