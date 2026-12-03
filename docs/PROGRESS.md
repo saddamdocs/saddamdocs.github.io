@@ -14,7 +14,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
 | M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
-| M6        | Built; waiting for Felipe's checks on Fedora and Windows (MANUAL_TESTS M6)                           |
+| M6        | Accepted by Felipe on 3 December 2026, all nine Fedora and four Windows checks passed; tagged `m6`   |
 | M7 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -173,10 +173,15 @@ installed window, on Fedora and on Windows.
 | 8   | UI tests: tabs, splitting, moving tabs between panes, workspace restore, a test per shortcut; screenshots                                                       | done  |
 | 9   | Docs (ARCHITECTURE how-to for a shortcut, DECISIONS, MANUAL_TESTS with the Windows checks) and gate                                                             | done  |
 
+At the gate (Felipe, 3 December 2026): F-M6-1 to F-M6-9 on Fedora and W-M6-1 to W-M6-4 on Windows
+(Portuguese layout, AltGr included) passed, each in a Brave tab and in the installed window. Felipe
+accepted M6; tagged `m6` on the merge of PR #23. Not released: stable stays on `v0.2.0` until
+Felipe asks for a release.
+
 ## Next
 
-- M6 gate: Felipe runs the M6 checks in `docs/MANUAL_TESTS.md` (Fedora, then Windows, each in a
-  Brave tab and in the installed window). On acceptance, tag `m6`; then M7 (search).
+- If Felipe wants it: release M6 as `v0.3.0` (tabs, split view, the quick switcher, per-tab undo).
+- M7: search (PLAN 7), when Felipe says so.
 
 ## Blockers
 
