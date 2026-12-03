@@ -132,10 +132,36 @@ export const status = {
   words: (n: number) => (n === 1 ? '1 word' : `${String(n)} words`),
   closeTab: 'Close',
   noNote: 'No note open',
-  emptyPane: 'Open a note from the sidebar, or create one with New note.',
+  emptyPane: 'Open a note from the sidebar or with Ctrl+O, or create one with New note.',
   openFailed: 'Could not open the note: ',
   largeNote:
     'This note is very long, so it is shown as plain text: no live preview or colours while it is open.',
+} as const;
+
+/** Texts of tabs, panes and the split view (PLAN 4.6). */
+export const tabs = {
+  newTab: 'New note in a new tab',
+  splitRight: 'Split right',
+  closeSplit: 'Close the split',
+  moveToLeft: 'Move to the left pane',
+  moveToRight: 'Move to the right pane',
+  textColor: 'Text colour (coming in M10)',
+  leftPane: 'Left pane',
+  rightPane: 'Right pane',
+  divider: 'Resize the panes',
+} as const;
+
+/** Texts of the quick switcher (PLAN 4.6). */
+export const switcher = {
+  label: 'Quick switcher',
+  placeholder: 'Find or create a note…',
+  noMatch: 'No note matches.',
+  create: (name: string) => `Create “${name}”`,
+  hintNavigate: '↑↓ to move',
+  hintOpen: 'Enter to open',
+  hintNewTab: 'Ctrl+Enter in a new tab',
+  hintCreate: 'Enter to create',
+  hintClose: 'Esc to close',
 } as const;
 
 /** Texts of files in the vault (PLAN 4.3). */

@@ -164,9 +164,9 @@ installed window, on Fedora and on Windows.
 | #   | Task                                                                                                                                                            | State |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | 1   | Workspace model: the second pane (split, close the split, reorder and move tabs, focus, cycle, divider); unit tests                                             | done  |
-| 2   | Open editors per note: every open note's editor, saver, save state and word count; sync reaches an editor in either pane; undo history kept while a tab is open |       |
-| 3   | Split view: a pane component with its banners, the divider (drag, 320 px minimum, double-click), focus follows the pane used                                    |       |
-| 4   | Tab bar: drag to reorder, to the other pane and to the right edge; "Split right" and "Move to the other pane"; the split, new-note and text-colour buttons      |       |
+| 2   | Open editors per note: every open note's editor, saver, save state and word count; sync reaches an editor in either pane; undo history kept while a tab is open | done  |
+| 3   | Split view: a pane component with its banners, the divider (drag, 320 px minimum, double-click), focus follows the pane used                                    | done  |
+| 4   | Tab bar: drag to reorder, to the other pane and to the right edge; "Split right" and "Move to the other pane"; the split, new-note and text-colour buttons      | done  |
 | 5   | Quick switcher (Ctrl+O): fuzzy matching with unit tests; Enter, Ctrl+Enter, create when nothing matches                                                         |       |
 | 6   | Link opening: Ctrl+click on `http`, `https` and `mailto` links, in text and in drawn tables                                                                     |       |
 | 7   | The shortcuts of PLAN 4.12 for every feature built so far, app-wide, with the matcher of spike B                                                                |       |

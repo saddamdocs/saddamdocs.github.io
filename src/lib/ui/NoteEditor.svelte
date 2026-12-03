@@ -6,7 +6,12 @@
   letting go. A note too long for the Markdown parser opens as plain text with a notice above it
   (PLAN 8, `isLargeNote`).
 
-  The parent mounts one per tab and keys it by tab and note, so props never change under it.
+  An editor exists only while its tab shows. When the tab stops showing (another tab activated, or
+  the tab moved to the other pane), the session keeps the editor's state with its undo history, and
+  the next editor of that tab starts from it (PLAN 4.2). It first waits for the previous editor of
+  the note to finish saving, so it never reads a text older than what that editor held.
+
+  The parent mounts one per showing tab and keys it by tab and note, so props never change under it.
 
   Talks to: `editor/setup.ts`, `editor/vaultImages.ts` (images in live preview),
   `editor/pasteImages.ts` (pasted and dropped images),
@@ -17,7 +22,7 @@
   import type { EditorView } from '@codemirror/view';
   import type { Session } from '../app/session.svelte.ts';
   import { NoteSaver } from '../autosave/controller.ts';
-  import { createEditor, isLargeNote, setEditorMode } from '../editor/setup.ts';
+  import { createEditor, isLargeNote, keepEditorState, setEditorMode } from '../editor/setup.ts';
   import { imageHost } from '../editor/livePreview/images.ts';
   import { imagePasting } from '../editor/pasteImages.ts';
   import { redrawImagesOnChange, vaultImageHost } from '../editor/vaultImages.ts';
@@ -32,8 +37,10 @@
     session: Session;
     /** The tab this editor shows. */
     tab: Tab;
+    /** The index of the pane it is in; the editor takes the keyboard focus only in the focused one. */
+    pane: number;
   }
-  let { session, tab }: Props = $props();
+  let { session, tab, pane }: Props = $props();
   let host: HTMLDivElement | undefined = $state();
   /** The editor, once the note's text has been read. */
   let editorView: EditorView | null = $state.raw(null);
@@ -50,6 +57,7 @@
     const element = host;
     if (element === undefined) return;
     const { id: tabId, itemId, cursor, scroll, mode } = untrack(() => tab);
+    const paneIndex = untrack(() => pane);
     let view: EditorView | null = null;
     let saver: NoteSaver | null = null;
     let closed = false;
@@ -74,62 +82,79 @@
         );
     };
 
-    void session.vault.readText(itemId).then(
-      (text) => {
-        if (closed) return;
-        const current = (): string => view?.state.doc.toString() ?? text ?? '';
-        const newSaver = new NoteSaver(itemId, session.vault, current, (state) => {
-          session.saveState = state;
-        });
-        saver = newSaver;
-        session.saves.add(newSaver);
-        session.focusedSaver = newSaver;
-        session.saveState = newSaver.current;
-        plain = isLargeNote(text ?? '');
-        view = createEditor(
-          element,
-          text ?? '',
-          cursor,
-          plain ? 'plain' : mode,
-          {
-            onEdit: () => {
-              newSaver.edit();
-              // Counting a long note's words on every key would cost a frame (PLAN 8, typing
-              // budget): the count follows once typing pauses.
-              clearTimeout(countTimer);
-              countTimer = setTimeout(() => {
-                if (!closed) session.wordCount = countWords(current());
-              }, WORD_COUNT_DELAY_MS);
-              // PLAN 4.3: a note edited and then left alone for 5 minutes gets a snapshot.
-              editedSinceSnapshot = true;
-              clearTimeout(idleTimer);
-              idleTimer = setTimeout(() => snapshot('idle'), SNAPSHOT_IDLE_MS);
-            },
-            onBlur: () => newSaver.flush(),
-            // PLAN 4.4: Ctrl+S saves now and asks sync to upload now.
-            onSaveNow: () => void session.saveAndSync(),
-            onPosition: (c, s) => session.rememberPosition(tabId, c, s),
-            // Ctrl+E in a large note says why the mode does not change.
-            onToggleMode: () => {
-              if (plain) session.notify(t.largeNote);
-              else session.toggleTabMode(tabId);
-            },
+    const open = async (): Promise<void> => {
+      // The note's previous editor (this tab's, or the same tab in the other pane) saves first.
+      const clean = await session.settled(itemId);
+      const stored = (await session.vault.readText(itemId)) ?? '';
+      if (closed) return;
+      const kept = session.takeTabState(tabId);
+      // A kept editor whose last save failed holds edits the stored text lacks: keep them and save
+      // again (PLAN 4.4). Otherwise the stored text is the truth, and is put into the kept editor.
+      const keepLocal = !clean && kept !== undefined;
+      const current = (): string => view?.state.doc.toString() ?? stored;
+      const newSaver = new NoteSaver(itemId, session.vault, current, (state) =>
+        session.setNoteStatus(itemId, { save: state }),
+      );
+      saver = newSaver;
+      plain = isLargeNote(stored);
+      view = createEditor(
+        element,
+        keepLocal ? null : stored,
+        cursor,
+        plain ? 'plain' : mode,
+        {
+          onEdit: () => {
+            newSaver.edit();
+            // Counting a long note's words on every key would cost a frame (PLAN 8, typing
+            // budget): the count follows once typing pauses.
+            clearTimeout(countTimer);
+            countTimer = setTimeout(() => {
+              if (!closed) session.setNoteStatus(itemId, { words: countWords(current()) });
+            }, WORD_COUNT_DELAY_MS);
+            // PLAN 4.3: a note edited and then left alone for 5 minutes gets a snapshot.
+            editedSinceSnapshot = true;
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => snapshot('idle'), SNAPSHOT_IDLE_MS);
           },
-          [
-            imageHost.of(vaultImageHost(session.vault, itemId)),
-            imagePasting((files) => session.storePastedImages(itemId, files)),
-          ],
-        );
-        stopImages = redrawImagesOnChange(view, session.vault, itemId);
-        editorView = view;
-        session.focusedEditor = { itemId, view };
-        view.scrollDOM.scrollTop = scroll;
-        session.wordCount = countWords(text ?? '');
-        // A note just created has its name field focused in the tree; leave the focus there.
-        if (session.renaming === null) view.focus();
-      },
-      (error: unknown) =>
-        session.notify(t.openFailed + (error instanceof Error ? error.message : String(error))),
+          onBlur: () => newSaver.flush(),
+          // PLAN 4.4: Ctrl+S saves now and asks sync to upload now.
+          onSaveNow: () => void session.saveAndSync(),
+          onPosition: (c, s) => session.rememberPosition(tabId, c, s),
+          // Ctrl+E in a large note says why the mode does not change.
+          onToggleMode: () => {
+            if (plain) session.notify(t.largeNote);
+            else session.toggleTabMode(tabId);
+          },
+        },
+        [
+          imageHost.of(vaultImageHost(session.vault, itemId)),
+          imagePasting((files) => session.storePastedImages(itemId, files)),
+        ],
+        kept,
+      );
+      session.editorOpened(itemId, tabId, view, newSaver);
+      if (keepLocal) newSaver.edit();
+      stopImages = redrawImagesOnChange(view, session.vault, itemId);
+      editorView = view;
+      view.scrollDOM.scrollTop = scroll;
+      session.setNoteStatus(itemId, { words: countWords(view.state.doc.toString()) });
+      // Only the focused pane's editor takes the focus; a note just created has its name field
+      // focused in the tree, so the focus stays there.
+      if (session.renaming === null && session.workspace.focused === paneIndex) view.focus();
+
+      // Sync writes a remote change straight to storage while no editor of the note is
+      // registered (PLAN 6.3). One that landed between the read above and the registration would
+      // leave this editor showing the older text, and the next keystroke would save over it. Now
+      // that sync sees the editor, read once more and take such a change in, as sync would have.
+      if (keepLocal) return;
+      const loaded = view.state.doc.toString();
+      const again = (await session.vault.readText(itemId)) ?? '';
+      if (!closed && again !== stored && view.state.doc.toString() === loaded) {
+        session.setEditorText(itemId, again);
+      }
+    };
+    open().catch((error: unknown) =>
+      session.notify(t.openFailed + (error instanceof Error ? error.message : String(error))),
     );
 
     return () => {
@@ -139,17 +164,11 @@
       stopImages?.();
       // PLAN 4.3: a snapshot when the tab closes.
       snapshot('close');
-      if (session.focusedEditor?.view === view) session.focusedEditor = null;
       editorView = null;
-      const s = saver;
       const v = view;
-      if (s !== null) {
+      if (v !== null && saver !== null) {
         // Save before letting go; the view's last state stays readable after destroy().
-        if (session.focusedSaver === s) session.focusedSaver = null;
-        void s.flushAndWait().finally(() => {
-          s.dispose();
-          session.saves.remove(s);
-        });
+        session.editorClosed(itemId, v, saver, () => keepEditorState(v));
       }
       v?.destroy();
     };
