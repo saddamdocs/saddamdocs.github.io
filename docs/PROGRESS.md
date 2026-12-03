@@ -191,12 +191,12 @@ that reads the notes afresh for every search.
 | 3   | The search worker: which notes, their order, line snippets, the 1,000-match cap (`search/scan.ts`); one read per search, streaming, cancel | done  |
 | 4   | The search view: Ctrl+Shift+F, results in the sidebar after a 150 ms pause, grouped by note, a click opens the note at the match           | done  |
 | 5   | UI tests: a search after an edit, a synced change, an import and a deletion reflects each; Ctrl+F, Ctrl+H and Ctrl+Shift+F                 | done  |
-| 6   | Performance: the 500-note budget; the 5,000-note time recorded in DECISIONS                                                                |       |
+| 6   | Performance: the 500-note budget; the 5,000-note time recorded in DECISIONS                                                                | done  |
 | 7   | Screenshots, docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                                                         |       |
 
 ## Next
 
-- M7 task 6: the search budgets.
+- M7 task 7: screenshots, docs and the gate.
 
 ## Blockers
 
