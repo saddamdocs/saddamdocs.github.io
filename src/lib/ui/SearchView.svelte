@@ -19,7 +19,7 @@
   `config.ts`, `Icon.svelte`.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import type { Session } from '../app/session.svelte.ts';
   import { SEARCH_DEBOUNCE_MS, SEARCH_REFRESH_MS } from '../config.ts';
@@ -67,9 +67,12 @@
     if (saveFirst) await session.saves.flushAll();
     // A newer search may have started while the edits were being saved.
     if (query !== session.searchQuery || options !== session.searchOptions) return;
+    performance.clearMarks(MARK_START);
+    performance.mark(MARK_START);
     let first = true;
     const search = searchAllNotes(session.vault.db, query, options, (notes) => {
       results = first ? [...notes] : [...results, ...notes];
+      if (first) measureWhenShown(MEASURE_FIRST, null);
       first = false;
     });
     running = search;
@@ -78,6 +81,7 @@
       if (done === null) return;
       if (first) results = [];
       summary = done;
+      measureWhenShown(MEASURE_DONE, done);
     } catch (error) {
       failure = error instanceof Error ? error.message : String(error);
       session.reportSearchFailure(error);
@@ -87,6 +91,25 @@
         searching = false;
       }
     }
+  }
+
+  /**
+   * User Timing entries for the search budget of PLAN 8 (`tests/perf/search.spec.ts` reads them):
+   * from the start of a search, its pending edits saved, to its first results on screen and to its
+   * last. Each search replaces the entries of the one before.
+   */
+  const MARK_START = 'tamandua-search-start';
+  const MEASURE_FIRST = 'tamandua-search-first';
+  const MEASURE_DONE = 'tamandua-search-done';
+
+  /** Records a measure from the search's start once the results are painted. */
+  function measureWhenShown(name: string, detail: SearchSummary | null): void {
+    void tick().then(() =>
+      requestAnimationFrame(() => {
+        performance.clearMeasures(name);
+        performance.measure(name, { start: MARK_START, detail });
+      }),
+    );
   }
 
   /** Runs a search after a delay; a later call replaces an earlier one. */
