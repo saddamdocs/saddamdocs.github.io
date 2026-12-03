@@ -69,9 +69,13 @@ describe('externalHref (PLAN 4.6: http, https and mailto only)', () => {
     expect(externalHref('mailto:someone@example.org')).toBe('mailto:someone@example.org');
   });
 
-  it('completes GFM’s bare forms', () => {
-    expect(externalHref('www.example.org')).toBe('http://www.example.org/');
+  it('completes GFM’s bare forms; `www.` takes the page’s scheme', () => {
+    expect(externalHref('www.example.org/a', 'https://app.example/x/')).toBe(
+      'https://www.example.org/a',
+    );
     expect(externalHref('someone@example.org')).toBe('mailto:someone@example.org');
+    // Outside a page there is no scheme to take.
+    expect(externalHref('www.example.org', undefined)).toBeNull();
   });
 
   it('refuses every other scheme and every relative path', () => {
