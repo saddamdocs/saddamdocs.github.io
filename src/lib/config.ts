@@ -196,3 +196,16 @@ export const SEARCH_SNIPPET_LENGTH = 160;
  * Range: 10 to 80; must stay well under `SEARCH_SNIPPET_LENGTH`.
  */
 export const SEARCH_SNIPPET_BEFORE = 40;
+
+/**
+ * The longest selection Ctrl+Shift+F puts into the all-notes search as its query, in characters,
+ * as CodeMirror does for find in the note (PLAN 4.7). A longer selection is rarely a query.
+ */
+export const SEARCH_PREFILL_MAX = 100;
+
+/**
+ * How long the search view waits after a change to the vault before it runs its query again, in
+ * ms (PLAN 4.7: results show the current notes). Changes come in bursts (typing saves about once
+ * a second, an import many at once); one search after the burst is enough. Range: 300 to 3,000.
+ */
+export const SEARCH_REFRESH_MS = 1000;

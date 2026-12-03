@@ -9,7 +9,7 @@
  * (`ui/FileTree.svelte`). Ctrl+S, Ctrl+E, Ctrl+F and Ctrl+H are bound in the editor too
  * (`editor/find.ts` for the last two), so they work the same with the focus inside it; here they
  * serve the rest of the window, where Ctrl+F and Ctrl+H open the find bar of the focused pane's
- * note. Later milestones add theirs: font size and appearance (M8), the calendar (M9), text colour
+ * note. Ctrl+Shift+F opens the search across all notes from anywhere. Later milestones add theirs: font size and appearance (M8), the calendar (M9), text colour
  * and printing (M10).
  *
  * Talks to: `app/keys.ts`.
@@ -31,6 +31,7 @@ export type ShortcutAction =
   | 'toggle-mode'
   | 'find'
   | 'replace'
+  | 'search-all'
   | 'settings'
   | 'toggle-sidebar';
 
@@ -61,6 +62,7 @@ export const APP_SHORTCUTS: readonly AppShortcut[] = [
   bind('Ctrl+E', 'toggle-mode'),
   bind('Ctrl+F', 'find'),
   bind('Ctrl+H', 'replace'),
+  bind('Ctrl+Shift+F', 'search-all'),
   bind('Ctrl+,', 'settings'),
   bind('Ctrl+\\', 'toggle-sidebar'),
 ];
