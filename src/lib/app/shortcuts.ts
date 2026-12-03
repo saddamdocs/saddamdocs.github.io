@@ -6,9 +6,11 @@
  * Only the shortcuts of features that exist are here. Those that act inside one component are
  * bound there and are not repeated: Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z in
  * the editor (`editor/setup.ts`, `editor/typing.ts`), F2 and Delete in the tree
- * (`ui/FileTree.svelte`). Ctrl+S and Ctrl+E are bound in the editor too, so they work the same
- * with the focus inside it; here they serve the rest of the window. Later milestones add theirs:
- * search (M7), font size and appearance (M8), the calendar (M9), text colour and printing (M10).
+ * (`ui/FileTree.svelte`). Ctrl+S, Ctrl+E, Ctrl+F and Ctrl+H are bound in the editor too
+ * (`editor/find.ts` for the last two), so they work the same with the focus inside it; here they
+ * serve the rest of the window, where Ctrl+F and Ctrl+H open the find bar of the focused pane's
+ * note. Later milestones add theirs: font size and appearance (M8), the calendar (M9), text colour
+ * and printing (M10).
  *
  * Talks to: `app/keys.ts`.
  */
@@ -27,6 +29,8 @@ export type ShortcutAction =
   | 'focus-right'
   | 'save'
   | 'toggle-mode'
+  | 'find'
+  | 'replace'
   | 'settings'
   | 'toggle-sidebar';
 
@@ -55,6 +59,8 @@ export const APP_SHORTCUTS: readonly AppShortcut[] = [
   bind('Alt+2', 'focus-right'),
   bind('Ctrl+S', 'save', true),
   bind('Ctrl+E', 'toggle-mode'),
+  bind('Ctrl+F', 'find'),
+  bind('Ctrl+H', 'replace'),
   bind('Ctrl+,', 'settings'),
   bind('Ctrl+\\', 'toggle-sidebar'),
 ];
