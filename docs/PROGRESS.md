@@ -12,7 +12,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M3a       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
 | M3b       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
 | M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
-| M4        | Accepted by Felipe on 2 December 2026; tagged `m4`                                                   |
+| M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
 | M6 to M11 | Not started                                                                                          |
 
@@ -151,13 +151,14 @@ At the gate (Felipe, 3 December 2026): F-M5-1 to F-M5-3 and F-M5-5 to F-M5-9 pas
 dropping an image or a PDF showed the forbidden cursor and did nothing. Cause and fix: DECISIONS,
 M5 decision 22 (branch `m5-drop-fix`). F-M5-4 passed on next after the fix; Felipe accepted M5 on
 3 December 2026. Tagged `m5`; released as `v0.2.0` (PR `release-v0.2.0`), the first stable release
-with live preview. Stable was on `v0.1.0` until Felipe runs "Deploy stable" with `v0.2.0`.
+with live preview. Felipe deployed `v0.2.0` to stable on 3 December 2026 (stable had been on
+`v0.1.0` since 2 December). F-M4-5 (lists), left unticked at the M4 gate, passed on `v0.2.0` the
+same day, so every M4 and M5 check has passed.
 
 ## Next
 
-- Felipe runs "Deploy stable" in the stable repository with `v0.2.0`.
-- F-M4-5 (lists) was left unticked at the M4 gate; worth a second look with the M5 build.
-- Then M6.
+- M6: tabs, split view and navigation (PLAN 7). Branch `m6-<name>`. It is a Windows gate: Felipe
+  checks the shortcuts in a Brave tab and in the installed window, on Fedora and on Windows.
 
 ## Blockers
 
