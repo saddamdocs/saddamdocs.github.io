@@ -766,6 +766,16 @@ app (Settings → About, M11). M3c accepted.
     new version is ready, registration failed) now wait for the notice on screen to leave; a notice
     the user caused still replaces it at once. A unit test of `Notices` was not added: unit tests
     run without the Svelte compiler, and the class keeps its state in a rune.
+22. **The editor accepts a drag that carries files** (F-M5-4 failed at the M5 gate, 3 December
+    2026). The shell's guard (PLAN 5.10) refused every `dragover` reaching the document, the
+    editor's included, so the browser showed the forbidden cursor and never sent the drop; the UI
+    test had dispatched only the `drop`. The editor now listens on its outer element, in the
+    capture phase: a drag with files is accepted as a copy and kept from the document, and a drop
+    anywhere over the editor, below the last line too, is stored and linked at the nearest
+    position. Capture also keeps the files from CodeMirror's own drop handler, which reads dropped
+    files as text. Text drags are unchanged. The UI test now sends the `dragover` to the element
+    under the pointer and fails on the old code; Chrome ignores a drop effect set on a script-made
+    DataTransfer, so it checks that the drag-over did not reach the document's guard.
 
 ### Typing budget (PLAN 8), measured on 2 December 2026
 
