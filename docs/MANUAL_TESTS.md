@@ -409,44 +409,44 @@ notes first, two of them in a folder, one named with an accent ("Plano de ação
 
 ### Fedora
 
-- [ ] **F-M6-1 Tabs.** Click a note, then Ctrl+click two others: three tabs. Click a note that is
+- [x] **F-M6-1 Tabs.** Click a note, then Ctrl+click two others: three tabs. Click a note that is
       already open: its tab is focused, no second tab. Drag a tab to another place in the bar: a
       gold line shows where it lands. Middle-click a tab: it closes.
-- [ ] **F-M6-2 Split view.** Press the split button at the right of the tab bar: a second pane. Type
+- [x] **F-M6-2 Split view.** Press the split button at the right of the tab bar: a second pane. Type
       in each pane; the status bar follows the pane you are in. Drag the divider: neither pane gets
       narrower than about a third of a laptop screen; double-click it: back to half. Drag a tab from
       one pane to the other, and drag the last tab out of a pane: that pane closes.
-- [ ] **F-M6-3 Restore.** With two panes, several tabs and the divider off-centre, close the window
+- [x] **F-M6-3 Restore.** With two panes, several tabs and the divider off-centre, close the window
       and open it again: the same panes, tabs, divider, active tabs and cursor positions.
-- [ ] **F-M6-4 Undo per tab.** Type something in a note, switch to another tab and back, and press
+- [x] **F-M6-4 Undo per tab.** Type something in a note, switch to another tab and back, and press
       Ctrl+Z: your typing is undone. Close the tab, reopen the note, Ctrl+Z: nothing happens.
-- [ ] **F-M6-5 Quick switcher.** Ctrl+O, type `acao`: "Plano de ação" is listed with "ação" in bold;
+- [x] **F-M6-5 Quick switcher.** Ctrl+O, type `acao`: "Plano de ação" is listed with "ação" in bold;
       Enter opens it with the cursor in the note. Ctrl+O, type part of the folder's name and part of
       a note's name in it: the note is found. Ctrl+O, type a name that matches nothing, Enter: a new
       note with that name, outside any folder.
-- [ ] **F-M6-6 Shortcuts in a Brave tab.** Each of these does its job and Brave does nothing of its
+- [x] **F-M6-6 Shortcuts in a Brave tab.** Each of these does its job and Brave does nothing of its
       own: Alt+N (new note), Ctrl+O (switcher), Alt+W (close tab), Alt+PageDown and Alt+PageUp
       (next, previous tab), Ctrl+Shift+\ (split, again to join), Alt+1 and Alt+2 (left, right pane),
       Ctrl+S (the chip says Synced), Ctrl+E (source mode and back), Ctrl+, (Settings), Ctrl+\
       (sidebar), Ctrl+B, Ctrl+I, Ctrl+K in a note, Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z, and F2 and Delete
       on a tree row.
-- [ ] **F-M6-7 Shortcuts in the installed window.** The same list as F-M6-6, in the installed window.
-- [ ] **F-M6-8 Links.** In a note, write `[site](https://example.org)`, `www.example.org`,
+- [x] **F-M6-7 Shortcuts in the installed window.** The same list as F-M6-6, in the installed window.
+- [x] **F-M6-8 Links.** In a note, write `[site](https://example.org)`, `www.example.org`,
       `<mailto:you@example.org>` and `[other](Other.md)`, and a table with a link in a cell.
       Ctrl+click each: the web links open in a new Brave tab (from the installed window too, in
       Brave), the mail link opens the mail app, and the link to a note does nothing. A plain click
       puts the cursor in the link.
-- [ ] **F-M6-9 Two profiles.** With the test vault in a second profile, open a note there and keep it
+- [x] **F-M6-9 Two profiles.** With the test vault in a second profile, open a note there and keep it
       in the right pane here, not focused: an edit in the second profile shows in it within a few
       seconds.
 
 ### Windows (with a Portuguese keyboard layout)
 
-- [ ] **W-M6-1 Shortcuts in a Brave tab.** The list of F-M6-6, in a Brave tab on Windows.
-- [ ] **W-M6-2 Shortcuts in the installed window.** The same list, in the installed window.
-- [ ] **W-M6-3 AltGr types.** In a note, type the characters your layout puts on AltGr: on a
+- [x] **W-M6-1 Shortcuts in a Brave tab.** The list of F-M6-6, in a Brave tab on Windows.
+- [x] **W-M6-2 Shortcuts in the installed window.** The same list, in the installed window.
+- [x] **W-M6-3 AltGr types.** In a note, type the characters your layout puts on AltGr: on a
       Portugal layout AltGr+7, 8, 9, 0 and E give `{ [ ] }` and `€`; on a Brazilian ABNT2 layout
       AltGr+Q, W and E give `/ ? °`. Each types its character and nothing else happens: no new note
       (AltGr+N is Ctrl+Alt+N to the page), no closed tab.
-- [ ] **W-M6-4 Links from the installed window.** Ctrl+click a web link in the installed window: it
+- [x] **W-M6-4 Links from the installed window.** Ctrl+click a web link in the installed window: it
       opens in Brave.
