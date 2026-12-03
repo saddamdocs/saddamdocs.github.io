@@ -4,7 +4,9 @@
  * emulator. A starts a synced vault, B connects with the key and the passphrase.
  *
  * Covers the budgets of PLAN 5.8 and R5 for an open note, a remote edit that Ctrl+Z on B does not
- * undo, an image pasted on A appearing in B's open note (M5), a rename reaching the tree, offline changes uploading on reconnecting, and I6 checked by
+ * undo, an image pasted on A appearing in B's open note (M5), edits reaching a note in B's unfocused
+ * pane and in a tab not showing (M6), a rename reaching the tree, offline changes uploading on
+ * reconnecting, and I6 checked by
  * intercepting every request.
  */
 
@@ -129,6 +131,78 @@ test('a note typed on A appears on B, in place, and Ctrl+Z on B does not undo it
   // upload of PLAN 5.8) or a path below it.
   const mine = new RegExp(`^http://127\\.0\\.0\\.1:9000/tamandua/${key}(\\.json|/)`);
   for (const url of [...a.requests, ...b.requests]) expect(url, url).toMatch(mine);
+  await a.context.close();
+  await b.context.close();
+});
+
+test('edits from A reach B in the unfocused pane and in a tab not showing (PLAN 4.6, M6)', async ({
+  browser,
+}) => {
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  const key = await startVault(a);
+  const editorA = a.page.locator('.cm-content');
+  for (const [name, text] of [
+    ['Shown', 'shown text'],
+    ['Hidden', 'line one\nline two\nline three\nline four\nline five'],
+    ['Other', 'other'],
+  ] as const) {
+    await a.page.getByTestId('new-note').click();
+    await typeName(a.page, name);
+    await editorA.click();
+    await a.page.keyboard.type(text);
+  }
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+
+  // B: "Shown" in the left pane, "Hidden" in the focused right pane.
+  await connect(b, key);
+  const left = b.page.locator('[data-pane="0"] .cm-content');
+  const right = b.page.locator('[data-pane="1"] .cm-content');
+  await treeRow(b.page, 'Shown').click();
+  await b.page.getByTestId('split-button').click();
+  await treeRow(b.page, 'Hidden').click();
+  await expect(right).toContainText('line five');
+
+  // A edits "Shown": B's left pane, which does not have the focus, shows it in place.
+  await treeRow(a.page, 'Shown').click();
+  await editorA.click();
+  await a.page.keyboard.press('Control+End');
+  await a.page.keyboard.type(' A');
+  await expect(left).toHaveText('shown text A', { timeout: 6000 });
+
+  // B edits the first line of "Hidden", then shows another tab in its place.
+  await treeRow(a.page, 'Hidden').click();
+  await right.click();
+  await b.page.keyboard.press('Control+Home');
+  await b.page.keyboard.type('B ');
+  await expect(right).toContainText('B line one');
+  await treeRow(b.page, 'Other').click({ modifiers: ['Control'] });
+  await expect(right).toHaveText('other');
+
+  // A, with "Hidden" open, gets B's edit and adds to the last line.
+  await expect(editorA).toContainText('B line one', { timeout: 6000 });
+  await editorA.click();
+  await a.page.keyboard.press('Control+End');
+  await a.page.keyboard.type(' A');
+  // Ctrl+S saves and uploads at once (PLAN 4.12); the chip reads "Synced" once it is up.
+  await a.page.keyboard.press('Control+s');
+  await a.page.waitForTimeout(1000);
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+
+  // A change to a note not open is caught up within 20 s, or at once when the window regains the
+  // focus (PLAN 5.8), which is what a person switching back to B does.
+  await b.page.waitForTimeout(1000);
+  await b.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await b.page.waitForTimeout(1000);
+
+  // B shows the tab: both edits are there, and Ctrl+Z undoes B's own edit, never A's.
+  await b.page.locator('[data-pane="1"] [role="tab"]', { hasText: 'Hidden' }).click();
+  await expect(right).toContainText('line five A');
+  await expect(right).toContainText('B line one');
+  await right.click();
+  await b.page.keyboard.press('Control+z');
+  await expect(right).not.toContainText('B line one');
+  await expect(right).toContainText('line five A');
   await a.context.close();
   await b.context.close();
 });

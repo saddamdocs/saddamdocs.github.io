@@ -125,3 +125,23 @@ export const WORD_COUNT_DELAY_MS = 300;
  * this leaves a margin under the 16 ms budget. The 10,000-line fixture is about 234,000.
  */
 export const LARGE_NOTE_CHARS = 500_000;
+
+/**
+ * The narrowest an editor pane may be when the view is split, in px (PLAN 4.6: "a minimum of
+ * 320 px per pane"). Lower values allow a pane too narrow to edit in; higher ones make the split
+ * unusable on small windows. An editor area narrower than twice this is shared equally.
+ */
+export const MIN_PANE_WIDTH_PX = 320;
+
+/**
+ * How far the pane divider moves for one arrow key press, as a share of the editor area (PLAN 4.6,
+ * keyboard resizing of the divider). Range: 0.01 to 0.1.
+ */
+export const DIVIDER_KEY_STEP = 0.02;
+
+/**
+ * The width of the zone at the right edge of the editor area where a dropped tab splits the view,
+ * as a share of the area (PLAN 4.6: "dragging a tab to the right edge"). Range: 0.15 to 0.4; wider
+ * zones are easier to hit but cover more of the pane.
+ */
+export const SPLIT_DROP_ZONE = 0.25;
