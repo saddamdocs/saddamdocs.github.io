@@ -15,7 +15,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
 | M6        | Accepted by Felipe on 3 December 2026, all nine Fedora and four Windows checks passed; tagged `m6`   |
-| M7        | In progress on branch `m7-search`                                                                    |
+| M7        | Built; waiting for Felipe's checks on Fedora (MANUAL_TESTS M7)                                       |
 | M8 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -192,11 +192,13 @@ that reads the notes afresh for every search.
 | 4   | The search view: Ctrl+Shift+F, results in the sidebar after a 150 ms pause, grouped by note, a click opens the note at the match           | done  |
 | 5   | UI tests: a search after an edit, a synced change, an import and a deletion reflects each; Ctrl+F, Ctrl+H and Ctrl+Shift+F                 | done  |
 | 6   | Performance: the 500-note budget; the 5,000-note time recorded in DECISIONS                                                                | done  |
-| 7   | Screenshots, docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                                                         |       |
+| 7   | Screenshots, docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                                                         | done  |
 
 ## Next
 
-- M7 task 7: screenshots, docs and the gate.
+- M7 gate: Felipe runs the M7 checks in `docs/MANUAL_TESTS.md` on Fedora, in a Brave tab and in the
+  installed window (W-M7-1 waits for the M11 gate, with the other Windows checks since M6). On
+  acceptance, tag `m7`; then M8 (appearance and settings).
 
 ## Blockers
 

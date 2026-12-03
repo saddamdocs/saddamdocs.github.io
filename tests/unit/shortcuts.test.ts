@@ -118,7 +118,7 @@ describe('the table follows the rules of PLAN 4.12', () => {
   });
 });
 
-describe("the app's shortcuts (PLAN 4.12, M6)", () => {
+describe("the app's shortcuts (PLAN 4.12, M6 and M7)", () => {
   it('binds only primaries that spike B saw reach the page, never a fallback', () => {
     const primaries = new Set(SHORTCUTS.map((row) => row.primary.label));
     for (const s of APP_SHORTCUTS) expect(primaries.has(s.combo.label), s.combo.label).toBe(true);
@@ -143,6 +143,10 @@ describe("the app's shortcuts (PLAN 4.12, M6)", () => {
     expect(shortcutFor(press('2', 'Digit2', { alt: true }))?.action).toBe('focus-right');
     expect(shortcutFor(press(',', 'Comma', { ctrl: true }))?.action).toBe('settings');
     expect(shortcutFor(press('w', 'KeyW', { alt: true }))?.action).toBe('close-tab');
+    // M7: find, replace, and the search across all notes (Shift makes the letter a capital).
+    expect(shortcutFor(press('f', 'KeyF', { ctrl: true }))?.action).toBe('find');
+    expect(shortcutFor(press('h', 'KeyH', { ctrl: true }))?.action).toBe('replace');
+    expect(shortcutFor(press('F', 'KeyF', { ctrl: true, shift: true }))?.action).toBe('search-all');
   });
 
   it('ignores AltGr (Ctrl+Alt on Windows) and the browser’s own keys', () => {

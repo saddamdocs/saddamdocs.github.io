@@ -450,3 +450,41 @@ notes first, two of them in a folder, one named with an accent ("Plano de ação
       (AltGr+N is Ctrl+Alt+N to the page), no closed tab.
 - [x] **W-M6-4 Links from the installed window.** Ctrl+click a web link in the installed window: it
       opens in Brave.
+
+## M7: search
+
+At NEXT_URL with the test vault, in a Brave tab and then in the installed window. Have a few notes
+with Portuguese text, one of them long, and one note in a folder.
+
+### Fedora
+
+- [ ] **F-M7-1 Find.** In a long note press Ctrl+F: a bar at the top of the note, the cursor in its
+      field. Type a word: every match is tinted, and the field says how many ("12 matches"). Enter
+      selects the next one ("1 of 12") and scrolls to it, Shift+Enter the previous one; past the last
+      it wraps to the first. Escape closes the bar and you can type in the note at once.
+- [ ] **F-M7-2 Options.** In the bar, try "Aa" (match case), "ab" (whole word) and ".*" (regular
+      expression, for example `^#`): the count changes each time. A broken expression such as `a(`
+      says "Not a valid regular expression".
+- [ ] **F-M7-3 Replace.** Ctrl+H: a second row. Type a replacement: Enter in that row replaces the
+      selected match and moves on; "Replace all" replaces the rest. Ctrl+Z undoes "Replace all" in
+      one step.
+- [ ] **F-M7-4 Search all notes.** Press Ctrl+Shift+F from anywhere: the sidebar shows a search
+      field in place of the tree, the cursor in it. Type a word: results appear as you type, under
+      each note's name, with the word in bold. Click a line: the note opens with that word selected,
+      in the middle of the window. Ctrl+click a line: it opens in a new tab.
+- [ ] **F-M7-5 The search sees changes.** With results showing, type the word into another note: it
+      joins the results within about a second. Delete a note that had results: it leaves them.
+      Escape goes back to the tree.
+- [ ] **F-M7-6 A change from another device.** With the test vault in a second profile, add a word
+      there that no note here has. Back here, search for it: the note is found.
+- [ ] **F-M7-7 Speed and the cap.** Search for a rare word: the results come without a wait you can
+      notice. Then search for the single letter `a`: if the vault holds more than 1,000 of them, a
+      notice says only the first 1,000 matches are shown, and the list still appears at once.
+- [ ] **F-M7-8 Brave stays out of the way.** Ctrl+F, Ctrl+H and Ctrl+Shift+F, in a Brave tab and in
+      the installed window, with the cursor in a note and with a tree row selected: Brave's own find
+      bar, history page or other window never appears.
+
+### Windows (run at the M11 gate, with the other checks added since M6)
+
+- [ ] **W-M7-1 Search keys.** Ctrl+F, Ctrl+H and Ctrl+Shift+F do as in F-M7-1, F-M7-3 and F-M7-4, in
+      a Brave tab and in the installed window, and Brave does nothing of its own.
