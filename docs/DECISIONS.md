@@ -811,3 +811,77 @@ firebase-tools and vite-plugin-pwa's build dependencies; none ships.
 - The code label at the top right of the block (decision 3).
 - The table's look: borders, a header on the panel colour (decision 5).
 - Undo after a paste keeps the file (decision 10).
+
+## M6: tabs, split view and navigation
+
+### Decisions
+
+1. **Every open editor is registered with the session, by note** (`Session.editors`), with its tab,
+   its view and its `NoteSaver`; the save state and word count are kept per note (`noteStatus`), and
+   the status bar shows the focused pane's. Sync, history restore and the link rewrite reach an
+   editor in either pane through this registry.
+2. **A tab keeps its undo history while it is open** (PLAN 4.2): when its editor unmounts (another
+   tab shown, a move to the other pane, the split closed), the editor state is kept as JSON with
+   CodeMirror's `historyField` and restored on the next mount, with any newer stored text applied
+   as one change outside the history. Closing the tab drops it. This **replaces M2 decision 3**: a
+   note whose image links a move rewrote keeps its undo history.
+3. **An editor re-reads its note after registering.** A remote write that landed between the
+   editor's first read and its registration was missed before (an older race, found in M6); the
+   editor now reads again and takes the newer text when it has no edits of its own.
+4. **"Split right" on a pane's only tab opens an empty right pane**, because a note is open in at
+   most one tab (PLAN 4.6). With more tabs, the tab moves to the new pane. The new pane takes the
+   focus, and the divider goes back to half.
+5. **Closing the split** (the split button, or Ctrl+Shift+\ while split) closes no tab: the right
+   pane's tabs go to the end of the left pane's, and the focused pane's active tab stays active.
+6. **Drop zones.** While a tab is dragged, a single pane's right quarter (`SPLIT_DROP_ZONE`) splits
+   and drops the tab in the new pane; with two panes, the other pane's body takes the tab at the
+   end of its bar. In a tab bar the tab lands before the tab under the pointer (by its midpoint); a
+   gold line shows where.
+7. **The tab menu also has "Move to the right pane" / "Move to the left pane"**, so a tab can change
+   panes without dragging.
+8. **The tab bar's buttons.** "+" does what New note does (in the selected folder, named in the
+   tree), but in a new tab. The text-colour button is shown disabled ("coming in M10") so the bar
+   already has its final layout. The divider also moves with the arrow keys, 2 % a press
+   (`DIVIDER_KEY_STEP`); a window narrower than two minimum panes shows them at half each.
+9. **Quick switcher.** It lists notes only: no files, nothing in the Trash. A note's path is matched
+   only when its name does not match, and a name match ranks above any path match. An empty query
+   lists every note, the most recently changed first. A note created from it ("Create "…"") goes at
+   the top of the vault, under the name rules of PLAN 4.3; a refused name shows the reason in the
+   switcher, which stays open. Ctrl+Enter and a middle-click open in a new tab; "Always open in a new
+   tab" flips both, as in the tree. At most `SWITCHER_MAX_RESULTS` (50) results show.
+10. **The fuzzy scoring weights stay in `workspace/fuzzy.ts`**, not `config.ts`: they only mean
+    something relative to each other (a word start against a run against a gap), and changing one
+    alone reorders results the unit tests pin. Accents and case are ignored (NFD, marks removed).
+11. **One window listener runs the app's shortcuts** (`Shell.svelte`, `app/shortcuts.ts`), after
+    every component: a key a component used (the editor's Ctrl+B, the tree's F2, the switcher's
+    Enter) arrives cancelled and is skipped. An app shortcut is always cancelled, so the browser
+    never acts on it. While a modal dialog is open, only Ctrl+S runs; the others are cancelled and do
+    nothing. Key presses during a composition (dead keys) are never shortcuts. The matcher moved from
+    the probe to `app/keys.ts`; the fallbacks of PLAN 4.12 stay unbound (spike B).
+12. **Editor keys.** CodeMirror's Ctrl+Shift+\ (go to the matching bracket) is removed, so the key
+    splits the view from inside the editor too. Ctrl+Shift+Z redoes on Windows as well; CodeMirror
+    binds it on Linux only. Ctrl+S and Ctrl+E stay bound in the editor and do the same as the app's.
+13. **Focus follows the shortcut.** Alt+1 and Alt+2 put the cursor in that pane's editor; Alt+W puts
+    it in the tab that takes over; Ctrl+Shift+\ in the new pane; the switcher in the note it opened.
+    Alt+N with the sidebar hidden shows it, since the new name is typed in the tree.
+14. **Link opening** (PLAN 4.6). Links are read from the syntax tree: inline, reference (through
+    their definition; the first definition of a label wins, as in CommonMark), autolinks and bare
+    addresses. A bare e-mail address gets `mailto:`. A `www.` address takes the page's scheme,
+    `https` on the published channels (GFM would say `http`), so that no scheme-built address is in
+    the bundle for the origin check of PLAN 5.9 rule 4. A Ctrl+click on a link to a note or a file
+    does nothing at all, not even CodeMirror's "add a cursor"; elsewhere Ctrl+click keeps its editor
+    meaning. In a drawn table each link's text carries its address (`data-href`).
+15. **The status bar's stray separator** ("Saved · · 5 words" with sync off) is gone: the separator
+    and the sync chip show only with sync on.
+
+### Dependencies
+
+None added. First-screen JavaScript: 202.9 KB of 300 KB (196.1 KB at M5); precache 2,300.0 KB of
+5,120 KB.
+
+### Copied from Obsidian, not verified against the screenshots
+
+- The quick switcher's look: a box near the top, matched letters in bold, the folder after the
+  name, a footer of key hints, and the "Create" row.
+- The gold line where a dragged tab will land.
+- "Split right" moving the tab, and the "+" button making a new note in a new tab.

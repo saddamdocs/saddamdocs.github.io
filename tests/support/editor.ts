@@ -24,13 +24,18 @@ export interface ViewLike {
   ): { left: number; right: number; top: number; bottom: number } | null;
 }
 
-/** The source of a function that finds the view of the first editor on the page. */
-const FIND_VIEW = `(() => {
-  const content = document.querySelector('.cm-content');
+/** The source of a function that finds the view of the first editor matching a selector. */
+function findView(selector: string): string {
+  return `(() => {
+  const content = document.querySelector(${JSON.stringify(selector)});
   const view = content && content.cmTile && content.cmTile.root && content.cmTile.root.view;
-  if (!view) throw new Error('No CodeMirror view on .cm-content (cmTile changed?)');
+  if (!view) throw new Error('No CodeMirror view on ${selector} (cmTile changed?)');
   return view;
 })()`;
+}
+
+/** The source of a function that finds the view of the first editor on the page. */
+const FIND_VIEW = findView('.cm-content');
 
 /**
  * Runs a function with the editor's view inside the page.
@@ -49,6 +54,25 @@ export async function withView<A, R>(
   // security policy, which forbids building functions from strings inside the page.
   const expression = `(${fn.toString()})(${FIND_VIEW}, ${JSON.stringify(arg)})`;
   return page.evaluate<R>(expression);
+}
+
+/**
+ * Runs a function with the view of the editor in one pane (PLAN 4.6), inside the page.
+ *
+ * @param page - The page.
+ * @param pane - 0 for the left pane, 1 for the right one.
+ * @param fn - Receives the view and the argument; must be self-contained.
+ * @param arg - A serialisable argument.
+ * @returns The function's result.
+ */
+export async function withPaneView<A, R>(
+  page: Page,
+  pane: number,
+  fn: (view: ViewLike, arg: A) => R,
+  arg: A,
+): Promise<R> {
+  const view = findView(`[data-pane="${String(pane)}"] .cm-content`);
+  return page.evaluate<R>(`(${fn.toString()})(${view}, ${JSON.stringify(arg)})`);
 }
 
 /**

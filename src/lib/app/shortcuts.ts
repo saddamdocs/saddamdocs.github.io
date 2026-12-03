@@ -1,0 +1,72 @@
+/**
+ * The app-wide keyboard shortcuts of PLAN 4.12, as spike B settled them (every primary stands; the
+ * fallbacks are not bound). Each row names an action; `Shell.svelte` listens on the window and runs
+ * the action through the session.
+ *
+ * Only the shortcuts of features that exist are here. Those that act inside one component are
+ * bound there and are not repeated: Ctrl+B, Ctrl+I, Ctrl+K, Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z in
+ * the editor (`editor/setup.ts`, `editor/typing.ts`), F2 and Delete in the tree
+ * (`ui/FileTree.svelte`). Ctrl+S and Ctrl+E are bound in the editor too, so they work the same
+ * with the focus inside it; here they serve the rest of the window. Later milestones add theirs:
+ * search (M7), font size and appearance (M8), the calendar (M9), text colour and printing (M10).
+ *
+ * Talks to: `app/keys.ts`.
+ */
+
+import { matches, parseCombo, type Combo } from './keys.ts';
+
+/** What an app-wide shortcut does. */
+export type ShortcutAction =
+  | 'new-note'
+  | 'quick-switcher'
+  | 'close-tab'
+  | 'next-tab'
+  | 'previous-tab'
+  | 'toggle-split'
+  | 'focus-left'
+  | 'focus-right'
+  | 'save'
+  | 'toggle-mode'
+  | 'settings'
+  | 'toggle-sidebar';
+
+/** One app-wide shortcut. */
+export interface AppShortcut {
+  readonly combo: Combo;
+  readonly action: ShortcutAction;
+  /** Runs even while a dialog is open: saving is always safe. */
+  readonly inDialogs: boolean;
+}
+
+/** Builds a row. */
+function bind(label: string, action: ShortcutAction, inDialogs = false): AppShortcut {
+  return { combo: parseCombo(label), action, inDialogs };
+}
+
+/** The app-wide shortcuts, in the order of PLAN 4.12. */
+export const APP_SHORTCUTS: readonly AppShortcut[] = [
+  bind('Alt+N', 'new-note'),
+  bind('Ctrl+O', 'quick-switcher'),
+  bind('Alt+W', 'close-tab'),
+  bind('Alt+PageDown', 'next-tab'),
+  bind('Alt+PageUp', 'previous-tab'),
+  bind('Ctrl+Shift+\\', 'toggle-split'),
+  bind('Alt+1', 'focus-left'),
+  bind('Alt+2', 'focus-right'),
+  bind('Ctrl+S', 'save', true),
+  bind('Ctrl+E', 'toggle-mode'),
+  bind('Ctrl+,', 'settings'),
+  bind('Ctrl+\\', 'toggle-sidebar'),
+];
+
+/**
+ * The app-wide shortcut a key press is, if any.
+ *
+ * @param event - The key press, or any object with the same fields.
+ * @returns The shortcut, or null.
+ */
+export function shortcutFor(
+  event: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>,
+): AppShortcut | null {
+  return APP_SHORTCUTS.find((s) => matches(s.combo, event)) ?? null;
+}

@@ -1,7 +1,7 @@
 <!--
   @component
-  The status bar (PLAN 4.1, 4.9) on `--panel` in muted text: the focused note's path, its save
-  state on this device ("Saving", "Saved"), and its word count. M3a adds the sync chip, M9 the
+  The status bar (PLAN 4.1, 4.9) on `--panel` in muted text: the focused pane's note (PLAN 4.6):
+  its path, its save state on this device ("Saving", "Saved"), and its word count. M3a adds the sync chip, M9 the
   week chip.
 
   Talks to: `app/session.svelte.ts`, `workspace/model.ts`, `strings.ts`.
@@ -35,8 +35,11 @@
     <span class:failed={session.saveState.status === 'failed'} data-testid="save-state">
       {saveText}
     </span>
-    <span class="dot">·</span>
-    <SyncChip {session} />
+    {#if session.chip.kind !== 'off'}
+      <!-- The chip draws nothing while sync is off, and its separator goes with it. -->
+      <span class="dot">·</span>
+      <SyncChip {session} />
+    {/if}
     {#if session.index.get(tab.itemId)?.kind === 'note'}
       <span class="dot">·</span>
       <span data-testid="word-count">{t.words(session.wordCount)}</span>

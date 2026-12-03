@@ -1,28 +1,26 @@
 <!--
   @component
-  The app window (PLAN 4.1): the sidebar, the editor area with one pane and its tab bar (M6 adds
-  the second pane), and the status bar. Also owns the window title (PLAN 5.10:
-  "<note name> — Tamanduá") and the page-level hardening of PLAN 5.10: files dropped anywhere
-  outside a drop target never open in the page, and the page never navigates away.
+  The app window (PLAN 4.1): the sidebar, the editor area with one or two panes (PLAN 4.6), and
+  the status bar. Also owns the window title (PLAN 5.10: "<note name> — Tamanduá"), the app-wide
+  shortcuts of PLAN 4.12, and the page-level hardening of PLAN 5.10: files dropped anywhere outside
+  a drop target never open in the page, and the page never navigates away.
 
-  Talks to: `app/session.svelte.ts`, `channel.ts`, and the child components.
+  Talks to: `app/session.svelte.ts`, `app/shortcuts.ts`, `channel.ts`, and the child components.
 -->
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
   import { channel } from '../channel.ts';
-  import { status as t } from '../strings.ts';
+  import { shortcutFor } from '../app/shortcuts.ts';
   import { activeTab } from '../workspace/model.ts';
-  import { notices as noticeText, syncText, transfer as transferText } from '../strings.ts';
+  import { notices as noticeText, transfer as transferText } from '../strings.ts';
   import Banner from './Banner.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
-  import HistoryPanel from './HistoryPanel.svelte';
-  import ImageViewer from './ImageViewer.svelte';
   import ImportSummary from './ImportSummary.svelte';
+  import QuickSwitcher from './QuickSwitcher.svelte';
   import SettingsDialog from './SettingsDialog.svelte';
-  import NoteEditor from './NoteEditor.svelte';
   import Sidebar from './Sidebar.svelte';
+  import SplitView from './SplitView.svelte';
   import StatusBar from './StatusBar.svelte';
-  import TabBar from './TabBar.svelte';
 
   interface Props {
     /** The running session. */
@@ -30,9 +28,6 @@
   }
   let { session }: Props = $props();
 
-  let pane = $derived(
-    session.workspace.panes[session.workspace.focused] ?? session.workspace.panes[0],
-  );
   let tab = $derived(activeTab(session.workspace));
   let note = $derived(tab === null ? undefined : session.index.get(tab.itemId));
 
@@ -82,6 +77,20 @@
     };
   });
 
+  // PLAN 4.12: the app-wide shortcuts, after every component had its turn. A key press a component
+  // used (the editor's Ctrl+B, the tree's F2, the switcher's Enter) arrives cancelled and is left
+  // alone. A shortcut is always cancelled, so the browser never acts on it (Ctrl+O, Ctrl+S, Ctrl+E,
+  // Ctrl+\ and Ctrl+, have browser meanings); while a dialog is open only saving runs, so nothing
+  // changes behind it. Dead keys and compositions are never shortcuts (PLAN 4.2, accented input).
+  function onKey(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.isComposing) return;
+    const shortcut = shortcutFor(event);
+    if (shortcut === null) return;
+    event.preventDefault();
+    if (!shortcut.inDialogs && document.querySelector('dialog[open]') !== null) return;
+    session.runShortcut(shortcut.action);
+  }
+
   // PLAN 5.10, "Drag and drop": a file dropped outside a drop target must not open in the page.
   // Drop targets (the tree) stop the event themselves; whatever reaches the document is refused.
   function refuseDrop(event: DragEvent): void {
@@ -91,6 +100,7 @@
 </script>
 
 <svelte:document ondragover={refuseDrop} ondrop={refuseDrop} />
+<svelte:window onkeydown={onKey} />
 
 <div class="shell" data-testid="shell">
   <div class="main">
@@ -114,59 +124,7 @@
           ]}
         />
       {/if}
-      {#if pane}
-        <TabBar {session} {pane} index={session.workspace.focused} />
-        {#if session.saveState.status === 'failed'}
-          <!-- PLAN 4.4: a failed save keeps the text, retries, and offers Retry and Export now. -->
-          <Banner
-            kind="error"
-            text={noticeText.saveFailed}
-            testid="save-failed"
-            actions={[
-              { label: noticeText.retry, run: () => session.focusedSaver?.flush() },
-              { label: noticeText.exportNow, run: () => session.openSettings('data') },
-            ]}
-          />
-        {/if}
-        {#if tab && session.conflicts[tab.itemId] !== undefined}
-          {@const copyId = session.conflicts[tab.itemId] ?? ''}
-          {@const copy = session.index.get(copyId)}
-          {#if copy !== undefined && session.index.isLive(copyId)}
-            <!-- PLAN 4.5: a merge that kept both versions says so and offers the other one. -->
-            <Banner
-              kind="info"
-              testid="conflict-banner"
-              text={syncText.conflictBanner(copy.name)}
-              actions={[
-                { label: syncText.openOther, run: () => session.open(copyId, true) },
-                { label: syncText.dismiss, run: () => session.dismissConflict(tab.itemId) },
-              ]}
-            />
-          {/if}
-        {/if}
-        <div class="pane">
-          {#if tab && note?.kind === 'file'}
-            {#key tab.itemId}
-              <ImageViewer {session} itemId={tab.itemId} />
-            {/key}
-          {:else if tab}
-            <div class="note-row">
-              <div class="note-editor">
-                {#key `${tab.id}:${tab.itemId}:${String(session.textEpoch[tab.itemId] ?? 0)}`}
-                  <NoteEditor {session} {tab} />
-                {/key}
-              </div>
-              {#if session.historyTab === tab.id}
-                {#key tab.itemId}
-                  <HistoryPanel {session} itemId={tab.itemId} />
-                {/key}
-              {/if}
-            </div>
-          {:else}
-            <p class="empty">{t.emptyPane}</p>
-          {/if}
-        </div>
-      {/if}
+      <SplitView {session} />
     </section>
   </div>
   <StatusBar {session} />
@@ -175,6 +133,7 @@
 <ConfirmDialog {session} />
 <SettingsDialog {session} />
 <ImportSummary {session} />
+<QuickSwitcher {session} />
 
 <style>
   .shell {
@@ -193,25 +152,5 @@
     flex: 1;
     min-width: 0;
     background: var(--paper);
-  }
-  .pane {
-    flex: 1;
-    min-height: 0;
-  }
-  .note-row {
-    display: flex;
-    height: 100%;
-  }
-  .note-editor {
-    flex: 1;
-    min-width: 0;
-  }
-  .empty {
-    margin: 64px auto;
-    max-width: 360px;
-    color: var(--text-muted);
-    font-family: var(--font-ui);
-    text-align: center;
-    user-select: none;
   }
 </style>
