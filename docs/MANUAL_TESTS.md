@@ -382,7 +382,7 @@ node --input-type=module -e "import { largeNote } from './tests/support/largeNot
       press Ctrl+V on an empty line of a note: `![](pasted-….png)` is inserted and drawn, and the file
       appears beside the note in the tree (with "Show all files" on). Ctrl+Z removes the link; the
       file stays.
-- [ ] **F-M5-4 Drop an image.** Drag a PNG or JPEG from the Files app onto the middle of a line: its
+- [x] **F-M5-4 Drop an image.** Drag a PNG or JPEG from the Files app onto the middle of a line: its
       link is inserted where you dropped it and the image is drawn. Drag a PDF: a message says only
       images can be dropped, and the note does not change.
 - [x] **F-M5-5 The image reaches the other profile.** With the test vault also open in a second Brave
