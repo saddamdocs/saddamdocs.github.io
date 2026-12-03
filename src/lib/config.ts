@@ -151,3 +151,61 @@ export const SPLIT_DROP_ZONE = 0.25;
  * longer list only adds poor ones; a shorter one may hide what the user wants. Range: 20 to 200.
  */
 export const SWITCHER_MAX_RESULTS = 50;
+
+/**
+ * The most matches find in the note counts (PLAN 4.7: "a match count is shown"). Past it the bar
+ * says "1000+ matches", so counting a very common query in a very long note stays quick. Range:
+ * 100 to 10,000; higher counts cost a full scan of the note after every change.
+ */
+export const FIND_COUNT_LIMIT = 1000;
+
+/**
+ * How long find in the note waits after a change to the text before it counts the matches again,
+ * in ms. Typing with the find bar open then costs no count per key press. Range: 50 to 300; longer
+ * delays leave a stale count on screen for longer.
+ */
+export const FIND_COUNT_DELAY_MS = 100;
+
+/**
+ * How long the all-notes search waits after the last key press before it searches, in ms (PLAN
+ * 4.7: "after a 150 ms pause"). Each pause is one search and one read of every note.
+ */
+export const SEARCH_DEBOUNCE_MS = 150;
+
+/**
+ * The most matches the all-notes search reports (PLAN 4.7: "capped at 1,000 matches, with a
+ * notice"). Past it the search stops and the view says so.
+ */
+export const SEARCH_MAX_MATCHES = 1000;
+
+/**
+ * How long the search worker scans before it sends what it found and checks for a newer search,
+ * in ms (PLAN 4.7: streaming results; a newer search cancels the one before it). Range: 10 to 50;
+ * shorter slices show the first results sooner and cancel faster, at the cost of more messages.
+ */
+export const SEARCH_SLICE_MS = 25;
+
+/**
+ * The longest snippet of a line in the search results, in characters (PLAN 4.7: "the matching
+ * line"). A longer line is cut around its first match. Range: 80 to 400.
+ */
+export const SEARCH_SNIPPET_LENGTH = 160;
+
+/**
+ * How many characters a cut snippet keeps before its first match, so the match has some context.
+ * Range: 10 to 80; must stay well under `SEARCH_SNIPPET_LENGTH`.
+ */
+export const SEARCH_SNIPPET_BEFORE = 40;
+
+/**
+ * The longest selection Ctrl+Shift+F puts into the all-notes search as its query, in characters,
+ * as CodeMirror does for find in the note (PLAN 4.7). A longer selection is rarely a query.
+ */
+export const SEARCH_PREFILL_MAX = 100;
+
+/**
+ * How long the search view waits after a change to the vault before it runs its query again, in
+ * ms (PLAN 4.7: results show the current notes). Changes come in bursts (typing saves about once
+ * a second, an import many at once); one search after the burst is enough. Range: 300 to 3,000.
+ */
+export const SEARCH_REFRESH_MS = 1000;
