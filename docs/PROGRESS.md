@@ -167,15 +167,15 @@ installed window, on Fedora and on Windows.
 | 2   | Open editors per note: every open note's editor, saver, save state and word count; sync reaches an editor in either pane; undo history kept while a tab is open | done  |
 | 3   | Split view: a pane component with its banners, the divider (drag, 320 px minimum, double-click), focus follows the pane used                                    | done  |
 | 4   | Tab bar: drag to reorder, to the other pane and to the right edge; "Split right" and "Move to the other pane"; the split, new-note and text-colour buttons      | done  |
-| 5   | Quick switcher (Ctrl+O): fuzzy matching with unit tests; Enter, Ctrl+Enter, create when nothing matches                                                         |       |
-| 6   | Link opening: Ctrl+click on `http`, `https` and `mailto` links, in text and in drawn tables                                                                     |       |
-| 7   | The shortcuts of PLAN 4.12 for every feature built so far, app-wide, with the matcher of spike B                                                                |       |
+| 5   | Quick switcher (Ctrl+O): fuzzy matching with unit tests; Enter, Ctrl+Enter, create when nothing matches                                                         | done  |
+| 6   | Link opening: Ctrl+click on `http`, `https` and `mailto` links, in text and in drawn tables                                                                     | done  |
+| 7   | The shortcuts of PLAN 4.12 for every feature built so far, app-wide, with the matcher of spike B                                                                | done  |
 | 8   | UI tests: tabs, splitting, moving tabs between panes, workspace restore, a test per shortcut; screenshots                                                       |       |
 | 9   | Docs (ARCHITECTURE how-to for a shortcut, DECISIONS, MANUAL_TESTS with the Windows checks) and gate                                                             |       |
 
 ## Next
 
-- M6 task 1.
+- M6 task 8: the quick switcher screenshot, then the full suite.
 
 ## Blockers
 

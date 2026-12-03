@@ -145,3 +145,9 @@ export const DIVIDER_KEY_STEP = 0.02;
  * zones are easier to hit but cover more of the pane.
  */
 export const SPLIT_DROP_ZONE = 0.25;
+
+/**
+ * The most notes the quick switcher lists (PLAN 4.6, Ctrl+O). The best matches come first, so a
+ * longer list only adds poor ones; a shorter one may hide what the user wants. Range: 20 to 200.
+ */
+export const SWITCHER_MAX_RESULTS = 50;

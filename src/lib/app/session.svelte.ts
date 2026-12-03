@@ -26,7 +26,7 @@ import { dateStamp, downloadBlob } from '../transfer/download.ts';
 import { planExport, readExport } from '../transfer/exportZip.ts';
 import { planImport, type ImportReport, type SourceFile } from '../transfer/importFiles.ts';
 import { zip, unzip } from '../transfer/zip.ts';
-import { exportName } from '../vault/names.ts';
+import { exportName, normalizeName, validateName } from '../vault/names.ts';
 import type { EditorView } from '@codemirror/view';
 import { applyRemoteText } from '../editor/setup.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
@@ -68,6 +68,7 @@ import {
 } from '../workspace/model.ts';
 import type { WorkspaceSaver } from '../workspace/store.ts';
 import type { Notices, Snack } from './notices.svelte.ts';
+import type { ShortcutAction } from './shortcuts.ts';
 
 /** How notices write a time. */
 const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -336,9 +337,39 @@ export class Session {
     if (note === null) return;
     let ws = folder === '' ? this.workspace : setExpanded(this.workspace, folder, true);
     ws = openNote(ws, note.id, { mode: this.settings.newTabMode, newTab });
+    // The name is typed in the tree (Alt+N works with the sidebar hidden too).
+    ws = { ...ws, sidebarVisible: true };
     this.setWorkspace(ws);
     this.sidebarView = 'tree';
     this.renaming = note.id;
+  }
+
+  /**
+   * Creates a note with a given name at the top of the vault and opens it (PLAN 4.6: the quick
+   * switcher creates a note when nothing matches). The name follows the rules of PLAN 4.3.
+   *
+   * @param typed - The name as typed; spaces around it are dropped.
+   * @param newTab - Open it in a new tab (Ctrl+Enter).
+   * @returns The reason the name was refused, or null when the note was created.
+   */
+  async createNamedNote(typed: string, newTab: boolean): Promise<string | null> {
+    const name = normalizeName(typed.trim());
+    const problem = validateName(name, 'note', this.index.liveChildren(''));
+    if (problem !== null) return problems[problem];
+    const note = await this.attempt('create-note-failed', () => this.vault.createNote('', name));
+    if (note === null) return null;
+    this.setWorkspace(
+      openNote(this.workspace, note.id, {
+        mode: this.settings.newTabMode,
+        newTab: newTab !== this.settings.alwaysOpenInNewTab,
+      }),
+    );
+    return null;
+  }
+
+  /** Opens the quick switcher (PLAN 4.6, Ctrl+O). */
+  openSwitcher(): void {
+    this.switcherOpen = true;
   }
 
   /**
@@ -1138,6 +1169,53 @@ export class Session {
         }
       });
     this.closing.set(itemId, done);
+  }
+
+  /**
+   * Runs an app-wide shortcut (PLAN 4.12). The keyboard focus follows the pane the shortcut acts
+   * on, so typing goes on where the user is looking.
+   *
+   * @param action - What the shortcut does.
+   */
+  runShortcut(action: ShortcutAction): void {
+    const tab = activeTab(this.workspace);
+    const thenFocus = (): void => void tick().then(() => this.focusEditor());
+    switch (action) {
+      case 'new-note':
+        void this.newNote();
+        break;
+      case 'quick-switcher':
+        this.openSwitcher();
+        break;
+      case 'close-tab':
+        if (tab !== null) void this.closeTab(tab.id).then(thenFocus);
+        break;
+      case 'next-tab':
+      case 'previous-tab':
+        this.cycleTab(action === 'next-tab' ? 1 : -1);
+        break;
+      case 'toggle-split':
+        this.toggleSplit();
+        thenFocus();
+        break;
+      case 'focus-left':
+      case 'focus-right':
+        this.focusPane(action === 'focus-left' ? 0 : 1);
+        this.focusEditor();
+        break;
+      case 'save':
+        void this.saveAndSync();
+        break;
+      case 'toggle-mode':
+        if (tab !== null) this.toggleTabMode(tab.id);
+        break;
+      case 'settings':
+        this.openSettings();
+        break;
+      case 'toggle-sidebar':
+        this.setWorkspace({ ...this.workspace, sidebarVisible: !this.workspace.sidebarVisible });
+        break;
+    }
   }
 
   /** Puts the keyboard focus in the focused pane's editor, if it shows one. */

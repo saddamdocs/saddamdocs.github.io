@@ -1,20 +1,22 @@
 <!--
   @component
   The app window (PLAN 4.1): the sidebar, the editor area with one or two panes (PLAN 4.6), and
-  the status bar. Also owns the window title (PLAN 5.10:
-  "<note name> — Tamanduá") and the page-level hardening of PLAN 5.10: files dropped anywhere
-  outside a drop target never open in the page, and the page never navigates away.
+  the status bar. Also owns the window title (PLAN 5.10: "<note name> — Tamanduá"), the app-wide
+  shortcuts of PLAN 4.12, and the page-level hardening of PLAN 5.10: files dropped anywhere outside
+  a drop target never open in the page, and the page never navigates away.
 
-  Talks to: `app/session.svelte.ts`, `channel.ts`, and the child components.
+  Talks to: `app/session.svelte.ts`, `app/shortcuts.ts`, `channel.ts`, and the child components.
 -->
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
   import { channel } from '../channel.ts';
+  import { shortcutFor } from '../app/shortcuts.ts';
   import { activeTab } from '../workspace/model.ts';
   import { notices as noticeText, transfer as transferText } from '../strings.ts';
   import Banner from './Banner.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import ImportSummary from './ImportSummary.svelte';
+  import QuickSwitcher from './QuickSwitcher.svelte';
   import SettingsDialog from './SettingsDialog.svelte';
   import Sidebar from './Sidebar.svelte';
   import SplitView from './SplitView.svelte';
@@ -75,6 +77,20 @@
     };
   });
 
+  // PLAN 4.12: the app-wide shortcuts, after every component had its turn. A key press a component
+  // used (the editor's Ctrl+B, the tree's F2, the switcher's Enter) arrives cancelled and is left
+  // alone. A shortcut is always cancelled, so the browser never acts on it (Ctrl+O, Ctrl+S, Ctrl+E,
+  // Ctrl+\ and Ctrl+, have browser meanings); while a dialog is open only saving runs, so nothing
+  // changes behind it. Dead keys and compositions are never shortcuts (PLAN 4.2, accented input).
+  function onKey(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.isComposing) return;
+    const shortcut = shortcutFor(event);
+    if (shortcut === null) return;
+    event.preventDefault();
+    if (!shortcut.inDialogs && document.querySelector('dialog[open]') !== null) return;
+    session.runShortcut(shortcut.action);
+  }
+
   // PLAN 5.10, "Drag and drop": a file dropped outside a drop target must not open in the page.
   // Drop targets (the tree) stop the event themselves; whatever reaches the document is refused.
   function refuseDrop(event: DragEvent): void {
@@ -84,6 +100,7 @@
 </script>
 
 <svelte:document ondragover={refuseDrop} ondrop={refuseDrop} />
+<svelte:window onkeydown={onKey} />
 
 <div class="shell" data-testid="shell">
   <div class="main">
@@ -116,6 +133,7 @@
 <ConfirmDialog {session} />
 <SettingsDialog {session} />
 <ImportSummary {session} />
+<QuickSwitcher {session} />
 
 <style>
   .shell {

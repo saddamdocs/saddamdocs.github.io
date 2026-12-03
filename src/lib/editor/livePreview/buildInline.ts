@@ -31,6 +31,7 @@ import { BULLET } from './widgets/bullet.ts';
 import { CheckboxWidget } from './widgets/checkbox.ts';
 import { CodeLabelWidget } from './widgets/codeLabel.ts';
 import { codeLabel } from '../codeLanguages.ts';
+import { linkDefinitions, normalizeLabel } from '../linkOpening.ts';
 
 /** What the builder needs besides the state. */
 export interface InlineOptions {
@@ -83,37 +84,6 @@ const LATER_NODES = new Set(['Image', 'InlineMath', 'BlockMath']);
 
 /** Nodes whose URL child is part of their own syntax, not a bare URL. */
 const URL_OWNERS = new Set(['Link', 'Image', 'Autolink', 'LinkReference']);
-
-/** Nodes whose children can hold a link reference definition. */
-const CONTAINERS = new Set(['Document', 'Blockquote', 'BulletList', 'OrderedList', 'ListItem']);
-
-/** Link reference labels defined in a tree, cached per tree. */
-const definitionCache = new WeakMap<Tree, Set<string>>();
-
-/** A link label as CommonMark compares it: case-folded, inner white space collapsed. */
-function normalizeLabel(label: string): string {
-  return label.trim().replace(/\s+/g, ' ').toLowerCase();
-}
-
-/** The labels of every link reference definition in the note (`[label]: url`). */
-function definedLabels(state: EditorState, tree: Tree): Set<string> {
-  const cached = definitionCache.get(tree);
-  if (cached !== undefined) return cached;
-  const labels = new Set<string>();
-  tree.iterate({
-    enter(node) {
-      if (node.name === 'LinkReference') {
-        const label = node.node.getChild('LinkLabel');
-        if (label !== null)
-          labels.add(normalizeLabel(state.sliceDoc(label.from + 1, label.to - 1)));
-        return false;
-      }
-      return CONTAINERS.has(node.name);
-    },
-  });
-  definitionCache.set(tree, labels);
-  return labels;
-}
 
 /** Collects decorations for one build, without duplicates. */
 class Collector {
@@ -245,7 +215,7 @@ function link(c: Collector, node: SyntaxNode): void {
       label === null
         ? c.state.sliceDoc(open.to, close.from)
         : c.state.sliceDoc(label.from + 1, label.to - 1) || c.state.sliceDoc(open.to, close.from);
-    if (!definedLabels(c.state, c.tree).has(normalizeLabel(name))) return;
+    if (!linkDefinitions(c.state, c.tree).has(normalizeLabel(name))) return;
   }
   c.mark(open.to, close.from, 'cm-lp-link');
   if (c.touched(node.from, node.to, 'inline')) return;
