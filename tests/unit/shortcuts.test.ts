@@ -1,10 +1,13 @@
 /**
- * Unit tests for the spike B shortcut table and matcher (`src/lib/probe/shortcuts.ts`), and a
- * check that the table follows the rules of PLAN 4.12.
+ * Unit tests for the key matcher (`src/lib/app/keys.ts`), the spike B shortcut table
+ * (`src/lib/probe/shortcuts.ts`) and the app's own shortcuts (`src/lib/app/shortcuts.ts`), with
+ * checks that both tables follow the rules of PLAN 4.12.
  */
 
 import { describe, expect, it } from 'vitest';
-import { SHORTCUTS, matches, parseCombo, type Combo } from '../../src/lib/probe/shortcuts.ts';
+import { matches, parseCombo, type Combo } from '../../src/lib/app/keys.ts';
+import { APP_SHORTCUTS, shortcutFor } from '../../src/lib/app/shortcuts.ts';
+import { SHORTCUTS } from '../../src/lib/probe/shortcuts.ts';
 
 /** A key press with the fields the matcher reads. */
 function press(
@@ -112,5 +115,44 @@ describe('the table follows the rules of PLAN 4.12', () => {
   it('has no duplicate combination', () => {
     const labels = combos.map((c) => c.label);
     expect(new Set(labels).size).toBe(labels.length);
+  });
+});
+
+describe("the app's shortcuts (PLAN 4.12, M6)", () => {
+  it('binds only primaries that spike B saw reach the page, never a fallback', () => {
+    const primaries = new Set(SHORTCUTS.map((row) => row.primary.label));
+    for (const s of APP_SHORTCUTS) expect(primaries.has(s.combo.label), s.combo.label).toBe(true);
+  });
+
+  it('binds each action once', () => {
+    const actions = APP_SHORTCUTS.map((s) => s.action);
+    expect(new Set(actions).size).toBe(actions.length);
+  });
+
+  it('finds the shortcut of a key press, on Portuguese and US layouts alike', () => {
+    expect(shortcutFor(press('n', 'KeyN', { alt: true }))?.action).toBe('new-note');
+    expect(shortcutFor(press('O', 'KeyO', { ctrl: true }))?.action).toBe('quick-switcher');
+    // Ctrl+Shift+\ reports "|" on a US layout; the physical key decides.
+    expect(shortcutFor(press('|', 'Backslash', { ctrl: true, shift: true }))?.action).toBe(
+      'toggle-split',
+    );
+    expect(shortcutFor(press('\\', 'Backslash', { ctrl: true }))?.action).toBe('toggle-sidebar');
+    expect(shortcutFor(press('PageDown', 'PageDown', { alt: true }))?.action).toBe('next-tab');
+    expect(shortcutFor(press('PageUp', 'PageUp', { alt: true }))?.action).toBe('previous-tab');
+    expect(shortcutFor(press('1', 'Digit1', { alt: true }))?.action).toBe('focus-left');
+    expect(shortcutFor(press('2', 'Digit2', { alt: true }))?.action).toBe('focus-right');
+    expect(shortcutFor(press(',', 'Comma', { ctrl: true }))?.action).toBe('settings');
+    expect(shortcutFor(press('w', 'KeyW', { alt: true }))?.action).toBe('close-tab');
+  });
+
+  it('ignores AltGr (Ctrl+Alt on Windows) and the browser’s own keys', () => {
+    // AltGr+N on a Windows layout arrives as Ctrl+Alt+N; it must type, not make a note.
+    expect(shortcutFor(press('n', 'KeyN', { ctrl: true, alt: true }))).toBeNull();
+    expect(shortcutFor(press('w', 'KeyW', { ctrl: true }))).toBeNull();
+    expect(shortcutFor(press('t', 'KeyT', { ctrl: true }))).toBeNull();
+  });
+
+  it('lets only saving run while a dialog is open', () => {
+    expect(APP_SHORTCUTS.filter((s) => s.inDialogs).map((s) => s.action)).toEqual(['save']);
   });
 });

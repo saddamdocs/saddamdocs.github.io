@@ -12,7 +12,7 @@
  * The UI passes callbacks for changes, blur, position and the mode switch.
  */
 
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyField, historyKeymap, redo } from '@codemirror/commands';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import {
   Annotation,
@@ -27,6 +27,7 @@ import { tags } from '@lezer/highlight';
 import { codeHighlight } from './codeLanguages.ts';
 import { markdownReadOnly, markdownSupport } from './language.ts';
 import { inlinePreview } from './livePreview/inline.ts';
+import { linkOpening } from './linkOpening.ts';
 import { LARGE_NOTE_CHARS } from '../config.ts';
 import { typingBehaviour } from './typing.ts';
 
@@ -48,6 +49,13 @@ export interface EditorHooks {
   /** Ctrl+E: switch this tab between live preview and source mode (PLAN 4.2, 4.12). */
   onToggleMode?: () => void;
 }
+
+/**
+ * CodeMirror's default keys, less one PLAN 4.12 gives to the app: Ctrl+Shift+\ splits the view or
+ * closes the split, where CodeMirror would move to the matching bracket. A key the editor takes is
+ * cancelled and never reaches the app's shortcuts (`app/shortcuts.ts`).
+ */
+const editorDefaultKeymap = defaultKeymap.filter((binding) => binding.key !== 'Shift-Mod-\\');
 
 /** Holds live preview, or source mode's highlighting. One for all editors: compartments are per state. */
 const previewCompartment = new Compartment();
@@ -176,6 +184,8 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
     typingBehaviour(),
     editorTheme,
     markdown,
+    // PLAN 4.6: Ctrl+click opens http, https and mailto links, in both modes.
+    linkOpening(),
     keymap.of([
       {
         key: 'Mod-s',
@@ -193,7 +203,9 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
           return true;
         },
       },
-      ...defaultKeymap,
+      // PLAN 4.12: Ctrl+Y or Ctrl+Shift+Z redo. CodeMirror binds Ctrl+Shift+Z on Linux only.
+      { key: 'Ctrl-Shift-z', run: redo, preventDefault: true },
+      ...editorDefaultKeymap,
       ...historyKeymap,
     ]),
     // PLAN 4.2: the browser's own spellcheck; autocorrect and capitalisation would rewrite Markdown.
@@ -241,32 +253,56 @@ export function readOnlyExtensions(): Extension[] {
   ];
 }
 
+/** The fields kept with an editor's state besides its text and selection: the undo history. */
+const KEPT_FIELDS = { history: historyField };
+
+/**
+ * An editor's state as JSON, with its undo history, to rebuild it later with fresh callbacks
+ * (PLAN 4.2: "undo history is per tab and lasts until the tab closes"; an editor whose tab stops
+ * showing is destroyed).
+ *
+ * @param view - The editor; a destroyed one still has its last state.
+ * @returns A JSON-safe value for `createEditor`'s `kept`.
+ */
+export function keepEditorState(view: EditorView): unknown {
+  return view.state.toJSON(KEPT_FIELDS);
+}
+
 /**
  * Creates an editor for a note.
  *
  * @param parent - The element to draw into.
- * @param text - The note's text.
+ * @param text - The note's stored text; null only with `kept`, to keep the kept text as it is (its
+ *   last save failed, so the kept text holds edits the stored one lacks).
  * @param cursor - Cursor offset to restore; clamped to the text.
  * @param mode - Live preview or source mode (PLAN 4.2, rule 4), or `plain` for a large note.
  * @param hooks - Callbacks.
  * @param extra - More extensions: the note's image host, its paste handler.
+ * @param kept - A state from `keepEditorState` of this page: the editor starts from its text,
+ *   selection and undo history, and `text` is then put in as a change outside the history
+ *   (another device's edit, or a link rewritten by a move, made while the tab was not showing).
  * @returns The editor view. Call `destroy()` when the tab closes.
  */
 export function createEditor(
   parent: HTMLElement,
-  text: string,
+  text: string | null,
   cursor: number,
   mode: EditorMode | 'plain',
   hooks: EditorHooks,
   extra: Extension = [],
+  kept?: unknown,
 ): EditorView {
-  const position = Math.max(0, Math.min(cursor, text.length));
+  const extensions = [editorExtensions(hooks, mode), extra];
+  if (kept !== undefined) {
+    const state = EditorState.fromJSON(kept, { extensions }, KEPT_FIELDS);
+    const view = new EditorView({ parent, state });
+    if (text !== null) applyRemoteText(view, text);
+    return view;
+  }
+  const doc = text ?? '';
+  const position = Math.max(0, Math.min(cursor, doc.length));
   return new EditorView({
     parent,
-    state: EditorState.create({
-      doc: text,
-      selection: EditorSelection.cursor(position),
-      extensions: [editorExtensions(hooks, mode), extra],
-    }),
+    state: EditorState.create({ doc, selection: EditorSelection.cursor(position), extensions }),
   });
 }

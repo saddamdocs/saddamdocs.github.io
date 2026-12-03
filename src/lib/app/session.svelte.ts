@@ -1,7 +1,13 @@
 /**
  * The running app's state and the actions the interface offers, in one place: the vault index, the
- * workspace, the settings, the focused note's save state, the confirmation dialog,
- * and which sidebar view shows.
+ * workspace, the settings, the open editors with each note's save state and word count, the
+ * confirmation dialog, and which sidebar view shows.
+ *
+ * Open editors (PLAN 4.6): with the view split, two notes are open at once, one per pane. Each
+ * mounted editor registers here under its note's id (a note is open in at most one tab), so sync
+ * reaches an open note in either pane. An editor whose tab is not showing keeps its state here,
+ * undo history included, until the tab closes (PLAN 4.2: "undo history is per tab and lasts until
+ * the tab closes").
  *
  * Components read the `$state` fields and call the methods; they never write to the vault or the
  * workspace themselves. Each action reports a refusal or a failure to the user through the
@@ -20,13 +26,14 @@ import { dateStamp, downloadBlob } from '../transfer/download.ts';
 import { planExport, readExport } from '../transfer/exportZip.ts';
 import { planImport, type ImportReport, type SourceFile } from '../transfer/importFiles.ts';
 import { zip, unzip } from '../transfer/zip.ts';
-import { exportName } from '../vault/names.ts';
+import { exportName, normalizeName, validateName } from '../vault/names.ts';
 import type { EditorView } from '@codemirror/view';
 import { applyRemoteText } from '../editor/setup.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
 import { countWords } from '../editor/words.ts';
 import { CLEAN, type SaveState } from '../autosave/machine.ts';
 import { WORKSPACE_PROMPT_SAVE_MS, WORKSPACE_SAVE_DELAY_MS } from '../config.ts';
+import { tick } from 'svelte';
 import { DEFAULT_SETTINGS, type Settings } from '../settings/schema.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import { logEvent } from '../store/log.ts';
@@ -43,23 +50,46 @@ import type { ImportItem, OpProblem, OpResult, Vault } from '../vault/operations
 import { ATTACHMENTS, planPaste } from '../vault/pasted.ts';
 import { VaultIndex } from '../vault/tree.ts';
 import {
+  activateTab,
+  activeTab,
   closeMissing,
+  closeSplit,
   closeTab,
+  cycleTab,
   emptyWorkspace,
+  focusPane,
+  moveTab,
   openNote,
   rememberPosition,
   setTabMode,
   setExpanded,
+  splitRight,
   type Workspace,
 } from '../workspace/model.ts';
 import type { WorkspaceSaver } from '../workspace/store.ts';
 import type { Notices, Snack } from './notices.svelte.ts';
+import type { ShortcutAction } from './shortcuts.ts';
 
 /** How notices write a time. */
 const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** The sections of the Settings dialog. M8 adds Appearance and the rest; M3c completes Sync. */
 export type SettingsSection = 'files' | 'data' | 'sync';
+
+/** What the status bar shows of an open note (PLAN 4.1). */
+export interface NoteStatus {
+  /** Its save state on this device. */
+  readonly save: SaveState;
+  /** Its word count. */
+  readonly words: number;
+}
+
+/** A mounted editor and the saver of its note. */
+interface OpenEditor {
+  readonly tabId: string;
+  readonly view: EditorView;
+  readonly saver: NoteSaver;
+}
 
 /** A question that needs a yes before a destructive action (PLAN 4.3). */
 export interface Confirmation {
@@ -76,14 +106,22 @@ export class Session {
   workspace: Workspace = $state.raw(emptyWorkspace());
   /** The synced settings. */
   settings: Settings = $state.raw({ ...DEFAULT_SETTINGS });
-  /** Save state of the note in the focused pane. */
-  saveState: SaveState = $state.raw(CLEAN);
+  /** Save state and word count of every open note, by note id (PLAN 4.1, status bar). */
+  noteStatus: Record<string, NoteStatus> = $state.raw({});
   /** Whether the browser keeps this site's storage (PLAN 4.16); shown in Settings. */
   persistState: PersistState = $state('not-yet');
-  /** The saver of the note in the focused pane, for Retry on the failure banner. */
-  focusedSaver: NoteSaver | null = null;
-  /** The editor of the focused note, for restoring a snapshot as an undoable edit. */
-  focusedEditor: { itemId: string; view: EditorView } | null = null;
+  /** The mounted editors, by note id: one per pane at most. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, never drawn: no reactivity wanted
+  private readonly editors = new Map<string, OpenEditor>();
+  /**
+   * The state of editors whose tab is open but not showing, by tab id, as `EditorState.toJSON`
+   * with the undo history (PLAN 4.2). Dropped when the tab closes.
+   */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, never drawn: no reactivity wanted
+  private readonly tabStates = new Map<string, unknown>();
+  /** Saves still running for editors that went away, by note id; true when the note ended clean. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, never drawn: no reactivity wanted
+  private readonly closing = new Map<string, Promise<boolean>>();
   /**
    * Raised for a note whose stored text changed outside its editor (image links rewritten by a
    * move, PLAN 4.3); the shell keys the editor on it, so the editor reloads the text.
@@ -119,13 +157,15 @@ export class Session {
   chip: ChipState = $state.raw({ kind: 'off' });
   /** The chip's details. */
   syncDetails: SyncDetails | null = $state.raw(null);
-  /** Word count of the note in the focused pane (PLAN 4.1, status bar). */
-  wordCount: number = $state(0);
   confirmation: Confirmation | null = $state(null);
   /** What the sidebar shows below its buttons. */
   sidebarView: 'tree' | 'trash' = $state('tree');
   /** The item whose name is being edited in the tree, or null. */
   renaming: string | null = $state(null);
+  /** The tab being dragged, or null; while set, the panes show where it can be dropped. */
+  draggingTab: string | null = $state(null);
+  /** The quick switcher is open (PLAN 4.6, Ctrl+O). */
+  switcherOpen = $state(false);
 
   /**
    * @param vault - The loaded vault.
@@ -184,6 +224,12 @@ export class Session {
    */
   setWorkspace(ws: Workspace): void {
     this.workspace = ws;
+    // A closed tab's kept editor state goes with it (PLAN 4.2: undo lasts until the tab closes).
+    if (this.tabStates.size > 0) {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local lookup, never drawn
+      const open = new Set(ws.panes.flatMap((p) => p.tabs.map((t) => t.id)));
+      for (const id of this.tabStates.keys()) if (!open.has(id)) this.tabStates.delete(id);
+    }
     // Tabs and folders change rarely and matter on the next start: write them almost at once.
     this.wsSaver.schedule(ws, WORKSPACE_PROMPT_SAVE_MS);
   }
@@ -283,16 +329,47 @@ export class Session {
    * Creates a note in the target folder, opens it, and starts editing its name (PLAN 4.3).
    *
    * @param parent - A folder id; the selection decides when omitted.
+   * @param newTab - Open it in a new tab of the focused pane (the tab bar's new-note button).
    */
-  async newNote(parent?: string): Promise<void> {
+  async newNote(parent?: string, newTab = false): Promise<void> {
     const folder = parent ?? this.targetFolder();
     const note = await this.attempt('create-note-failed', () => this.vault.createNote(folder));
     if (note === null) return;
     let ws = folder === '' ? this.workspace : setExpanded(this.workspace, folder, true);
-    ws = openNote(ws, note.id, { mode: this.settings.newTabMode });
+    ws = openNote(ws, note.id, { mode: this.settings.newTabMode, newTab });
+    // The name is typed in the tree (Alt+N works with the sidebar hidden too).
+    ws = { ...ws, sidebarVisible: true };
     this.setWorkspace(ws);
     this.sidebarView = 'tree';
     this.renaming = note.id;
+  }
+
+  /**
+   * Creates a note with a given name at the top of the vault and opens it (PLAN 4.6: the quick
+   * switcher creates a note when nothing matches). The name follows the rules of PLAN 4.3.
+   *
+   * @param typed - The name as typed; spaces around it are dropped.
+   * @param newTab - Open it in a new tab (Ctrl+Enter).
+   * @returns The reason the name was refused, or null when the note was created.
+   */
+  async createNamedNote(typed: string, newTab: boolean): Promise<string | null> {
+    const name = normalizeName(typed.trim());
+    const problem = validateName(name, 'note', this.index.liveChildren(''));
+    if (problem !== null) return problems[problem];
+    const note = await this.attempt('create-note-failed', () => this.vault.createNote('', name));
+    if (note === null) return null;
+    this.setWorkspace(
+      openNote(this.workspace, note.id, {
+        mode: this.settings.newTabMode,
+        newTab: newTab !== this.settings.alwaysOpenInNewTab,
+      }),
+    );
+    return null;
+  }
+
+  /** Opens the quick switcher (PLAN 4.6, Ctrl+O). */
+  openSwitcher(): void {
+    this.switcherOpen = true;
   }
 
   /**
@@ -531,8 +608,8 @@ export class Session {
    * @param time - When the snapshot was taken, in ms, for the notice.
    */
   async restoreSnapshot(itemId: string, text: string, time: number): Promise<void> {
-    const editor = this.focusedEditor;
-    if (editor === null || editor.itemId !== itemId) return;
+    const editor = this.editors.get(itemId);
+    if (editor === undefined) return;
     try {
       await this.vault.snapshot(itemId, editor.view.state.doc.toString(), 'restore', true);
       editor.view.dispatch({
@@ -792,7 +869,7 @@ export class Session {
    * @returns True when its editor is mounted.
    */
   isOpenInEditor(itemId: string): boolean {
-    return this.focusedEditor?.itemId === itemId;
+    return this.editors.has(itemId);
   }
 
   /**
@@ -803,8 +880,7 @@ export class Session {
    * @returns Resolves when its saver is idle; at once when it is not open.
    */
   async flushNote(itemId: string): Promise<void> {
-    if (this.focusedEditor?.itemId !== itemId) return;
-    await this.focusedSaver?.flushAndWait();
+    await this.editors.get(itemId)?.saver.flushAndWait();
   }
 
   /**
@@ -814,8 +890,7 @@ export class Session {
    * @returns The text, or null when the note is not open in an editor.
    */
   editorText(itemId: string): string | null {
-    const editor = this.focusedEditor;
-    return editor === null || editor.itemId !== itemId ? null : editor.view.state.doc.toString();
+    return this.editors.get(itemId)?.view.state.doc.toString() ?? null;
   }
 
   /**
@@ -828,11 +903,11 @@ export class Session {
    * @param text - The new text.
    */
   setEditorText(itemId: string, text: string): void {
-    const editor = this.focusedEditor;
-    if (editor === null || editor.itemId !== itemId) return;
+    const editor = this.editors.get(itemId);
+    if (editor === undefined) return;
     applyRemoteText(editor.view, text);
-    this.focusedSaver?.remoteApplied();
-    this.wordCount = countWords(text);
+    editor.saver.remoteApplied();
+    this.setNoteStatus(itemId, { words: countWords(text) });
   }
 
   /**
@@ -894,6 +969,72 @@ export class Session {
   }
 
   /**
+   * Shows a tab in its pane and focuses that pane.
+   *
+   * @param tabId - The tab.
+   */
+  activateTab(tabId: string): void {
+    this.setWorkspace(activateTab(this.workspace, tabId));
+  }
+
+  /**
+   * Focuses a pane (PLAN 4.6: Alt+1, Alt+2, or a click inside it). The status bar and the window
+   * title follow it.
+   *
+   * @param index - 0 for the left pane, 1 for the right one.
+   */
+  focusPane(index: number): void {
+    const next = focusPane(this.workspace, index);
+    if (next !== this.workspace) this.setWorkspace(next);
+  }
+
+  /**
+   * Shows the next or previous tab of the focused pane (PLAN 4.6: Alt+PageDown, Alt+PageUp).
+   *
+   * @param step - 1 for the next tab, -1 for the previous one.
+   */
+  cycleTab(step: 1 | -1): void {
+    const next = cycleTab(this.workspace, step);
+    if (next !== this.workspace) this.setWorkspace(next);
+  }
+
+  /**
+   * "Split right" (PLAN 4.6): a tab moves into a new right pane.
+   *
+   * @param tabId - The tab; the focused pane's active tab when omitted.
+   */
+  splitRight(tabId?: string): void {
+    this.setWorkspace(splitRight(this.workspace, tabId));
+  }
+
+  /** Ctrl+Shift+\ and the split button (PLAN 4.12): split right, or close the split. */
+  toggleSplit(): void {
+    this.setWorkspace(
+      this.workspace.panes.length > 1 ? closeSplit(this.workspace) : splitRight(this.workspace),
+    );
+  }
+
+  /**
+   * Moves a tab to a place in a tab bar (PLAN 4.6: reorder, or to the other pane).
+   *
+   * @param tabId - The tab.
+   * @param pane - The index of the target pane.
+   * @param index - Its position among that pane's tabs before the move.
+   */
+  moveTab(tabId: string, pane: number, index: number): void {
+    this.setWorkspace(moveTab(this.workspace, tabId, pane, index));
+  }
+
+  /**
+   * Sets the divider between the panes (PLAN 4.6).
+   *
+   * @param share - The left pane's share of the editor area, already kept within the limits.
+   */
+  setDivider(share: number): void {
+    this.setWorkspace({ ...this.workspace, divider: share });
+  }
+
+  /**
    * Switches a tab between live preview and source mode (PLAN 4.2, rule 4; Ctrl+E). The mode is
    * kept with the tab in this device's workspace.
    *
@@ -918,6 +1059,169 @@ export class Session {
     // Cursor moves come in bursts; they wait for the longer delay.
     this.workspace = rememberPosition(this.workspace, tabId, cursor, scroll);
     this.wsSaver.schedule(this.workspace, WORKSPACE_SAVE_DELAY_MS);
+  }
+
+  /** The note shown in the focused pane, or null. */
+  get focusedItem(): string | null {
+    return activeTab(this.workspace)?.itemId ?? null;
+  }
+
+  /** The save state of the note in the focused pane (PLAN 4.1, status bar). */
+  get saveState(): SaveState {
+    const id = this.focusedItem;
+    return (id === null ? undefined : this.noteStatus[id]?.save) ?? CLEAN;
+  }
+
+  /** The word count of the note in the focused pane (PLAN 4.1, status bar). */
+  get wordCount(): number {
+    const id = this.focusedItem;
+    return (id === null ? undefined : this.noteStatus[id]?.words) ?? 0;
+  }
+
+  /**
+   * Records an open note's save state or word count, for the status bar and the failure banner.
+   *
+   * @param itemId - The note.
+   * @param patch - What changed.
+   */
+  setNoteStatus(itemId: string, patch: Partial<NoteStatus>): void {
+    const before = this.noteStatus[itemId] ?? { save: CLEAN, words: 0 };
+    this.noteStatus = { ...this.noteStatus, [itemId]: { ...before, ...patch } };
+  }
+
+  /**
+   * The saver of an open note, for Retry on the failure banner.
+   *
+   * @param itemId - The note.
+   * @returns Its saver, or undefined when it is not open in an editor.
+   */
+  saverOf(itemId: string): NoteSaver | undefined {
+    return this.editors.get(itemId)?.saver;
+  }
+
+  /**
+   * Waits until an editor that went away has finished saving its note, so that an editor opening
+   * the same note reads the text it saved. Waits one tick first, because the old editor's teardown
+   * may run in the same update as the new one's start (a tab moved to the other pane).
+   *
+   * @param itemId - The note.
+   * @returns True when the note ended clean, false when its last save failed.
+   */
+  async settled(itemId: string): Promise<boolean> {
+    await tick();
+    return (await this.closing.get(itemId)) ?? true;
+  }
+
+  /**
+   * The kept state of a tab's editor (PLAN 4.2), taken once: an editor uses it as it opens.
+   *
+   * @param tabId - The tab.
+   * @returns The state as `EditorState.toJSON` gave it, or undefined.
+   */
+  takeTabState(tabId: string): unknown {
+    const json = this.tabStates.get(tabId);
+    this.tabStates.delete(tabId);
+    return json;
+  }
+
+  /**
+   * Registers a mounted editor: sync now reaches it (PLAN 6.3), and History restores into it.
+   *
+   * @param itemId - Its note.
+   * @param tabId - Its tab.
+   * @param view - The editor.
+   * @param saver - The note's saver.
+   */
+  editorOpened(itemId: string, tabId: string, view: EditorView, saver: NoteSaver): void {
+    this.editors.set(itemId, { tabId, view, saver });
+    this.saves.add(saver);
+    this.setNoteStatus(itemId, { save: saver.current });
+  }
+
+  /**
+   * An editor goes away: its tab closed, stopped showing, or moved to the other pane. Keeps its
+   * state, undo history included, while the tab stays open (PLAN 4.2), and saves its note before
+   * letting go; an editor opening the same note waits for that save (`settled`).
+   *
+   * @param itemId - Its note.
+   * @param view - The editor; its last state stays readable after `destroy()`.
+   * @param saver - The note's saver.
+   * @param keep - Serialises the editor's state with its undo history.
+   */
+  editorClosed(itemId: string, view: EditorView, saver: NoteSaver, keep: () => unknown): void {
+    const entry = this.editors.get(itemId);
+    if (entry?.view === view) this.editors.delete(itemId);
+    const tabId = entry?.view === view ? entry.tabId : null;
+    if (tabId !== null && this.workspace.panes.some((p) => p.tabs.some((t) => t.id === tabId))) {
+      this.tabStates.set(tabId, keep());
+    }
+    const done = saver
+      .flushAndWait()
+      .then(() => saver.current.status === 'clean')
+      .finally(() => {
+        saver.dispose();
+        this.saves.remove(saver);
+        if (this.closing.get(itemId) === done) this.closing.delete(itemId);
+        if (!this.editors.has(itemId)) {
+          const next = { ...this.noteStatus };
+          delete next[itemId];
+          this.noteStatus = next;
+        }
+      });
+    this.closing.set(itemId, done);
+  }
+
+  /**
+   * Runs an app-wide shortcut (PLAN 4.12). The keyboard focus follows the pane the shortcut acts
+   * on, so typing goes on where the user is looking.
+   *
+   * @param action - What the shortcut does.
+   */
+  runShortcut(action: ShortcutAction): void {
+    const tab = activeTab(this.workspace);
+    const thenFocus = (): void => void tick().then(() => this.focusEditor());
+    switch (action) {
+      case 'new-note':
+        void this.newNote();
+        break;
+      case 'quick-switcher':
+        this.openSwitcher();
+        break;
+      case 'close-tab':
+        if (tab !== null) void this.closeTab(tab.id).then(thenFocus);
+        break;
+      case 'next-tab':
+      case 'previous-tab':
+        this.cycleTab(action === 'next-tab' ? 1 : -1);
+        break;
+      case 'toggle-split':
+        this.toggleSplit();
+        thenFocus();
+        break;
+      case 'focus-left':
+      case 'focus-right':
+        this.focusPane(action === 'focus-left' ? 0 : 1);
+        this.focusEditor();
+        break;
+      case 'save':
+        void this.saveAndSync();
+        break;
+      case 'toggle-mode':
+        if (tab !== null) this.toggleTabMode(tab.id);
+        break;
+      case 'settings':
+        this.openSettings();
+        break;
+      case 'toggle-sidebar':
+        this.setWorkspace({ ...this.workspace, sidebarVisible: !this.workspace.sidebarVisible });
+        break;
+    }
+  }
+
+  /** Puts the keyboard focus in the focused pane's editor, if it shows one. */
+  focusEditor(): void {
+    const id = this.focusedItem;
+    if (id !== null) this.editors.get(id)?.view.focus();
   }
 
   /** Saves every open note before an operation that changes what is open. */

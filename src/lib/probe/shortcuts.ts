@@ -1,26 +1,17 @@
 /**
- * Spike B (PLAN 7, M0): the shortcuts of PLAN 4.12 as data, and the rule that matches a key press
- * against them. The probe page uses it to show which shortcuts reach the page in Brave.
+ * Spike B (PLAN 7, M0): the shortcuts of PLAN 4.12 as data. The probe page uses it to show which
+ * shortcuts reach the page in Brave.
  *
- * Matching follows PLAN 4.12: letters by `event.key`, case-insensitively; punctuation, digits and
- * named keys by `event.code`, so `\`, `=`, `-` and `,` work on Portuguese and US layouts alike.
- * M6 moves the matcher into the app's keymap; the table stays the record of what spike B found.
+ * The matcher itself lives in `app/keys.ts`, which the app's own shortcuts use since M6; this
+ * table stays the record of what spike B found, primaries and fallbacks alike.
  *
- * Talks to: nothing.
+ * Talks to: `app/keys.ts`.
  */
 
-/** One key combination, parsed from text such as `Ctrl+Shift+\`. */
-export interface Combo {
-  /** The text it was parsed from, for display. */
-  readonly label: string;
-  readonly ctrl: boolean;
-  readonly alt: boolean;
-  readonly shift: boolean;
-  /** Lower-case letter to compare with `event.key`, or null when `code` is used. */
-  readonly key: string | null;
-  /** `KeyboardEvent.code` to compare, or null when `key` is used. */
-  readonly code: string | null;
-}
+import { matches, parseCombo, type Combo } from '../app/keys.ts';
+
+/** The matcher, for the probe page. */
+export { matches };
 
 /** A row of the table in PLAN 4.12. */
 export interface ShortcutRow {
@@ -29,66 +20,6 @@ export interface ShortcutRow {
   readonly primary: Combo;
   /** The fallback the plan names for when the browser keeps the primary, or null if none. */
   readonly fallback: Combo | null;
-}
-
-/** `KeyboardEvent.code` for every non-letter key the table uses. */
-const CODES: Readonly<Record<string, string>> = {
-  '\\': 'Backslash',
-  '=': 'Equal',
-  '-': 'Minus',
-  ',': 'Comma',
-  '0': 'Digit0',
-  '1': 'Digit1',
-  '2': 'Digit2',
-  PageDown: 'PageDown',
-  PageUp: 'PageUp',
-  Right: 'ArrowRight',
-  Left: 'ArrowLeft',
-  F2: 'F2',
-  Delete: 'Delete',
-};
-
-/**
- * Parses a combination written as in PLAN 4.12.
- *
- * @param label - For example `Alt+Shift+W` or `Ctrl+\`.
- * @returns The parsed combination.
- * @throws Error when the last part is neither a letter nor a key listed in `CODES`.
- */
-export function parseCombo(label: string): Combo {
-  // Split on "+" but keep a literal trailing "+" or "-" key intact ("Alt+-" has key "-").
-  const parts = label.split(/\+(?=.)/);
-  const last = parts.pop() ?? '';
-  const mods = new Set(parts);
-  const isLetter = /^[A-Za-z]$/.test(last);
-  const code = isLetter ? null : (CODES[last] ?? null);
-  if (!isLetter && code === null) throw new Error(`Unknown key in shortcut "${label}"`);
-  return {
-    label,
-    ctrl: mods.has('Ctrl'),
-    alt: mods.has('Alt'),
-    shift: mods.has('Shift'),
-    key: isLetter ? last.toLowerCase() : null,
-    code,
-  };
-}
-
-/**
- * Tells whether a key press is exactly this combination: the same modifiers, no Meta key, and the
- * same letter or physical key.
- *
- * @param combo - The combination to test.
- * @param event - The key press, or any object with the same fields.
- * @returns True on a match.
- */
-export function matches(
-  combo: Combo,
-  event: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>,
-): boolean {
-  if (event.ctrlKey !== combo.ctrl || event.altKey !== combo.alt) return false;
-  if (event.shiftKey !== combo.shift || event.metaKey) return false;
-  if (combo.key !== null) return event.key.toLowerCase() === combo.key;
-  return event.code === combo.code;
 }
 
 /** Builds a row from text. */
