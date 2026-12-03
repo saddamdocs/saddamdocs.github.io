@@ -13,7 +13,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M3b       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
 | M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
 | M4        | Accepted by Felipe on 2 December 2026; tagged `m4`                                                   |
-| M5        | Felipe's checks: 8 of 9 passed; F-M5-4 (drop) failed, fixed in `m5-drop-fix`, to be checked again    |
+| M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
 | M6 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -149,13 +149,15 @@ Unit 414, rules 27, sync 41, sim 7, UI 65, Brave smoke 13: all pass.
 
 At the gate (Felipe, 3 December 2026): F-M5-1 to F-M5-3 and F-M5-5 to F-M5-9 passed. F-M5-4 failed:
 dropping an image or a PDF showed the forbidden cursor and did nothing. Cause and fix: DECISIONS,
-M5 decision 22 (branch `m5-drop-fix`).
+M5 decision 22 (branch `m5-drop-fix`). F-M5-4 passed on next after the fix; Felipe accepted M5 on
+3 December 2026. Tagged `m5`; released as `v0.2.0` (PR `release-v0.2.0`), the first stable release
+with live preview. Stable was on `v0.1.0` until Felipe runs "Deploy stable" with `v0.2.0`.
 
 ## Next
 
-- Felipe runs F-M5-4 again on next and decides on `v0.2.0`.
+- Felipe runs "Deploy stable" in the stable repository with `v0.2.0`.
 - F-M4-5 (lists) was left unticked at the M4 gate; worth a second look with the M5 build.
-- Then tag `m5` and start M6.
+- Then M6.
 
 ## Blockers
 
