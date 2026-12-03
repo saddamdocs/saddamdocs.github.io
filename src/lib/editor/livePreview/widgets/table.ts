@@ -7,20 +7,28 @@
  * source until M10. Nothing is ever parsed as HTML: every run becomes a text node.
  *
  * A click on a cell puts the cursor in that cell's source (`blocks.ts` handles the click), which
- * reveals the table's source.
+ * reveals the table's source. A Ctrl+click on a link in a cell opens it instead
+ * (`editor/linkOpening.ts`): each link's text carries its address in `data-href`.
  *
  * Talks to: `@codemirror/view`, `@codemirror/state`, `@lezer/common`. Styled by
  * `livePreview/theme.ts` (`.cm-lp-table`).
  */
 
+import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
 import { WidgetType } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
+import { externalHref, linkDestination } from '../../linkOpening.ts';
 
 /** A piece of a cell's text and the classes it is drawn with. */
 export interface Run {
   readonly text: string;
   readonly classes: readonly string[];
+  /**
+   * On a link's text only: the address a Ctrl+click opens (PLAN 4.6), or '' for a link that is
+   * never followed (to a note or a file).
+   */
+  readonly link?: string;
 }
 
 /** One cell: its runs, and where its content starts in the document. */
@@ -47,9 +55,6 @@ const CELL_STYLES: Readonly<Record<string, string>> = {
   Strikethrough: 'cm-lp-strike',
   Highlight: 'cm-lp-highlight',
   InlineCode: 'cm-lp-code',
-  Link: 'cm-lp-link',
-  Autolink: 'cm-lp-link',
-  URL: 'cm-lp-link',
   FootnoteReference: 'cm-lp-footnote',
   HTMLTag: 'cm-lp-html',
   Comment: 'cm-lp-html',
@@ -69,9 +74,17 @@ function collectRuns(
   to: number,
   classes: readonly string[],
   out: Run[],
+  link?: string,
 ): void {
-  const push = (a: number, b: number, cls: readonly string[]): void => {
-    if (b > a) out.push({ text: state.sliceDoc(a, b), classes: cls });
+  const push = (a: number, b: number, cls: readonly string[], href = link): void => {
+    if (b <= a) return;
+    const text = state.sliceDoc(a, b);
+    out.push(href === undefined ? { text, classes: cls } : { text, classes: cls, link: href });
+  };
+  /** The address a link node opens, or '' when it is never followed. */
+  const hrefOf = (node: SyntaxNode): string => {
+    const destination = linkDestination(state, syntaxTree(state), node);
+    return destination === null ? '' : (externalHref(destination) ?? '');
   };
   let at = from;
   for (let child = node.firstChild; child !== null; child = child.nextSibling) {
@@ -94,16 +107,23 @@ function collectRuns(
       const open = marks[0];
       const close = marks[1];
       const linkClasses = [...classes, 'cm-lp-link'];
+      const href = hrefOf(child);
       if (open !== undefined && close !== undefined) {
-        collectRuns(state, child, open.to, close.from, linkClasses, out);
+        collectRuns(state, child, open.to, close.from, linkClasses, out, href);
       } else {
-        push(child.from, child.to, linkClasses);
+        push(child.from, child.to, linkClasses, href);
       }
       continue;
     }
     if (name === 'Autolink') {
       const url = child.getChild('URL');
-      push(url?.from ?? child.from, url?.to ?? child.to, [...classes, 'cm-lp-link']);
+      const href = hrefOf(child);
+      push(url?.from ?? child.from, url?.to ?? child.to, [...classes, 'cm-lp-link'], href);
+      continue;
+    }
+    if (name === 'URL') {
+      // A bare address (GFM extended autolink).
+      push(child.from, child.to, [...classes, 'cm-lp-link'], hrefOf(child));
       continue;
     }
     const style = CELL_STYLES[name];
@@ -114,6 +134,7 @@ function collectRuns(
       child.to,
       style === undefined ? classes : [...classes, style],
       out,
+      link,
     );
   }
   push(at, to, classes);
@@ -189,7 +210,7 @@ export function tableModel(state: EditorState, table: SyntaxNode): TableModel {
 
 /** The drawn text of a model, without positions: two tables with equal keys draw the same. */
 function modelKey(model: TableModel): string {
-  const cell = (c: Cell): unknown => c.runs.map((r) => [r.text, r.classes]);
+  const cell = (c: Cell): unknown => c.runs.map((r) => [r.text, r.classes, r.link]);
   return JSON.stringify([model.align, model.header.map(cell), model.rows.map((r) => r.map(cell))]);
 }
 
@@ -233,12 +254,16 @@ export class TableWidget extends WidgetType {
       const align = this.model.align[column];
       if (align !== null && align !== undefined) el.style.textAlign = align;
       for (const run of cell.runs) {
-        if (run.classes.length === 0) {
+        if (run.classes.length === 0 && run.link === undefined) {
           el.append(document.createTextNode(run.text));
         } else {
           const span = document.createElement('span');
           span.className = run.classes.join(' ');
           span.textContent = run.text;
+          if (run.link !== undefined) {
+            span.dataset.link = '';
+            span.dataset.href = run.link;
+          }
           el.append(span);
         }
       }

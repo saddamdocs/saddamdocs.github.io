@@ -12,7 +12,7 @@
  * The UI passes callbacks for changes, blur, position and the mode switch.
  */
 
-import { defaultKeymap, history, historyField, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyField, historyKeymap, redo } from '@codemirror/commands';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import {
   Annotation,
@@ -27,6 +27,7 @@ import { tags } from '@lezer/highlight';
 import { codeHighlight } from './codeLanguages.ts';
 import { markdownReadOnly, markdownSupport } from './language.ts';
 import { inlinePreview } from './livePreview/inline.ts';
+import { linkOpening } from './linkOpening.ts';
 import { LARGE_NOTE_CHARS } from '../config.ts';
 import { typingBehaviour } from './typing.ts';
 
@@ -48,6 +49,13 @@ export interface EditorHooks {
   /** Ctrl+E: switch this tab between live preview and source mode (PLAN 4.2, 4.12). */
   onToggleMode?: () => void;
 }
+
+/**
+ * CodeMirror's default keys, less one PLAN 4.12 gives to the app: Ctrl+Shift+\ splits the view or
+ * closes the split, where CodeMirror would move to the matching bracket. A key the editor takes is
+ * cancelled and never reaches the app's shortcuts (`app/shortcuts.ts`).
+ */
+const editorDefaultKeymap = defaultKeymap.filter((binding) => binding.key !== 'Shift-Mod-\\');
 
 /** Holds live preview, or source mode's highlighting. One for all editors: compartments are per state. */
 const previewCompartment = new Compartment();
@@ -176,6 +184,8 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
     typingBehaviour(),
     editorTheme,
     markdown,
+    // PLAN 4.6: Ctrl+click opens http, https and mailto links, in both modes.
+    linkOpening(),
     keymap.of([
       {
         key: 'Mod-s',
@@ -193,7 +203,9 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
           return true;
         },
       },
-      ...defaultKeymap,
+      // PLAN 4.12: Ctrl+Y or Ctrl+Shift+Z redo. CodeMirror binds Ctrl+Shift+Z on Linux only.
+      { key: 'Ctrl-Shift-z', run: redo, preventDefault: true },
+      ...editorDefaultKeymap,
       ...historyKeymap,
     ]),
     // PLAN 4.2: the browser's own spellcheck; autocorrect and capitalisation would rewrite Markdown.
