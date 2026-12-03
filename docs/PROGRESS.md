@@ -14,7 +14,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
 | M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
-| M6        | In progress (branch `m6-tabs-split`)                                                                 |
+| M6        | Built; waiting for Felipe's checks on Fedora and Windows (MANUAL_TESTS M6)                           |
 | M7 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -170,12 +170,13 @@ installed window, on Fedora and on Windows.
 | 5   | Quick switcher (Ctrl+O): fuzzy matching with unit tests; Enter, Ctrl+Enter, create when nothing matches                                                         | done  |
 | 6   | Link opening: Ctrl+click on `http`, `https` and `mailto` links, in text and in drawn tables                                                                     | done  |
 | 7   | The shortcuts of PLAN 4.12 for every feature built so far, app-wide, with the matcher of spike B                                                                | done  |
-| 8   | UI tests: tabs, splitting, moving tabs between panes, workspace restore, a test per shortcut; screenshots                                                       |       |
-| 9   | Docs (ARCHITECTURE how-to for a shortcut, DECISIONS, MANUAL_TESTS with the Windows checks) and gate                                                             |       |
+| 8   | UI tests: tabs, splitting, moving tabs between panes, workspace restore, a test per shortcut; screenshots                                                       | done  |
+| 9   | Docs (ARCHITECTURE how-to for a shortcut, DECISIONS, MANUAL_TESTS with the Windows checks) and gate                                                             | done  |
 
 ## Next
 
-- M6 task 8: the quick switcher screenshot, then the full suite.
+- M6 gate: Felipe runs the M6 checks in `docs/MANUAL_TESTS.md` (Fedora, then Windows, each in a
+  Brave tab and in the installed window). On acceptance, tag `m6`; then M7 (search).
 
 ## Blockers
 
