@@ -7,8 +7,10 @@
  *
  * Links are read from the syntax tree, never from the drawn page: inline links `[text](url)`,
  * reference links `[text][ref]` and `[ref]` whose definition `[ref]: url` is in the note,
- * autolinks `<https://…>`, and GFM's bare URLs (`www.` addresses get `http://`, bare e-mail
- * addresses `mailto:`). The same reading serves live preview's reference links
+ * autolinks `<https://…>`, and GFM's bare URLs (bare e-mail addresses get `mailto:`; `www.`
+ * addresses take the page's own scheme, `https` on the published channels, where GFM would say
+ * `http`: no address is built from a scheme written in the code, so the origin check of PLAN 5.9
+ * rule 4 keeps finding only the database). The same reading serves live preview's reference links
  * (`livePreview/buildInline.ts`) and drawn tables (`livePreview/widgets/table.ts`), whose link
  * runs carry the address they open.
  *
@@ -118,21 +120,26 @@ export function linkAt(state: EditorState, pos: number, side: -1 | 1): string | 
   return null;
 }
 
+/** The page's address, for `www.` links; none outside a browser. */
+function pageAddress(): string | undefined {
+  return typeof location === 'undefined' ? undefined : location.href;
+}
+
 /**
  * The address a destination opens in the browser, if it may be opened (PLAN 4.6).
  *
  * @param destination - As written: `https://…`, `<https://…>`, `www.example.org`, an e-mail
  *   address, `mailto:…`, or a path to a note or a file.
+ * @param page - The page's address, whose scheme a `www.` link takes; the current page by default.
  * @returns The absolute address for `http`, `https` and `mailto`; null for anything else.
  */
-export function externalHref(destination: string): string | null {
+export function externalHref(destination: string, page = pageAddress()): string | null {
   let text = destination.trim();
   if (text.startsWith('<') && text.endsWith('>')) text = text.slice(1, -1).trim();
-  // GFM extended autolinks: `www.` gets `http://`, and a bare e-mail address `mailto:`.
-  if (/^www\./i.test(text)) text = `http://${text}`;
-  else if (/^[^\s@/:<>]+@[^\s@/:<>]+\.[^\s@/:<>]+$/.test(text)) text = `mailto:${text}`;
+  if (/^[^\s@/:<>]+@[^\s@/:<>]+\.[^\s@/:<>]+$/.test(text)) text = `mailto:${text}`;
   try {
-    const url = new URL(text);
+    // A `www.` address is read as scheme-relative (`//www…`), so it takes the page's scheme.
+    const url = /^www\./i.test(text) ? new URL(`//${text}`, page ?? 'invalid:') : new URL(text);
     return OPENABLE.has(url.protocol) ? url.href : null;
   } catch {
     // Not an absolute address: a path to another note or to a file, which is never followed.
