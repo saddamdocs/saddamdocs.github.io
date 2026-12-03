@@ -369,34 +369,34 @@ node --input-type=module -e "import { largeNote } from './tests/support/largeNot
 
 ### Fedora
 
-- [ ] **F-M5-1 Blocks render.** With the cursor at the top of the kitchen-sink note: the banner and
+- [x] **F-M5-1 Blocks render.** With the cursor at the top of the kitchen-sink note: the banner and
       the small square image are drawn; the missing image is a dashed box naming its path; the table
       has borders, a shaded header and the right column aligned right; the JavaScript block has
       coloured keywords and strings and a small `js` label at its top right; the front matter at the
       top is dim monospace.
-- [ ] **F-M5-2 Touching a block.** Click a table cell: the table turns into its Markdown source in
+- [x] **F-M5-2 Touching a block.** Click a table cell: the table turns into its Markdown source in
       monospace, with the cursor in the cell you clicked. Move the cursor away: the table is drawn
       again. Click an image: its `![](…)` line appears above it and the image stays; nothing below
       jumps. Scroll the whole note up and down: images do not make the page jump.
-- [ ] **F-M5-3 Paste a screenshot.** Take a screenshot to the clipboard (Print Screen, then copy) and
+- [x] **F-M5-3 Paste a screenshot.** Take a screenshot to the clipboard (Print Screen, then copy) and
       press Ctrl+V on an empty line of a note: `![](pasted-….png)` is inserted and drawn, and the file
       appears beside the note in the tree (with "Show all files" on). Ctrl+Z removes the link; the
       file stays.
 - [ ] **F-M5-4 Drop an image.** Drag a PNG or JPEG from the Files app onto the middle of a line: its
       link is inserted where you dropped it and the image is drawn. Drag a PDF: a message says only
       images can be dropped, and the note does not change.
-- [ ] **F-M5-5 The image reaches the other profile.** With the test vault also open in a second Brave
+- [x] **F-M5-5 The image reaches the other profile.** With the test vault also open in a second Brave
       profile on the same note, paste an image in the first: within a few seconds the second shows
       the link and then the image, without reloading.
-- [ ] **F-M5-6 Attachments folder.** In Settings → Files, choose "A subfolder named "attachments" in
+- [x] **F-M5-6 Attachments folder.** In Settings → Files, choose "A subfolder named "attachments" in
       the note's folder", and paste an image into a note in a folder without one: an `attachments`
       folder appears in that folder with the image inside, and the link starts `attachments/`.
-- [ ] **F-M5-7 Code highlighting offline.** Load the app once, then turn the network off (unplug, or
+- [x] **F-M5-7 Code highlighting offline.** Load the app once, then turn the network off (unplug, or
       Wi-Fi off) and reload. In a note, type a code block in a language not used yet, such as
       ` ```rust ` with `fn main() { let x = 1; }`: it is highlighted, and the label says `rust`.
-- [ ] **F-M5-8 Long notes.** Open `long-10000`: live preview is on and typing anywhere, also among
+- [x] **F-M5-8 Long notes.** Open `long-10000`: live preview is on and typing anywhere, also among
       the tables and images, keeps up with you. Open `long-25000`: a line above it says it is shown as
       plain text; typing at its end keeps up; Ctrl+E shows a message and changes nothing.
-- [ ] **F-M5-9 Sharpness at 150 %.** On the 4K screen at 150 % scaling, table borders, the dashed
+- [x] **F-M5-9 Sharpness at 150 %.** On the 4K screen at 150 % scaling, table borders, the dashed
       box and the code label are crisp; the images are not blurred more than their own resolution
       allows.

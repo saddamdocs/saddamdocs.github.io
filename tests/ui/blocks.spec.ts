@@ -1,8 +1,9 @@
 /**
  * M5 UI tests of live preview's block rows (PLAN 4.2, 6.1): images from the vault, the missing
  * image box, rendered tables and their click-to-edit, and pasting and dropping images (PLAN 4.2
- * "Typing behaviour", 4.13), and the large-note fallback (PLAN 8). Paste and drop are dispatched as real DOM events carrying files, as
- * the browser would send them.
+ * "Typing behaviour", 4.13), and the large-note fallback (PLAN 8). Paste and drop are dispatched as
+ * real DOM events carrying files, as the browser would send them; a drop is preceded by the
+ * `dragover` that decides whether the browser allows it, on the element under the pointer.
  */
 
 import { readFileSync } from 'node:fs';
@@ -114,32 +115,81 @@ test('an image over 7 MB and a file that is not an image are refused, and nothin
   expect(await editorText(page)).toBe('Text');
 });
 
-test('a dropped image is linked where it was dropped', async ({ page }) => {
+/**
+ * Drags files to a point and drops them there, as the browser does: `dragover` on the element
+ * under the point, then `drop` only when the drag-over was accepted. Returns `allowed` when the
+ * page accepted the drag and kept it from the document, `refused` when it reached the document,
+ * whose guard sets the drop effect to `none` (the forbidden cursor, PLAN 5.10). Chrome ignores a
+ * drop effect set on a DataTransfer made in script, so the test cannot read the effect itself.
+ */
+async function dragFilesTo(
+  page: Page,
+  point: { x: number; y: number },
+  files: { name: string; type: string; base64?: string; size?: number }[],
+): Promise<'allowed' | 'refused' | 'ignored'> {
+  return page.evaluate(
+    ({ x, y, list }) => {
+      const target = document.elementFromPoint(x, y);
+      if (target === null) throw new Error('nothing at the point');
+      const data = new DataTransfer();
+      for (const f of list) {
+        const bytes =
+          f.base64 !== undefined
+            ? Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0))
+            : new Uint8Array(f.size ?? 1);
+        data.items.add(new File([bytes], f.name, { type: f.type }));
+      }
+      const init = { dataTransfer: data, clientX: x, clientY: y, bubbles: true, cancelable: true };
+      let reached = false;
+      const seen = (): void => {
+        reached = true;
+      };
+      document.addEventListener('dragover', seen);
+      const over = new DragEvent('dragover', init);
+      target.dispatchEvent(over);
+      document.removeEventListener('dragover', seen);
+      if (reached) return 'refused';
+      if (!over.defaultPrevented) return 'ignored';
+      target.dispatchEvent(new DragEvent('drop', init));
+      return 'allowed';
+    },
+    { ...point, list: files },
+  );
+}
+
+test('a dropped image is linked where it was dropped @brave', async ({ page }) => {
   await freshNote(page);
   await setText(page, 'First line\n\nSecond line', 0);
-  const target = page.locator('.cm-line', { hasText: 'Second line' });
-  const box = await target.boundingBox();
+  const box = await page.locator('.cm-line', { hasText: 'Second line' }).boundingBox();
   if (box === null) throw new Error('no line');
-  await target.evaluate(
-    (line, args) => {
-      const data = new DataTransfer();
-      const bytes = Uint8Array.from(atob(args.png), (c) => c.charCodeAt(0));
-      data.items.add(new File([bytes], 'photo.png', { type: 'image/png' }));
-      line.dispatchEvent(
-        new DragEvent('drop', {
-          dataTransfer: data,
-          clientX: args.x,
-          clientY: args.y,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    },
-    { png: PNG, x: box.x + box.width - 1, y: box.y + box.height / 2 },
-  );
+  const png = [{ name: 'photo.png', type: 'image/png', base64: PNG }];
+  // F-M5-4: the drag over the text is accepted, not refused with the forbidden cursor.
+  expect(
+    await dragFilesTo(page, { x: box.x + box.width - 1, y: box.y + box.height / 2 }, png),
+  ).toBe('allowed');
   await expect
     .poll(() => editorText(page))
     .toMatch(/^First line\n\nSecond line!\[\]\(pasted-\d{8}-\d{6}\.png\)$/);
+  // Below the last line, in the empty part of the editor: linked at the end.
+  const editor = await page.getByTestId('editor').boundingBox();
+  if (editor === null) throw new Error('no editor');
+  const below = { x: editor.x + 40, y: editor.y + editor.height - 20 };
+  expect(await dragFilesTo(page, below, png)).toBe('allowed');
+  await expect.poll(async () => (await editorText(page)).match(/pasted-/g)?.length ?? 0).toBe(2);
+  expect(await editorText(page)).toMatch(/\)!\[\]\(pasted-\d{8}-\d{6}-2\.png\)$/);
+  // A file that is not an image is refused with the message, and the note is unchanged.
+  const before = await editorText(page);
+  expect(
+    await dragFilesTo(page, below, [{ name: 'doc.pdf', type: 'application/pdf', size: 10 }]),
+  ).toBe('allowed');
+  await expect(page.getByTestId('snackbar')).toContainText('Only PNG, JPEG, GIF, WebP and SVG');
+  expect(await editorText(page)).toBe(before);
+  // Outside the editor a file is still refused (PLAN 5.10), so it never opens in the page.
+  const tree = await page.getByTestId('sidebar').boundingBox();
+  if (tree === null) throw new Error('no sidebar');
+  expect(await dragFilesTo(page, { x: tree.x + 20, y: tree.y + tree.height - 20 }, png)).toBe(
+    'refused',
+  );
 });
 
 test('touching an image shows its source above it; typing elsewhere never redraws it', async ({
