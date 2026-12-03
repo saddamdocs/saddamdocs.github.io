@@ -5,9 +5,9 @@
  *
  * Covers the budgets of PLAN 5.8 and R5 for an open note, a remote edit that Ctrl+Z on B does not
  * undo, an image pasted on A appearing in B's open note (M5), edits reaching a note in B's unfocused
- * pane and in a tab not showing (M6), a rename reaching the tree, offline changes uploading on
- * reconnecting, and I6 checked by
- * intercepting every request.
+ * pane and in a tab not showing (M6), a change found by a search on the other device (M7), a rename
+ * reaching the tree, offline changes uploading on reconnecting, and I6 checked by intercepting
+ * every request.
  */
 
 import { readFileSync } from 'node:fs';
@@ -534,4 +534,41 @@ test('Settings → Data: Remove all data from this device brings back the welcom
     },
   );
   await a.context.close();
+});
+
+test('a change synced from A is found by a search on B (PLAN 4.7, M7)', async ({ browser }) => {
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  const key = await startVault(a);
+  await a.page.getByTestId('new-note').click();
+  await typeName(a.page, 'Remota');
+  await a.page.locator('.cm-content').click();
+  await a.page.keyboard.type('Primeira.');
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+
+  await connect(b, key);
+  await expect(treeRow(b.page, 'Remota')).toBeVisible();
+  await b.page.keyboard.press('Control+Shift+F');
+  const input = b.page.getByTestId('search-input');
+  await input.fill('zebra');
+  await expect(b.page.getByTestId('search-status')).toHaveText('No results');
+
+  // A adds the word to a note B does not have open.
+  await a.page.locator('.cm-content').click();
+  await a.page.keyboard.press('Control+End');
+  await a.page.keyboard.type(' zebra');
+  await a.page.keyboard.press('Control+s');
+  await a.page.waitForTimeout(1000);
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+
+  // B catches up at once when its window regains the focus (PLAN 5.8). The results on screen
+  // follow by themselves, and a new search finds it too.
+  await b.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const group = b.page.getByTestId('search-group').filter({ hasText: 'Remota' });
+  await expect(group).toBeVisible({ timeout: 10_000 });
+  await input.fill('');
+  await input.fill('zebra');
+  await expect(b.page.getByTestId('search-line')).toHaveText(['Primeira. zebra']);
+  await a.context.close();
+  await b.context.close();
 });
