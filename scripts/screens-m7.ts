@@ -68,6 +68,13 @@ try {
   await page.getByTestId('replace-input').fill('acção');
   await shot('m7-replace');
   await page.keyboard.press('Escape');
+
+  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.type('ação');
+  await page.getByTestId('search-line').first().waitFor();
+  await shot('m7-search');
+  await page.getByTestId('search-line').filter({ hasText: 'Ligar' }).click();
+  await shot('m7-search-opened');
 } finally {
   await browser.close();
 }

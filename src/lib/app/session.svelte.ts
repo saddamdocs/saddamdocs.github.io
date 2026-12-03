@@ -27,13 +27,19 @@ import { planExport, readExport } from '../transfer/exportZip.ts';
 import { planImport, type ImportReport, type SourceFile } from '../transfer/importFiles.ts';
 import { zip, unzip } from '../transfer/zip.ts';
 import { exportName, normalizeName, validateName } from '../vault/names.ts';
-import type { EditorView } from '@codemirror/view';
+import { EditorSelection } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import { applyRemoteText } from '../editor/setup.ts';
 import { openFind, openReplace } from '../editor/find.ts';
+import { DEFAULT_MATCH_OPTIONS, type MatchOptions } from '../search/match.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
 import { countWords } from '../editor/words.ts';
 import { CLEAN, type SaveState } from '../autosave/machine.ts';
-import { WORKSPACE_PROMPT_SAVE_MS, WORKSPACE_SAVE_DELAY_MS } from '../config.ts';
+import {
+  SEARCH_PREFILL_MAX,
+  WORKSPACE_PROMPT_SAVE_MS,
+  WORKSPACE_SAVE_DELAY_MS,
+} from '../config.ts';
 import { tick } from 'svelte';
 import { DEFAULT_SETTINGS, type Settings } from '../settings/schema.ts';
 import type { SettingsStore } from '../settings/store.ts';
@@ -159,14 +165,22 @@ export class Session {
   /** The chip's details. */
   syncDetails: SyncDetails | null = $state.raw(null);
   confirmation: Confirmation | null = $state(null);
-  /** What the sidebar shows below its buttons. */
-  sidebarView: 'tree' | 'trash' = $state('tree');
+  /** What the sidebar shows below its buttons: search results replace the tree (PLAN 4.1). */
+  sidebarView: 'tree' | 'trash' | 'search' = $state('tree');
+  /** The all-notes search's query (PLAN 4.7); kept while the tree shows, for the next search. */
+  searchQuery = $state('');
+  /** The all-notes search's options. */
+  searchOptions: MatchOptions = $state.raw({ ...DEFAULT_MATCH_OPTIONS });
+  /** Raised to ask the search view to focus its field (Ctrl+Shift+F). */
+  searchFocus = $state(0);
   /** The item whose name is being edited in the tree, or null. */
   renaming: string | null = $state(null);
   /** The tab being dragged, or null; while set, the panes show where it can be dropped. */
   draggingTab: string | null = $state(null);
   /** The quick switcher is open (PLAN 4.6, Ctrl+O). */
   switcherOpen = $state(false);
+  /** A match to select once its note's editor is ready (a click on a search result). */
+  private pendingReveal: { itemId: string; from: number; to: number } | null = null;
 
   /**
    * @param vault - The loaded vault.
@@ -1137,6 +1151,7 @@ export class Session {
     this.editors.set(itemId, { tabId, view, saver });
     this.saves.add(saver);
     this.setNoteStatus(itemId, { save: saver.current });
+    if (this.pendingReveal?.itemId === itemId) this.reveal(itemId);
   }
 
   /**
@@ -1210,6 +1225,9 @@ export class Session {
       case 'toggle-mode':
         if (tab !== null) this.toggleTabMode(tab.id);
         break;
+      case 'search-all':
+        this.openSearch();
+        break;
       case 'find':
       case 'replace':
         this.openFindBar(action === 'replace');
@@ -1221,6 +1239,74 @@ export class Session {
         this.setWorkspace({ ...this.workspace, sidebarVisible: !this.workspace.sidebarVisible });
         break;
     }
+  }
+
+  /**
+   * Shows the search across all notes in the sidebar and focuses its field (PLAN 4.7,
+   * Ctrl+Shift+F). Words selected on one line of the focused note become the query.
+   */
+  openSearch(): void {
+    const id = this.focusedItem;
+    const view = id === null ? undefined : this.editors.get(id)?.view;
+    const range = view?.state.selection.main;
+    if (view !== undefined && range !== undefined && !range.empty) {
+      const text = view.state.sliceDoc(range.from, range.to);
+      if (!text.includes('\n') && text.length <= SEARCH_PREFILL_MAX) this.searchQuery = text;
+    }
+    if (!this.workspace.sidebarVisible) {
+      this.setWorkspace({ ...this.workspace, sidebarVisible: true });
+    }
+    this.sidebarView = 'search';
+    this.searchFocus += 1;
+  }
+
+  /**
+   * Records a failed all-notes search in the log (PLAN 10: no swallowed errors); the search view
+   * shows the message itself. The log gets the error's name only, never the query.
+   *
+   * @param error - What the search worker reported.
+   */
+  reportSearchFailure(error: unknown): void {
+    void logEvent(
+      this.vault.db,
+      'error',
+      'search-failed',
+      error instanceof Error ? error.name : 'Error',
+    );
+  }
+
+  /**
+   * Opens a note at a match of the all-notes search, the match selected and scrolled into the
+   * middle of the pane (PLAN 4.7: "clicking a result opens the note at that match").
+   *
+   * @param itemId - The note.
+   * @param from - Start of the match in the note's text, as the search read it.
+   * @param to - End of the match.
+   * @param newTab - Open in a new tab (Ctrl+click), as in the tree.
+   */
+  openAt(itemId: string, from: number, to: number, newTab = false): void {
+    this.pendingReveal = { itemId, from, to };
+    this.open(itemId, newTab);
+    // An editor already showing the note gets the selection now; a new one when it opens.
+    void tick().then(() => this.reveal(itemId));
+  }
+
+  /** Selects the pending match in its note's editor, if that editor is ready. */
+  private reveal(itemId: string): void {
+    const pending = this.pendingReveal;
+    const view = this.editors.get(itemId)?.view;
+    if (pending?.itemId !== itemId || view === undefined) return;
+    this.pendingReveal = null;
+    // The text may have changed since the search read it: keep the range inside the note.
+    const length = view.state.doc.length;
+    const from = Math.min(pending.from, length);
+    const to = Math.min(Math.max(pending.to, from), length);
+    view.dispatch({
+      selection: EditorSelection.single(from, to),
+      effects: EditorView.scrollIntoView(from, { y: 'center' }),
+      userEvent: 'select.search',
+    });
+    view.focus();
   }
 
   /**
