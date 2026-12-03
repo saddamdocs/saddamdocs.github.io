@@ -336,7 +336,7 @@ they arrive in M5 and M10.
       space: exactly one backtick appears, or a pair with the cursor between them (auto-pairing is
       skipped when Brave delivers the dead key as a composition; note which one you see). Type
       `d'água` and `"aspas"`: the apostrophe stays single, the quotes pair.
-- [ ] **F-M4-5 Lists.** In a list, Enter makes the next item (the next number for `1.`, an open box
+- [x] **F-M4-5 Lists.** In a list, Enter makes the next item (the next number for `1.`, an open box
       for a task); Enter on an empty item ends the list. Tab and Shift+Tab move an item in and out a
       level. Make an item long enough to wrap: the second line starts under the text, not under the
       bullet.
