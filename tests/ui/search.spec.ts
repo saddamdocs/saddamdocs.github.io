@@ -150,3 +150,83 @@ test('the selected words become the query', async ({ page }) => {
   await expect(page.getByTestId('search-input')).toHaveValue('Plano');
   await expect.poll(() => groups(page)).toEqual(['Plano de ação | 1']);
 });
+
+test.describe('every search sees the current notes (PLAN 4.7)', () => {
+  test('right after an edit', async ({ page }) => {
+    await treeRow(page, 'Plano de ação').click();
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type('zebra');
+    // At once, within the autosave's delay. Leaving the editor saves it (PLAN 4.4) and the search
+    // saves pending edits before it reads (PLAN 4.7); either way the search must see the edit.
+    await page.keyboard.press('Control+Shift+F');
+    await page.keyboard.type('zebra');
+    await expect.poll(() => groups(page)).toEqual(['Plano de ação | 1']);
+  });
+
+  test('while the results show, an edit to another note joins them', async ({ page }) => {
+    await page.keyboard.press('Control+Shift+F');
+    await page.getByTestId('search-input').fill('pão');
+    await expect.poll(() => groups(page)).toEqual(['Shopping | ideas | 1']);
+    // The search view stays; the note is opened with the quick switcher.
+    await page.keyboard.press('Control+o');
+    await page.getByTestId('switcher-input').fill('Empty');
+    await page.getByTestId('switcher-input').press('Enter');
+    await expect(page.locator('.cm-content')).toBeFocused();
+    await page.keyboard.type('Mais pão.');
+    await expect
+      .poll(() => groups(page), { timeout: 10_000 })
+      .toEqual(['Empty | ideas | 1', 'Shopping | ideas | 1']);
+  });
+
+  test('after an import', async ({ page }) => {
+    await page.getByTestId('settings').click();
+    await page.getByTestId('import-files').setInputFiles({
+      name: 'Imported.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from('Uma ação importada.\n'),
+    });
+    await page.getByTestId('import-summary').getByRole('button', { name: 'Close' }).click();
+    await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).click();
+    await page.keyboard.press('Control+Shift+F');
+    await page.keyboard.type('ação');
+    await expect
+      .poll(() => groups(page))
+      .toEqual(['Shopping | ideas | 2', 'Imported | 1', 'Plano de ação | 2']);
+  });
+
+  test('after a deletion, of a note or of its folder, and after a restore', async ({ page }) => {
+    const search = async (): Promise<void> => {
+      await page.keyboard.press('Control+Shift+F');
+      await page.getByTestId('search-input').fill('');
+      await page.getByTestId('search-input').fill('ação');
+    };
+    await treeRow(page, 'Plano de ação').focus();
+    await page.keyboard.press('Delete');
+    await search();
+    await expect.poll(() => groups(page)).toEqual(['Shopping | ideas | 2']);
+
+    await page.getByTestId('search-input').press('Escape');
+    await treeRow(page, 'ideas').focus();
+    await page.keyboard.press('Delete');
+    await search();
+    await expect(page.getByTestId('search-status')).toHaveText('No results');
+
+    await page.getByTestId('trash-button').click();
+    await page.getByRole('button', { name: 'Restore ideas' }).click();
+    await search();
+    await expect.poll(() => groups(page)).toEqual(['Shopping | ideas | 2']);
+  });
+});
+
+test('at 1,000 matches the search stops and says so', async ({ page }) => {
+  await newNote(page, 'Many');
+  await setText(page, 'a a a a a a a a a a\n'.repeat(120));
+  await page.keyboard.press('Control+Shift+F');
+  await page.keyboard.type('a');
+  await expect(page.getByTestId('search-capped')).toHaveText(
+    'Showing the first 1,000 matches. Add words to the search to narrow it.',
+  );
+  // The cap counts matches, across notes: every one reported is in "Many" or the others.
+  await expect(page.getByTestId('search-status')).toContainText('1000 matches in');
+});

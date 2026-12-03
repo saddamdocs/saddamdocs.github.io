@@ -2,8 +2,10 @@
  * M6 UI tests for the keyboard shortcuts of PLAN 4.12 (PLAN 7, M6 acceptance: "every shortcut of
  * an existing feature has a test"): the app-wide ones (`src/lib/app/shortcuts.ts`), the editor's
  * and the tree's. Each app-wide shortcut is also checked to cancel the browser's own action, and
- * none runs while a dialog is open, except saving. Shortcuts of features of later milestones
- * (search, font size, the calendar, text colour, printing) get their tests with those features.
+ * none runs while a dialog is open, except saving. Find, replace and the search across all notes
+ * arrived in M7; their behaviour is tested in `find.spec.ts` and `search.spec.ts`, their keys here.
+ * Shortcuts of features of later milestones (font size, the calendar, text colour, printing) get
+ * their tests with those features.
  */
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -172,6 +174,44 @@ test('Ctrl+O opens the quick switcher, and the app shortcuts wait while it is op
   await page.keyboard.press('Escape');
   await expect(switcher).toBeHidden();
   await expect(page.locator('[role="treeitem"]')).toHaveCount(1);
+});
+
+test('Ctrl+F, Ctrl+H and Ctrl+Shift+F, in the editor and outside it; Brave does nothing', async ({
+  page,
+}) => {
+  await recordCancelled(page);
+  await newNote(page, 'Note');
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Control+f');
+  await expect(page.getByTestId('find-input')).toBeFocused();
+  expect(await wasCancelled(page, 'KeyF')).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+h');
+  await expect(page.getByTestId('replace-input')).toBeVisible();
+  expect(await wasCancelled(page, 'KeyH')).toBe(true);
+  await page.keyboard.press('Escape');
+
+  await treeRow(page, 'Note').focus();
+  await page.keyboard.press('Control+f');
+  await expect(page.getByTestId('find-input')).toBeFocused();
+  expect(await wasCancelled(page, 'KeyF')).toBe(true);
+  await page.keyboard.press('Escape');
+  await treeRow(page, 'Note').focus();
+  await page.keyboard.press('Control+h');
+  await expect(page.getByTestId('replace-input')).toBeVisible();
+  expect(await wasCancelled(page, 'KeyH')).toBe(true);
+
+  // Ctrl+Shift+F from the find bar, then from the editor with the sidebar hidden.
+  await page.keyboard.press('Control+Shift+F');
+  await expect(page.getByTestId('search-input')).toBeFocused();
+  expect(await wasCancelled(page, 'KeyF')).toBe(true);
+  await page.getByTestId('search-input').press('Escape');
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Control+Backslash');
+  await expect(page.getByTestId('sidebar')).toHaveCount(0);
+  await page.keyboard.press('Control+Shift+F');
+  await expect(page.getByTestId('search-input')).toBeFocused();
+  expect(await wasCancelled(page, 'KeyF')).toBe(true);
 });
 
 test('AltGr (Ctrl+Alt) and the browser’s own keys trigger nothing', async ({ page }) => {
