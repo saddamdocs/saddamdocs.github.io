@@ -165,3 +165,34 @@ export const FIND_COUNT_LIMIT = 1000;
  * delays leave a stale count on screen for longer.
  */
 export const FIND_COUNT_DELAY_MS = 100;
+
+/**
+ * How long the all-notes search waits after the last key press before it searches, in ms (PLAN
+ * 4.7: "after a 150 ms pause"). Each pause is one search and one read of every note.
+ */
+export const SEARCH_DEBOUNCE_MS = 150;
+
+/**
+ * The most matches the all-notes search reports (PLAN 4.7: "capped at 1,000 matches, with a
+ * notice"). Past it the search stops and the view says so.
+ */
+export const SEARCH_MAX_MATCHES = 1000;
+
+/**
+ * How long the search worker scans before it sends what it found and checks for a newer search,
+ * in ms (PLAN 4.7: streaming results; a newer search cancels the one before it). Range: 10 to 50;
+ * shorter slices show the first results sooner and cancel faster, at the cost of more messages.
+ */
+export const SEARCH_SLICE_MS = 25;
+
+/**
+ * The longest snippet of a line in the search results, in characters (PLAN 4.7: "the matching
+ * line"). A longer line is cut around its first match. Range: 80 to 400.
+ */
+export const SEARCH_SNIPPET_LENGTH = 160;
+
+/**
+ * How many characters a cut snippet keeps before its first match, so the match has some context.
+ * Range: 10 to 80; must stay well under `SEARCH_SNIPPET_LENGTH`.
+ */
+export const SEARCH_SNIPPET_BEFORE = 40;
