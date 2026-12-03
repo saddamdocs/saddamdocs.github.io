@@ -2,8 +2,9 @@
  * The workspace of this device (PLAN 4.6, 5.4): panes, their tabs, the focused pane, the divider,
  * the sidebar and the expanded folders. It never syncs.
  *
- * The model holds a list of panes from M1, although M1 shows one; M6 adds only the second pane
- * (PLAN 7, "Panes from the start"). All functions are pure and return a new workspace.
+ * The model holds a list of panes, one or two (PLAN 4.6, 7 "Panes from the start"): splitting,
+ * closing the split, moving tabs within and between panes, and the divider's limits live here.
+ * All functions are pure and return a new workspace.
  *
  * Talks to: nothing. Stored by `workspace/store.ts`; drawn by the UI.
  */
@@ -147,22 +148,182 @@ export function openNote(
   return { ...withPane(ws, index, { ...pane, tabs, active: tab.id }), selected: itemId };
 }
 
+/** Index of the pane that holds a tab, or -1. */
+function paneOf(ws: Workspace, tabId: string): number {
+  return ws.panes.findIndex((p) => p.tabs.some((t) => t.id === tabId));
+}
+
 /**
- * Closes a tab. The neighbour to its right, else to its left, becomes active (as in Obsidian).
+ * Takes a tab out of its pane. The neighbour to its right, else to its left, becomes the pane's
+ * active tab when the tab was active (as in Obsidian). Panes are not removed here.
+ */
+function withoutTab(pane: Pane, tabId: string): Pane {
+  const at = pane.tabs.findIndex((t) => t.id === tabId);
+  const tabs = pane.tabs.filter((t) => t.id !== tabId);
+  const active =
+    pane.active === tabId ? (tabs[Math.min(at, tabs.length - 1)]?.id ?? null) : pane.active;
+  return { ...pane, tabs, active };
+}
+
+/**
+ * Removes a pane that has become empty while another pane exists (PLAN 4.6: "closing a pane's
+ * last tab closes that pane"). The other pane takes the focus when the removed one had it.
+ */
+function dropEmptyPane(ws: Workspace, index: number): Workspace {
+  const pane = ws.panes[index];
+  if (ws.panes.length < 2 || pane === undefined || pane.tabs.length > 0) return ws;
+  const panes = ws.panes.filter((_p, i) => i !== index);
+  const focused = ws.focused > index ? ws.focused - 1 : Math.min(ws.focused, panes.length - 1);
+  return { ...ws, panes, focused };
+}
+
+/**
+ * Closes a tab. The neighbour to its right, else to its left, becomes active (as in Obsidian). A
+ * pane left without tabs closes when another pane exists (PLAN 4.6).
  *
  * @param ws - The workspace.
  * @param tabId - The tab.
  * @returns The new workspace.
  */
 export function closeTab(ws: Workspace, tabId: string): Workspace {
-  const index = ws.panes.findIndex((p) => p.tabs.some((t) => t.id === tabId));
+  const index = paneOf(ws, tabId);
   const pane = ws.panes[index];
   if (pane === undefined) return ws;
-  const at = pane.tabs.findIndex((t) => t.id === tabId);
-  const tabs = pane.tabs.filter((t) => t.id !== tabId);
-  const active =
-    pane.active === tabId ? (tabs[Math.min(at, tabs.length - 1)]?.id ?? null) : pane.active;
-  return withPane(ws, index, { ...pane, tabs, active });
+  return dropEmptyPane(withPane(ws, index, withoutTab(pane, tabId)), index);
+}
+
+/** The item shown by a pane's active tab, or null. */
+function activeItem(pane: Pane | undefined): string | null {
+  return pane?.tabs.find((t) => t.id === pane.active)?.itemId ?? null;
+}
+
+/**
+ * Makes a tab the active one of its pane and focuses that pane; the tree selects its note.
+ *
+ * @param ws - The workspace.
+ * @param tabId - The tab.
+ * @returns The new workspace; unchanged when no pane holds the tab.
+ */
+export function activateTab(ws: Workspace, tabId: string): Workspace {
+  const index = paneOf(ws, tabId);
+  const pane = ws.panes[index];
+  if (pane === undefined) return ws;
+  const next = { ...pane, active: tabId };
+  return { ...withPane(ws, index, next), focused: index, selected: activeItem(next) };
+}
+
+/**
+ * Focuses a pane (PLAN 4.6: Alt+1, Alt+2, or a click inside it). The tree selects its note.
+ *
+ * @param ws - The workspace.
+ * @param index - 0 for the left pane, 1 for the right one.
+ * @returns The new workspace; unchanged when there is no such pane or it already has the focus.
+ */
+export function focusPane(ws: Workspace, index: number): Workspace {
+  const pane = ws.panes[index];
+  if (pane === undefined || ws.focused === index) return ws;
+  return { ...ws, focused: index, selected: activeItem(pane) ?? ws.selected };
+}
+
+/**
+ * Activates the next or the previous tab of the focused pane, wrapping around (PLAN 4.6:
+ * Alt+PageDown, Alt+PageUp).
+ *
+ * @param ws - The workspace.
+ * @param step - 1 for the next tab, -1 for the previous one.
+ * @returns The new workspace; unchanged with fewer than two tabs.
+ */
+export function cycleTab(ws: Workspace, step: 1 | -1): Workspace {
+  const pane = ws.panes[ws.focused];
+  if (pane === undefined || pane.tabs.length < 2) return ws;
+  const at = pane.tabs.findIndex((t) => t.id === pane.active);
+  const next = pane.tabs[(at + step + pane.tabs.length) % pane.tabs.length];
+  return next === undefined ? ws : activateTab(ws, next.id);
+}
+
+/**
+ * Splits the editor area into two panes (PLAN 4.6, "Split right"). The tab moves into the new
+ * right pane, which takes the focus. When it is its pane's only tab it stays where it is and the
+ * right pane starts empty, so a split never leaves the left pane without a note. The divider goes
+ * back to the middle.
+ *
+ * @param ws - The workspace.
+ * @param tabId - The tab to move; the focused pane's active tab when omitted.
+ * @returns The new workspace; unchanged when the area is already split.
+ */
+export function splitRight(ws: Workspace, tabId?: string): Workspace {
+  if (ws.panes.length !== 1) return ws;
+  const left = ws.panes[0];
+  if (left === undefined) return ws;
+  const tab = left.tabs.find((t) => t.id === (tabId ?? left.active));
+  const moves = tab !== undefined && left.tabs.length > 1;
+  const right: Pane = moves
+    ? { id: localId('p'), tabs: [tab], active: tab.id }
+    : { id: localId('p'), tabs: [], active: null };
+  const panes = [moves ? withoutTab(left, tab.id) : left, right];
+  return { ...ws, panes, focused: 1, divider: 0.5, selected: moves ? tab.itemId : ws.selected };
+}
+
+/**
+ * Closes the split (PLAN 4.12, Ctrl+Shift+\ when split). Nothing closes with it: the right pane's
+ * tabs join the left pane's, after them, and the focused pane's active tab stays active.
+ *
+ * @param ws - The workspace.
+ * @returns The new workspace, with one pane; unchanged when there is one pane.
+ */
+export function closeSplit(ws: Workspace): Workspace {
+  const [left, right] = ws.panes;
+  if (left === undefined || right === undefined) return ws;
+  const focusedPane = ws.focused === 1 ? right : left;
+  const other = ws.focused === 1 ? left : right;
+  const active = focusedPane.active ?? other.active;
+  return { ...ws, panes: [{ ...left, tabs: [...left.tabs, ...right.tabs], active }], focused: 0 };
+}
+
+/**
+ * Moves a tab to a place in a tab bar (PLAN 4.6: tabs reorder by drag, and drag from one pane to
+ * the other). The tab becomes its pane's active tab and that pane takes the focus. A pane left
+ * without tabs closes.
+ *
+ * @param ws - The workspace.
+ * @param tabId - The tab.
+ * @param toPane - The index of the pane it goes to.
+ * @param index - Its position among the target pane's tabs as they are before the move.
+ * @returns The new workspace; unchanged when the tab or the pane does not exist.
+ */
+export function moveTab(ws: Workspace, tabId: string, toPane: number, index: number): Workspace {
+  const from = paneOf(ws, tabId);
+  const source = ws.panes[from];
+  const target = ws.panes[toPane];
+  const tab = source?.tabs.find((t) => t.id === tabId);
+  if (source === undefined || target === undefined || tab === undefined) return ws;
+  if (from === toPane) {
+    const at = source.tabs.indexOf(tab);
+    // Removing the tab first shifts every later position one to the left.
+    const to = Math.max(0, Math.min(index > at ? index - 1 : index, source.tabs.length - 1));
+    const tabs = source.tabs.filter((t) => t !== tab);
+    tabs.splice(to, 0, tab);
+    return { ...withPane(ws, from, { ...source, tabs, active: tab.id }), focused: from };
+  }
+  const tabs = [...target.tabs];
+  tabs.splice(Math.max(0, Math.min(index, tabs.length)), 0, tab);
+  let next = withPane(ws, from, withoutTab(source, tabId));
+  next = withPane(next, toPane, { ...target, tabs, active: tab.id });
+  return dropEmptyPane({ ...next, focused: toPane, selected: tab.itemId }, from);
+}
+
+/**
+ * The divider's share, kept so that each pane is at least `min` px wide (PLAN 4.6: 320 px). An area
+ * too narrow for two such panes is shared equally.
+ *
+ * @param share - The left pane's share of the area, 0 to 1.
+ * @param width - The width of the editor area, in px.
+ * @param min - The narrowest a pane may be, in px.
+ * @returns The share to use.
+ */
+export function clampDivider(share: number, width: number, min: number): number {
+  if (width < 2 * min) return 0.5;
+  return Math.min(1 - min / width, Math.max(min / width, share));
 }
 
 /**
@@ -280,6 +441,10 @@ export function parseWorkspace(value: unknown): Workspace {
       : [],
     active: typeof p.active === 'string' ? p.active : null,
   }));
+  // An active id that names no tab (a hand-edited or damaged record) falls back to the first tab.
+  for (const [i, p] of panes.entries()) {
+    if (!p.tabs.some((t) => t.id === p.active)) panes[i] = { ...p, active: p.tabs[0]?.id ?? null };
+  }
   const width = typeof v.sidebarWidth === 'number' ? v.sidebarWidth : fallback.sidebarWidth;
   return {
     panes,
