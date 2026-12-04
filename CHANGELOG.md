@@ -3,6 +3,36 @@
 Every release of the stable channel, newest first. Each entry gives the schema version of PLAN 5.3:
 an older release is safe to put back only if its schema version is the same as the current one.
 
+## 0.3.0 (M6 and M7: tabs, split view and search)
+
+Schema version: 1, as in 0.2.0 and 0.1.0, so both are safe to put back. No change to the database
+rules.
+
+- A tab keeps its undo history while it is open: switch to another tab and back, and Ctrl+Z still
+  undoes. Drag a tab to reorder it.
+- Split view: two notes side by side, from the split button at the right of the tab bar, the tab
+  menu ("Split right", "Move to the right pane"), Ctrl+Shift+\ or by dragging a tab to the right
+  edge. Drag the divider to resize; double-click it to go back to half. Both panes come back when
+  the app is opened again.
+- Quick switcher (Ctrl+O): find a note by name or folder as you type, ignoring accents and case
+  ("acao" finds "Plano de ação"). Enter opens it, Ctrl+Enter opens it in a new tab, and Enter on a
+  name that matches nothing creates that note.
+- Ctrl+click on a web or mail link opens it in a new Brave tab, from the text and from tables.
+  Links to notes and files are never followed.
+- Keyboard shortcuts across the whole window: Alt+N new note, Alt+W close tab, Alt+PageDown and
+  Alt+PageUp next and previous tab, Alt+1 and Alt+2 left and right pane, Ctrl+S save and sync now,
+  Ctrl+E live preview or source, Ctrl+, Settings, Ctrl+\ show or hide the sidebar. They never fire
+  on AltGr, so characters typed with AltGr on Portuguese layouts are safe.
+- Find and replace in the note (Ctrl+F, Ctrl+H): a bar with the match count, match case, whole
+  word and regular expressions, Enter and Shift+Enter to step through the matches, Replace and
+  Replace all. Tab goes from the find field to the replace field.
+- Search all notes (Ctrl+Shift+F): results in the sidebar as you type, grouped by note with the
+  matches marked; a click opens the note with the match selected. Every search reads the notes as
+  they are now, including changes from your other devices; the results follow changes while they
+  show. At most 1,000 matches, with a notice.
+- Fixes: a note that was still opening could miss an edit arriving from another device; the
+  status bar no longer shows a stray "·" when sync is off.
+
 ## 0.2.0 (M4 and M5: live preview)
 
 Schema version: 1, as in 0.1.0, so 0.1.0 is safe to put back. No change to the database rules.
