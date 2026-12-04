@@ -34,6 +34,32 @@ async function openSettings(page: Page, section = 'appearance'): Promise<void> {
   await page.getByTestId(`settings-section-${section}`).click();
 }
 
+/**
+ * The settings as saved on this device. A change applies at once and is saved just after it
+ * (PLAN 4.13), so a test waits for the save before it reloads.
+ */
+async function savedSettings(page: Page): Promise<Record<string, unknown>> {
+  return page.evaluate(async () => {
+    const open = indexedDB.open('tamandua-next');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(new Error('open failed'));
+    });
+    const get = db.transaction('texts').objectStore('texts').get('settings000000000000');
+    const record = await new Promise<{ text: string } | undefined>((resolve, reject) => {
+      get.onsuccess = () => resolve(get.result as { text: string } | undefined);
+      get.onerror = () => reject(new Error('read failed'));
+    });
+    db.close();
+    return record === undefined ? {} : (JSON.parse(record.text) as Record<string, unknown>);
+  });
+}
+
+/** Waits until a setting is saved with a value. */
+async function waitForSaved(page: Page, key: string, value: unknown): Promise<void> {
+  await expect.poll(async () => (await savedSettings(page))[key]).toEqual(value);
+}
+
 /** Closes the Settings dialog. */
 async function closeSettings(page: Page): Promise<void> {
   await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).last().click();
@@ -80,6 +106,7 @@ test('theme, font, size, line height and width apply at once and survive a reloa
   await dialog.getByTestId('readable-width').uncheck();
   expect(await styleOf(page, '.cm-content', 'max-width')).toBe('none');
   await closeSettings(page);
+  await waitForSaved(page, 'readableLineWidth', false);
 
   await page.reload();
   await expect(page.getByTestId('shell')).toBeVisible();
@@ -213,6 +240,7 @@ test('a font from a newer version draws as the default and is kept (PLAN 4.9)', 
   // Changing another setting keeps the saved font.
   await page.getByTestId('font-size').fill('18');
   await closeSettings(page);
+  await waitForSaved(page, 'fontSize', 18);
   await page.reload();
   await expect(page.getByTestId('shell')).toBeVisible();
   expect(await styleOf(page, '.cm-editor', 'font-size')).toBe('18px');
@@ -258,6 +286,7 @@ test('the Editor, Files and Data settings act (PLAN 4.13)', async ({ page }) => 
   await openSettings(page, 'data');
   await page.getByTestId('reminder-never').check();
   await expect(page.getByTestId('reminder-days')).toBeDisabled();
+  await waitForSaved(page, 'exportReminderDays', 0);
   await page.reload();
   await expect(page.getByTestId('shell')).toBeVisible();
   await openSettings(page, 'data');
