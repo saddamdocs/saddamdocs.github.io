@@ -954,6 +954,11 @@ None added. First-screen JavaScript: 202.9 KB of 300 KB (196.1 KB at M5); precac
     read and total times) mark each search, for the performance test; each search replaces the
     previous entries.
 
+15. **Tab goes from the find field to the replace field** (Felipe at the M7 gate), then on to the
+    option buttons, the arrows, the close button, Replace and Replace all. The bar's fields come
+    first in the page's order and a grid puts each part in its place on screen, so the bar looks as
+    before and every button is still reached with Tab.
+
 ### Search budget (PLAN 8), measured on 3 December 2026
 
 The development machine (Fedora 45, Intel Core i7-12700H), Chromium from Playwright, through the
