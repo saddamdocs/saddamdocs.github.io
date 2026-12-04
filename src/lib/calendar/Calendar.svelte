@@ -190,10 +190,10 @@
     );
     gap: 18px var(--gap);
   }
+  /* Bold and upright (Felipe at the M9 gate: no italic). */
   h3 {
     margin: 0 0 6px;
     font-size: 18px;
-    font-style: italic;
     font-weight: 700;
     color: var(--heading);
     text-align: right;
@@ -204,7 +204,7 @@
     table-layout: fixed;
     border-collapse: collapse;
     border: 1px solid var(--border);
-    font-size: 13px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
     text-align: center;
   }
@@ -224,6 +224,14 @@
   tbody th {
     padding: 3px 0;
   }
+  /* The month's own days a little heavier, for reading (M9 gate). */
+  td {
+    font-weight: 500;
+  }
+  /* Every other week on the panel colour, so a row is easy to follow across. */
+  tbody tr:nth-child(even) {
+    background: var(--panel);
+  }
   .wn {
     width: 14%;
   }
@@ -231,11 +239,12 @@
     color: var(--text-muted);
     font-weight: 700;
   }
+  /* The neighbouring months' days, fainter than muted (M9 gate; PLAN 4.9 deviation in DECISIONS). */
   td.other {
-    color: var(--text-muted);
-    font-weight: 300;
+    color: var(--text-faint);
+    font-weight: 400;
   }
-  tr.current {
+  tbody tr.current {
     background: var(--accent);
   }
   tr.current td,
