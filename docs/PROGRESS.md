@@ -235,12 +235,19 @@ At the gate (Felipe, 4 December 2026): F-M9-2 to F-M9-5, F-M9-7, F-M9-8 and W-M9
 passed; F-M9-6 (the next day) skipped for now. F-M9-1 asked for changes: larger or bolder days,
 fainter neighbouring days (below PLAN 4.9's contrast, a deviation recorded in DECISIONS), striped
 rows, upright month names (PR #31); then the neighbouring days and the stripes lighter still. He
-accepted M9 with those changes; tagged `m9` on their merge. Released as `v0.5.0`.
+accepted M9 with those changes; tagged `m9` on their merge (PR #32). Released as `v0.5.0`; Felipe
+deployed it to stable on 4 December 2026.
 
 ## Next
 
-- Felipe runs "Deploy stable" in the stable repository with `v0.5.0`.
-- M10 (math, text colour and PDF), when Felipe says so.
+- M10: math, text colour and PDF (PLAN 7, M10 row; PLAN 4.10, 4.11, 4.14). Start on a branch
+  `m10-<name>`. Stable is on `v0.5.0`; next is on the same code.
+- Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
+  if a problem shows.
+- Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before
+  running single Playwright files locally (a `dist/` from `build:stable` uses other storage names);
+  a UI test that reloads right after a change waits for the save in IndexedDB first; a test that
+  sets the browser's clock gives its times in UTC, never in the test runner's own time zone.
 
 ## Blockers
 
