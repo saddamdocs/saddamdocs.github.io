@@ -98,6 +98,11 @@ test('Ctrl+H replaces one match, then all; each is one undo step', async ({ page
   await expect(replace).toBeVisible();
   await expect(page.getByTestId('find-input')).toBeFocused();
   await page.getByTestId('find-input').fill('de');
+  // Tab goes from the find field straight to the replace field, and Shift+Tab back.
+  await page.keyboard.press('Tab');
+  await expect(replace).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByTestId('find-input')).toBeFocused();
   await page.getByTestId('find-word').click();
   await replace.fill('do');
 

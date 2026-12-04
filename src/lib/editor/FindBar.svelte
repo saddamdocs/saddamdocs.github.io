@@ -6,7 +6,8 @@
   the query lives in the editor state, so the bar only edits it and shows it.
 
   Keys in the bar: Enter finds the next match, Shift+Enter the previous one; Enter in the replace
-  field replaces the selected match and moves on. Ctrl+F, Ctrl+H and Escape are the editor's own
+  field replaces the selected match and moves on. Tab goes from the find field to the replace field,
+  then to the buttons. Ctrl+F, Ctrl+H and Escape are the editor's own
   (`find.ts`), run from here through CodeMirror's "search-panel" scope.
 
   Talks to: `@codemirror/search`, `@codemirror/view`, `editor/find.ts` (types), `strings.ts`,
@@ -118,41 +119,53 @@
 <!-- The bar's own keys (Enter, Shift+Enter, Escape) act on the fields inside it. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="bar" role="search" aria-label={t.label} onkeydown={onKey} data-testid="find-bar">
-  <div class="row">
-    <button
-      type="button"
-      class="tool expand"
-      class:open={withReplace}
-      title={withReplace ? t.hideReplace : t.showReplace}
-      aria-label={withReplace ? t.hideReplace : t.showReplace}
-      aria-expanded={withReplace}
-      onclick={() => setReplaceShown(!withReplace)}
-      data-testid="find-toggle-replace"
-    >
-      <Icon name="chevron" size={14} />
-    </button>
-    <div class="field">
+  <!-- The fields come first in the page's order, so Tab goes from Find to Replace (Felipe at the
+       M7 gate); the grid puts every part back in its place on screen. -->
+  <button
+    type="button"
+    class="tool expand"
+    class:open={withReplace}
+    title={withReplace ? t.hideReplace : t.showReplace}
+    aria-label={withReplace ? t.hideReplace : t.showReplace}
+    aria-expanded={withReplace}
+    onclick={() => setReplaceShown(!withReplace)}
+    data-testid="find-toggle-replace"
+  >
+    <Icon name="chevron" size={14} />
+  </button>
+  <div class="field find">
+    <input
+      bind:this={findInput}
+      bind:value={searchText}
+      class="find-field"
+      oninput={commit}
+      type="text"
+      placeholder={t.find}
+      aria-label={t.find}
+      spellcheck="false"
+      autocomplete="off"
+      data-testid="find-input"
+    />
+    <span class="count" class:bad={label === t.invalid} aria-live="polite" data-testid="find-count">
+      {label}
+    </span>
+  </div>
+  {#if withReplace}
+    <div class="field replace">
       <input
-        bind:this={findInput}
-        bind:value={searchText}
-        class="find-field"
+        bind:this={replaceInput}
+        bind:value={replaceText}
         oninput={commit}
         type="text"
-        placeholder={t.find}
-        aria-label={t.find}
+        placeholder={t.replace}
+        aria-label={t.replace}
         spellcheck="false"
         autocomplete="off"
-        data-testid="find-input"
+        data-testid="replace-input"
       />
-      <span
-        class="count"
-        class:bad={label === t.invalid}
-        aria-live="polite"
-        data-testid="find-count"
-      >
-        {label}
-      </span>
     </div>
+  {/if}
+  <div class="tools">
     <button
       type="button"
       class="tool option"
@@ -218,21 +231,7 @@
     </button>
   </div>
   {#if withReplace}
-    <div class="row">
-      <span class="spacer"></span>
-      <div class="field">
-        <input
-          bind:this={replaceInput}
-          bind:value={replaceText}
-          oninput={commit}
-          type="text"
-          placeholder={t.replace}
-          aria-label={t.replace}
-          spellcheck="false"
-          autocomplete="off"
-          data-testid="replace-input"
-        />
-      </div>
+    <div class="replace-buttons">
       <button
         type="button"
         class="text-button"
@@ -254,26 +253,43 @@
 </div>
 
 <style>
+  /* Two rows: the toggle, the find field and its buttons; then the replace field and its buttons
+     under them. */
   .bar {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 420px) auto 1fr;
+    align-items: center;
     gap: 4px;
     padding: 6px 10px;
     font-family: var(--font-ui);
     font-size: 13px;
   }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 2px;
+  .expand {
+    grid-area: 1 / 1;
   }
   .field {
     position: relative;
     display: flex;
-    flex: 1;
     min-width: 0;
-    max-width: 420px;
-    margin-right: 4px;
+  }
+  .field.find {
+    grid-area: 1 / 2;
+  }
+  .field.replace {
+    grid-area: 2 / 2;
+  }
+  .tools,
+  .replace-buttons {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .tools {
+    grid-area: 1 / 3;
+  }
+  .replace-buttons {
+    grid-area: 2 / 3;
+    gap: 4px;
   }
   input {
     box-sizing: border-box;
@@ -334,10 +350,6 @@
   }
   .expand.open :global(svg) {
     transform: rotate(90deg);
-  }
-  .spacer {
-    flex: none;
-    width: 28px;
   }
   .text-button {
     height: 26px;
