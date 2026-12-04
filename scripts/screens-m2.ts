@@ -49,6 +49,7 @@ try {
   await page.goto(base);
   await page.getByRole('button', { name: 'Use only on this device for now' }).click();
   await page.getByTestId('settings').click();
+  await page.getByTestId('settings-section-data').click();
   await shot('1-settings-data');
 
   await page.getByTestId('import-folder').setInputFiles(FIXTURES);

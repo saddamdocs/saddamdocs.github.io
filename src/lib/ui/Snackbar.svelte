@@ -46,7 +46,7 @@
     color: var(--on-dark);
     font-family: var(--font-ui);
     font-size: 14px;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--dark) 18%, transparent);
     user-select: none;
   }
   button {

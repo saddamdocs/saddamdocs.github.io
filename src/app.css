@@ -53,7 +53,9 @@ button.secondary:hover:not(:disabled) {
   background: var(--hover);
 }
 
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
   accent-color: var(--dark);
 }
 

@@ -16,7 +16,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
 | M6        | Accepted by Felipe on 3 December 2026, Fedora and Windows; tagged `m6`, released as `v0.3.0`         |
 | M7        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m7`, released as `v0.3.0`         |
-| M8 to M11 | Not started                                                                                          |
+| M8        | Built; waiting for Felipe's checks on Fedora (MANUAL_TESTS M8) and his approval of both themes       |
+| M9 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
 
@@ -196,14 +197,27 @@ that reads the notes afresh for every search.
 At the gate (Felipe, 4 December 2026): F-M7-1 to F-M7-8 on Fedora and W-M7-1 on Windows passed.
 One change asked for: with the replace row open, Tab in the find field goes to the replace field
 (M7 decision 15, branch `m7-find-tab`). Felipe accepted M7; tagged `m7` on the merge of that fix
-(PR #26). Released with M6 as `v0.3.0` (PR `release-v0.3.0`). Stable stays on `v0.2.0` until
-Felipe runs "Deploy stable" with `v0.3.0`.
+(PR #26). Released with M6 as `v0.3.0` (PR #27); Felipe deployed it to stable on 4 December 2026.
+
+## M8: appearance and settings
+
+Branch `m8-appearance`. PLAN 4.9 and 4.13: the settings dialog with every setting of version 1 but
+the week chip (M9), the fonts for notes, Solarized Light, and settings that apply at once and sync.
+
+| #   | Task                                                                                                                                    | State |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 1   | Fonts: Atkinson Hyperlegible Next, Literata, Merriweather; the fonts' total in `check:size`; a test that no font name leaves `fonts.ts` | done  |
+| 2   | Settings → Appearance: theme, font for notes in its own font, size, line height, readable line width                                    | done  |
+| 3   | Settings → Editor, and the rest of 4.13 in Files and Data; a change applies before it is saved, a failed save is reported               | done  |
+| 4   | Alt+=, Alt+- and Alt+0; colours outside `themes.ts` removed, with a test                                                                | done  |
+| 5   | UI tests: live, after a reload, on another device, in dark mode, an unknown font, the font-size keys                                    | done  |
+| 6   | Screenshots of both themes and every font, docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                        | done  |
 
 ## Next
 
-- Felipe runs "Deploy stable" in the stable repository with `v0.3.0`. Schema version 1, so `v0.2.0`
-  is safe to put back.
-- Then M8 (appearance and settings), when Felipe says so.
+- M8 gate: Felipe runs the M8 checks in `docs/MANUAL_TESTS.md` on Fedora, in a Brave tab and in the
+  installed window, and approves both themes on screen (`docs/screenshots/m8/`). W-M8-1 waits for
+  the M11 gate. On acceptance, tag `m8`; then M9 (calendar).
 
 ## Blockers
 

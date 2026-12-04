@@ -112,7 +112,7 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--paper);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--dark) 14%, transparent);
     font-family: var(--font-ui);
     font-size: 14px;
     user-select: none;

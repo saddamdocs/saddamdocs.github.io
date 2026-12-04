@@ -1,14 +1,17 @@
 <!--
   @component
-  The Settings dialog (PLAN 4.5, 4.13, 4.15): Files ("Show all files"); Data (export of the vault,
-  with the warning that it is not encrypted and the date of the last export; import of Markdown
-  from files, a `.zip` or a folder; "Remove all data from this device"); and Sync (start or connect;
-  then the key, this device's name, the last sync, the size estimate, Check passphrase, Repair sync,
-  Forget the passphrase, Disconnect; or, while paused, the passphrase to resume). M8 adds Appearance
-  and the other settings, M11 "Move to a new key" and About.
+  The Settings dialog (PLAN 4.5, 4.9, 4.13, 4.15). Every choice applies at once and syncs.
+  Appearance (theme, font for notes with a sample in each font, font size, line height, readable
+  line width); Editor (the mode of new tabs, "Always open notes in a new tab"); Files ("Show all
+  files", where pasted images go, "Confirm before deleting forever", the days in the Trash); Data
+  (export of the vault, with the warning that it is not encrypted, the date of the last export and
+  the export reminder; import of Markdown from files, a `.zip` or a folder; "Remove all data from
+  this device"); and Sync (start or connect; then the key, this device's name, the last sync, the
+  size estimate, Check passphrase, Repair sync, Forget the passphrase, Disconnect; or, while
+  paused, the passphrase to resume). M9 adds the week chip, M11 "Move to a new key" and About.
 
   Talks to: `app/session.svelte.ts`, `app/boot.ts` for the sync flows, `transfer/importFiles.ts` for
-  folder picks, `strings.ts`.
+  folder picks, `settings/fonts.ts` and `settings/themes.ts` for the choices, `strings.ts`.
 -->
 <script lang="ts">
   import type { Session, SettingsSection } from '../app/session.svelte.ts';
@@ -25,6 +28,9 @@
   } from '../app/boot.ts';
   import { formatSyncKey, readSyncKey } from '../sync/keys.ts';
   import { RestFailure } from '../sync/rest.ts';
+  import { FONTS, NOTE_FONT_IDS, registerFont } from '../settings/fonts.ts';
+  import { DEFAULT_SETTINGS, RANGES } from '../settings/schema.ts';
+  import { THEMES, type ThemeId } from '../settings/themes.ts';
   import KeyReveal from './KeyReveal.svelte';
   import SyncForm from './SyncForm.svelte';
 
@@ -39,7 +45,39 @@
   let folderInput: HTMLInputElement | undefined = $state();
 
   const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-  const sections: SettingsSection[] = ['files', 'data', 'sync'];
+  const sections: SettingsSection[] = ['appearance', 'editor', 'files', 'data', 'sync'];
+  const themeIds = Object.keys(THEMES) as ThemeId[];
+  /** The reminder's days when "Never" is turned off again. */
+  const DEFAULT_REMINDER_DAYS = DEFAULT_SETTINGS.exportReminderDays;
+
+  // The font list shows each name in its own font: register them all while it shows. Their files
+  // are precached, so this reads from the cache, offline too.
+  $effect(() => {
+    if (session.settingsSection === 'appearance')
+      for (const id of NOTE_FONT_IDS) registerFont(FONTS[id]);
+  });
+
+  /** The saved font is one this version does not know (PLAN 4.9: it shows as the default). */
+  let unknownFont = $derived(
+    !(NOTE_FONT_IDS as readonly string[]).includes(session.settings.noteFont),
+  );
+
+  /**
+   * Reads a number of days typed in a field: whole days within the range are saved; anything else
+   * puts the current value back in the field.
+   */
+  function commitDays(
+    input: HTMLInputElement,
+    key: 'trashDays' | 'exportReminderDays',
+    [min, max]: readonly [number, number],
+  ): void {
+    const days = input.valueAsNumber;
+    if (Number.isInteger(days) && days >= min && days <= max) {
+      session.changeSettings({ [key]: days });
+    } else {
+      input.value = String(session.settings[key]);
+    }
+  }
 
   $effect(() => {
     if (dialog === undefined) return;
@@ -209,6 +247,7 @@
             class="tab"
             class:active={session.settingsSection === section}
             onclick={() => (session.settingsSection = section)}
+            data-testid={`settings-section-${section}`}
           >
             {t.sections[section]}
           </button>
@@ -373,8 +412,7 @@
             <input
               type="checkbox"
               checked={session.settings.showAllFiles}
-              onchange={(e) =>
-                void session.settingsStore.update({ showAllFiles: e.currentTarget.checked })}
+              onchange={(e) => session.changeSettings({ showAllFiles: e.currentTarget.checked })}
               data-testid="show-all-files"
             />
             <span>
@@ -389,12 +427,175 @@
                 type="radio"
                 name="pasted-images-to"
                 checked={session.settings.pastedImagesTo === value}
-                onchange={() => void session.settingsStore.update({ pastedImagesTo: value })}
+                onchange={() => session.changeSettings({ pastedImagesTo: value })}
                 data-testid={`pasted-${value}`}
               />
               <span>{label}</span>
             </label>
           {/each}
+          <h3>{t.trashSection}</h3>
+          <label class="row">
+            <input
+              type="checkbox"
+              checked={session.settings.confirmDeleteForever}
+              onchange={(e) =>
+                session.changeSettings({ confirmDeleteForever: e.currentTarget.checked })}
+              data-testid="confirm-delete"
+            />
+            <span>
+              {t.confirmDelete}
+              <small>{t.confirmDeleteHint}</small>
+            </span>
+          </label>
+          <div class="row days">
+            <span>{t.trashTitle}</span>
+            <input
+              type="number"
+              min={RANGES.trashDays[0]}
+              max={RANGES.trashDays[1]}
+              step="1"
+              value={session.settings.trashDays}
+              aria-label={t.trashTitle}
+              onchange={(e) => commitDays(e.currentTarget, 'trashDays', RANGES.trashDays)}
+              data-testid="trash-days"
+            />
+            <span>{t.days}</span>
+          </div>
+          <p class="muted">{t.trashHint(RANGES.trashDays[0], RANGES.trashDays[1])}</p>
+        {:else if session.settingsSection === 'appearance'}
+          <h3>{t.themeTitle}</h3>
+          <div class="themes" role="radiogroup" aria-label={t.themeTitle}>
+            {#each themeIds as id (id)}
+              {@const theme = THEMES[id]}
+              <label
+                class="theme"
+                class:chosen={session.settings.theme === id}
+                data-testid={`theme-${id}`}
+              >
+                <input
+                  type="radio"
+                  name="theme"
+                  checked={session.settings.theme === id ||
+                    (id === 'tamandua-light' && !(session.settings.theme in THEMES))}
+                  onchange={() => session.changeSettings({ theme: id })}
+                />
+                <span
+                  class="swatch"
+                  aria-hidden="true"
+                  style:background={theme.paper}
+                  style:border-color={theme.border}
+                >
+                  <span class="strip" style:background={theme.panel}>
+                    <span class="line" style:background={theme.accent}></span>
+                  </span>
+                  <span class="aa" style:color={theme.heading}>Aa</span>
+                  <span class="mark" style:background={theme.highlight} style:color={theme.text}>
+                    abc
+                  </span>
+                </span>
+                <span>{t.themes[id]}</span>
+              </label>
+            {/each}
+          </div>
+
+          <h3>{t.fontTitle}</h3>
+          <p class="muted">{t.fontHint}</p>
+          {#if unknownFont}<p class="muted" data-testid="unknown-font">{t.unknownFont}</p>{/if}
+          <div class="fonts" role="radiogroup" aria-label={t.fontTitle}>
+            {#each NOTE_FONT_IDS as id (id)}
+              {@const font = FONTS[id]}
+              <label class="row font">
+                <input
+                  type="radio"
+                  name="note-font"
+                  checked={session.settings.noteFont === id}
+                  onchange={() => session.changeSettings({ noteFont: id })}
+                  data-testid={`font-${id}`}
+                />
+                <span style:font-family={font.stack}>
+                  <span class="font-name">{font.label}</span>
+                  <span class="sample">{t.fontSample}</span>
+                </span>
+              </label>
+            {/each}
+          </div>
+
+          <h3>{t.fontSize}</h3>
+          <div class="slider">
+            <input
+              type="range"
+              min={RANGES.fontSize[0]}
+              max={RANGES.fontSize[1]}
+              step="1"
+              value={session.settings.fontSize}
+              aria-label={t.fontSize}
+              oninput={(e) => session.changeSettings({ fontSize: e.currentTarget.valueAsNumber })}
+              data-testid="font-size"
+            />
+            <output data-testid="font-size-value">{t.px(session.settings.fontSize)}</output>
+          </div>
+          <p class="muted">{t.fontSizeHint}</p>
+
+          <h3>{t.lineHeight}</h3>
+          <div class="slider">
+            <input
+              type="range"
+              min={RANGES.lineHeight[0]}
+              max={RANGES.lineHeight[1]}
+              step="0.1"
+              value={session.settings.lineHeight}
+              aria-label={t.lineHeight}
+              oninput={(e) =>
+                session.changeSettings({
+                  lineHeight: Math.round(e.currentTarget.valueAsNumber * 10) / 10,
+                })}
+              data-testid="line-height"
+            />
+            <output data-testid="line-height-value">
+              {session.settings.lineHeight.toFixed(1)}
+            </output>
+          </div>
+
+          <label class="row spaced">
+            <input
+              type="checkbox"
+              checked={session.settings.readableLineWidth}
+              onchange={(e) =>
+                session.changeSettings({ readableLineWidth: e.currentTarget.checked })}
+              data-testid="readable-width"
+            />
+            <span>
+              {t.readableWidth}
+              <small>{t.readableWidthHint}</small>
+            </span>
+          </label>
+        {:else if session.settingsSection === 'editor'}
+          <h3>{t.newTabTitle}</h3>
+          {#each [['preview', t.newTabPreview], ['source', t.newTabSource]] as const as [value, label] (value)}
+            <label class="row">
+              <input
+                type="radio"
+                name="new-tab-mode"
+                checked={session.settings.newTabMode === value}
+                onchange={() => session.changeSettings({ newTabMode: value })}
+                data-testid={`new-tab-${value}`}
+              />
+              <span>{label}</span>
+            </label>
+          {/each}
+          <label class="row spaced">
+            <input
+              type="checkbox"
+              checked={session.settings.alwaysOpenInNewTab}
+              onchange={(e) =>
+                session.changeSettings({ alwaysOpenInNewTab: e.currentTarget.checked })}
+              data-testid="always-new-tab"
+            />
+            <span>
+              {t.alwaysNewTab}
+              <small>{t.alwaysNewTabHint}</small>
+            </span>
+          </label>
         {:else}
           <h3>{t.exportTitle}</h3>
           <p class="warning">{t.exportWarning}</p>
@@ -418,6 +619,41 @@
               session.lastExport === null ? null : dateFormat.format(session.lastExport),
             )}
           </p>
+
+          <h3>{t.reminderTitle}</h3>
+          <div class="row days">
+            <input
+              type="number"
+              min="1"
+              max={RANGES.exportReminderDays[1]}
+              step="1"
+              value={session.settings.exportReminderDays === 0
+                ? DEFAULT_REMINDER_DAYS
+                : session.settings.exportReminderDays}
+              disabled={session.settings.exportReminderDays === 0}
+              aria-label={t.reminderTitle}
+              onchange={(e) =>
+                commitDays(e.currentTarget, 'exportReminderDays', [
+                  1,
+                  RANGES.exportReminderDays[1],
+                ])}
+              data-testid="reminder-days"
+            />
+            <span>{t.days}</span>
+            <label class="never">
+              <input
+                type="checkbox"
+                checked={session.settings.exportReminderDays === 0}
+                onchange={(e) =>
+                  session.changeSettings({
+                    exportReminderDays: e.currentTarget.checked ? 0 : DEFAULT_REMINDER_DAYS,
+                  })}
+                data-testid="reminder-never"
+              />
+              {t.reminderNever}
+            </label>
+          </div>
+          <p class="muted">{t.reminderHint(1, RANGES.exportReminderDays[1])}</p>
 
           <h3>{t.importTitle}</h3>
           <p class="muted">{t.importHint}</p>
@@ -515,11 +751,12 @@
     font-size: 14px;
   }
   dialog::backdrop {
-    background: rgb(31 58 52 / 0.25);
+    background: color-mix(in srgb, var(--dark) 25%, transparent);
   }
+  /* One height for every section, so the dialog does not jump when the section changes. */
   .layout {
     display: flex;
-    min-height: 360px;
+    height: min(72vh, 620px);
   }
   nav {
     display: flex;
@@ -565,6 +802,7 @@
   section {
     flex: 1;
     padding: 16px 20px;
+    overflow-y: auto;
   }
   h3 {
     margin: 4px 0 6px;
@@ -603,6 +841,113 @@
     background: var(--paper);
     color: var(--text);
     font: inherit;
+  }
+  .row.spaced {
+    margin-top: 16px;
+  }
+  .days input[type='number'] {
+    width: 5rem;
+    padding: 3px 6px;
+    border: 1.5px solid var(--text-muted);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--text);
+    font: inherit;
+  }
+  .days {
+    align-items: center;
+  }
+  .never {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 12px;
+  }
+  /* Theme choices: a small picture of each theme in its own colours, from themes.ts. */
+  .themes {
+    display: flex;
+    gap: 12px;
+  }
+  .theme {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .theme.chosen {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .theme input {
+    position: absolute;
+    opacity: 0;
+  }
+  .theme:has(input:focus-visible) {
+    outline: 2px solid var(--dark);
+    outline-offset: 2px;
+  }
+  .swatch {
+    position: relative;
+    display: block;
+    width: 150px;
+    height: 72px;
+    overflow: hidden;
+    border: 1px solid;
+    border-radius: 6px;
+  }
+  .strip {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 16px;
+  }
+  .line {
+    position: absolute;
+    left: 10px;
+    top: 0;
+    width: 40px;
+    height: 3px;
+  }
+  .aa {
+    position: absolute;
+    left: 10px;
+    top: 24px;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .mark {
+    position: absolute;
+    left: 56px;
+    top: 34px;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .fonts {
+    display: flex;
+    flex-direction: column;
+  }
+  .font span {
+    display: block;
+  }
+  .font-name {
+    font-size: 15px;
+  }
+  .sample {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .slider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .slider input {
+    width: 16rem;
+  }
+  .slider output {
+    min-width: 3.5rem;
+    font-variant-numeric: tabular-nums;
   }
   footer {
     display: flex;

@@ -9,12 +9,24 @@
  *
  * Talks to: `document.fonts` and the root element's style. Read by `settings/apply.ts`.
  *
- * Adding a font (M8 adds Atkinson Hyperlegible Next, Literata and Merriweather): install its
- * `@fontsource-variable/<name>` package, import its four Latin files below, add an entry to
- * `FONTS`, add its id to `NOTE_FONT_IDS`, and list it in THIRD_PARTY_LICENSES.md.
- * docs/ARCHITECTURE.md has the step-by-step guide.
+ * Adding a font: install its `@fontsource-variable/<name>` package with an exact version, import
+ * its four Latin `wght` files below, add an entry to `FONTS` and its id to `FontId` and
+ * `NOTE_FONT_IDS`, list it in THIRD_PARTY_LICENSES.md, and state the fonts' new total from
+ * `npm run check:size` in the change. docs/ARCHITECTURE.md has the step-by-step guide.
  */
 
+import atkinsonLatin from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
+import atkinsonLatinItalic from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-italic.woff2?url';
+import atkinsonLatinExt from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2?url';
+import atkinsonLatinExtItalic from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-ext-wght-italic.woff2?url';
+import literataLatin from '@fontsource-variable/literata/files/literata-latin-wght-normal.woff2?url';
+import literataLatinItalic from '@fontsource-variable/literata/files/literata-latin-wght-italic.woff2?url';
+import literataLatinExt from '@fontsource-variable/literata/files/literata-latin-ext-wght-normal.woff2?url';
+import literataLatinExtItalic from '@fontsource-variable/literata/files/literata-latin-ext-wght-italic.woff2?url';
+import merriweatherLatin from '@fontsource-variable/merriweather/files/merriweather-latin-wght-normal.woff2?url';
+import merriweatherLatinItalic from '@fontsource-variable/merriweather/files/merriweather-latin-wght-italic.woff2?url';
+import merriweatherLatinExt from '@fontsource-variable/merriweather/files/merriweather-latin-ext-wght-normal.woff2?url';
+import merriweatherLatinExtItalic from '@fontsource-variable/merriweather/files/merriweather-latin-ext-wght-italic.woff2?url';
 import interLatinItalic from '@fontsource-variable/inter/files/inter-latin-wght-italic.woff2?url';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import interLatinExtItalic from '@fontsource-variable/inter/files/inter-latin-ext-wght-italic.woff2?url';
@@ -31,7 +43,13 @@ const LATIN_EXT =
   'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF';
 
 /** Identifiers of the fonts this version knows. */
-export type FontId = 'inter' | 'jetbrains-mono' | 'system';
+export type FontId =
+  | 'inter'
+  | 'atkinson-hyperlegible-next'
+  | 'literata'
+  | 'merriweather'
+  | 'jetbrains-mono'
+  | 'system';
 
 /** One font file: a subset in one style. */
 interface FontFile {
@@ -77,6 +95,54 @@ export const FONTS: Readonly<Record<FontId, FontDefinition>> = {
     licence: 'SIL Open Font License 1.1',
     note: 'Designed for computer screens, with a tall x-height that helps lower-case text',
   },
+  'atkinson-hyperlegible-next': {
+    id: 'atkinson-hyperlegible-next',
+    label: 'Atkinson Hyperlegible Next',
+    family: 'Atkinson Hyperlegible Next Variable',
+    stack: "'Atkinson Hyperlegible Next Variable', system-ui, sans-serif",
+    weight: '200 800',
+    files: [
+      { url: atkinsonLatin, style: 'normal', unicodeRange: LATIN },
+      { url: atkinsonLatinExt, style: 'normal', unicodeRange: LATIN_EXT },
+      { url: atkinsonLatinItalic, style: 'italic', unicodeRange: LATIN },
+      { url: atkinsonLatinExtItalic, style: 'italic', unicodeRange: LATIN_EXT },
+    ],
+    source: '@fontsource-variable/atkinson-hyperlegible-next',
+    licence: 'SIL Open Font License 1.1',
+    note: 'Made by the Braille Institute for readers with low vision, so that letters cannot be mistaken for one another',
+  },
+  literata: {
+    id: 'literata',
+    label: 'Literata',
+    family: 'Literata Variable',
+    stack: "'Literata Variable', Georgia, serif",
+    weight: '200 900',
+    files: [
+      { url: literataLatin, style: 'normal', unicodeRange: LATIN },
+      { url: literataLatinExt, style: 'normal', unicodeRange: LATIN_EXT },
+      { url: literataLatinItalic, style: 'italic', unicodeRange: LATIN },
+      { url: literataLatinExtItalic, style: 'italic', unicodeRange: LATIN_EXT },
+    ],
+    source: '@fontsource-variable/literata',
+    licence: 'SIL Open Font License 1.1',
+    note: 'Commissioned for Google Play Books, for long reading on any screen',
+  },
+  merriweather: {
+    id: 'merriweather',
+    label: 'Merriweather',
+    family: 'Merriweather Variable',
+    stack: "'Merriweather Variable', Georgia, serif",
+    weight: '300 900',
+    files: [
+      { url: merriweatherLatin, style: 'normal', unicodeRange: LATIN },
+      { url: merriweatherLatinExt, style: 'normal', unicodeRange: LATIN_EXT },
+      { url: merriweatherLatinItalic, style: 'italic', unicodeRange: LATIN },
+      { url: merriweatherLatinExtItalic, style: 'italic', unicodeRange: LATIN_EXT },
+    ],
+    source: '@fontsource-variable/merriweather',
+    licence: 'SIL Open Font License 1.1',
+    note: 'Designed to be pleasant to read on screens, with a large x-height and sturdy serifs',
+  },
   'jetbrains-mono': {
     id: 'jetbrains-mono',
     label: 'JetBrains Mono',
@@ -106,8 +172,14 @@ export const FONTS: Readonly<Record<FontId, FontDefinition>> = {
   },
 };
 
-/** The fonts offered for notes, in the order Settings lists them (PLAN 4.9). M8 adds three. */
-export const NOTE_FONT_IDS: readonly FontId[] = ['inter', 'system'];
+/** The fonts offered for notes, in the order Settings lists them (PLAN 4.9). */
+export const NOTE_FONT_IDS: readonly FontId[] = [
+  'inter',
+  'atkinson-hyperlegible-next',
+  'literata',
+  'merriweather',
+  'system',
+];
 
 /** The interface font, fixed (PLAN 4.9). */
 export const UI_FONT: FontId = 'inter';

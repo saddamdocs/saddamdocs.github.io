@@ -48,7 +48,7 @@
     font-family: var(--font-ui);
   }
   dialog::backdrop {
-    background: rgb(31 58 52 / 0.25);
+    background: color-mix(in srgb, var(--dark) 25%, transparent);
   }
   .buttons {
     display: flex;

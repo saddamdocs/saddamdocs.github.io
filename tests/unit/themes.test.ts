@@ -1,10 +1,22 @@
 /**
- * The contrast test of PLAN 4.9: in Tamanduá Light, every text colour on every light background,
- * plus `--on-dark` and `--accent` on `--dark`, and `--dark` on `--accent`, reaches WCAG AA (4.5:1).
+ * The theme tests of PLAN 4.9:
+ *
+ * - Contrast: in Tamanduá Light, every text colour on every light background, plus `--on-dark` and
+ *   `--accent` on `--dark`, and `--dark` on `--accent`, reaches WCAG AA (4.5:1).
+ * - Both themes set every variable.
+ * - No colour value appears in the app's code outside `themes.ts` (CLAUDE.md: colours only in
+ *   themes.ts), so a theme change reaches every part of the interface; overlays and shadows are
+ *   mixed from `--dark`.
  */
 
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TAMANDUA_LIGHT, type ThemeVariable } from '../../src/lib/settings/themes.ts';
+import {
+  SOLARIZED_LIGHT,
+  TAMANDUA_LIGHT,
+  type ThemeVariable,
+} from '../../src/lib/settings/themes.ts';
 
 /** WCAG 2 relative luminance of a `#RRGGBB` colour. */
 function luminance(hex: string): number {
@@ -55,5 +67,42 @@ describe('Tamanduá Light contrast (PLAN 4.9)', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
     // PLAN 4.9: dark green reaches 11.7:1 on paper.
     expect(contrast(TAMANDUA_LIGHT.text, TAMANDUA_LIGHT.paper)).toBeCloseTo(11.7, 1);
+  });
+});
+
+describe('the two themes (PLAN 4.9)', () => {
+  it('set the same variables, each a #RRGGBB colour', () => {
+    expect(Object.keys(SOLARIZED_LIGHT).sort()).toEqual(Object.keys(TAMANDUA_LIGHT).sort());
+    for (const theme of [TAMANDUA_LIGHT, SOLARIZED_LIGHT]) {
+      for (const [name, value] of Object.entries(theme)) {
+        if (name.endsWith('-weight')) continue;
+        expect(value, name).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      }
+    }
+  });
+
+  it('no colour value appears in the code outside themes.ts', () => {
+    const root = join(import.meta.dirname, '..', '..');
+    const colour = /#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b|\b(rgba?|hsla?)\(/;
+    const hits: string[] = [];
+    const walk = (dir: string): void => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) {
+          walk(path);
+          continue;
+        }
+        if (!/\.(ts|svelte|css)$/.test(name) || name === 'themes.ts') continue;
+        readFileSync(path, 'utf8')
+          .split('\n')
+          .forEach((line, i) => {
+            // Comments may name a colour; code may not.
+            const code = line.replace(/^\s*(\*|\/\/|\/\*).*$/, '').replace(/\/\/.*$/, '');
+            if (colour.test(code)) hits.push(`${relative(root, path)}:${String(i + 1)}`);
+          });
+      }
+    };
+    walk(join(root, 'src'));
+    expect(hits).toEqual([]);
   });
 });
