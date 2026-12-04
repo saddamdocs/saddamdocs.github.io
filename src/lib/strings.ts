@@ -178,9 +178,11 @@ export const textColor = {
 /** Texts of printing and Export to PDF (PLAN 4.11). */
 export const printText = {
   failed: 'The note could not be prepared for printing: ',
-  imageMissing: 'Image not found: ',
-  imageExternal: 'Image from the internet, not loaded: ',
-  imagePending: 'Image not downloaded to this device yet: ',
+  /**
+   * The box of an image whose contents have not reached this device; a missing image and one from
+   * the internet print with live preview's texts (`images`).
+   */
+  imagePending: (path: string) => `Image not on this device yet: ${path}`,
 } as const;
 
 /** Texts of the calendar and the week chip (PLAN 4.8). English month and weekday names in version 1. */
