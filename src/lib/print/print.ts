@@ -22,7 +22,7 @@ import { PRINT_FONT_SIZE_PT, PRINT_WAIT_MS } from '../config.ts';
 import type { ImageTarget } from '../editor/livePreview/images.ts';
 import { loadKatex, type Katex } from '../math/katex.ts';
 import { TAMANDUA_LIGHT, applyTheme } from '../settings/themes.ts';
-import { printText as t } from '../strings.ts';
+import { images as imageText, printText as t } from '../strings.ts';
 import './print.css';
 import { renderNote } from './renderHtml.ts';
 
@@ -56,10 +56,10 @@ async function katexFor(text: string): Promise<Katex | null> {
 }
 
 /** A dashed box that stands for an image the page cannot show. */
-function imageBox(doc: Document, label: string, path: string): HTMLElement {
+function imageBox(doc: Document, text: string): HTMLElement {
   const box = doc.createElement('span');
   box.className = 'print-image-box';
-  box.textContent = label + path;
+  box.textContent = text;
   return box;
 }
 
@@ -93,13 +93,13 @@ async function fillImages(
     const target = source.resolve(path);
     let replacement: HTMLElement;
     if (target.kind === 'external') {
-      replacement = imageBox(doc, t.imageExternal, target.url);
+      replacement = imageBox(doc, imageText.external(target.url));
     } else if (target.kind === 'missing') {
-      replacement = imageBox(doc, t.imageMissing, path);
+      replacement = imageBox(doc, imageText.missing(path));
     } else {
       const blob = await source.read(target.id);
       if (blob === null) {
-        replacement = imageBox(doc, t.imagePending, path);
+        replacement = imageBox(doc, t.imagePending(path));
       } else {
         const url = URL.createObjectURL(blob);
         urls.push(url);
