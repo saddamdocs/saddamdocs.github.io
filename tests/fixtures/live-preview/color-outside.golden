@@ -1,0 +1,15 @@
+hide 1:2-1:30 "<span style=\"color:#dc322f\">"
+mark 1:30-1:33 .cm-lp-color "red" [color: #dc322f]
+hide 1:33-1:40 "</span>"
+hide 1:47-1:77 "<span style=\"color: #268BD2;\">"
+mark 1:77-1:90 .cm-lp-color "blue **bold**" [color: #268bd2]
+mark 1:82-1:90 .cm-lp-strong "**bold**"
+hide 1:82-1:84 "**"
+hide 1:88-1:90 "**"
+hide 1:90-1:97 "</span>"
+mark 2:0-2:56 .cm-lp-strong "**<span style=\"color:#859900\">green inside bold</span>**"
+hide 2:0-2:2 "**"
+hide 2:2-2:30 "<span style=\"color:#859900\">"
+mark 2:30-2:47 .cm-lp-color "green inside bold" [color: #859900]
+hide 2:47-2:54 "</span>"
+hide 2:54-2:56 "**"

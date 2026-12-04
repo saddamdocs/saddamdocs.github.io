@@ -5,11 +5,13 @@
  * are allowed). The text inside is parsed as Markdown, so colour combines with bold and the rest.
  *
  * Rejected, and left to the HTML parser as dim source: any other attribute or property, a named
- * or three-digit colour, a span with no `</span>` on the same line of inline text, and nested spans
- * (both the outer and the inner one).
+ * or three-digit colour, a span with no `</span>` later in the same inline text (the paragraph,
+ * heading or table cell; a soft line break inside a paragraph is allowed), and nested spans (both
+ * the outer and the inner one). The print renderer applies the same rules
+ * (`print/renderHtml.ts`), and the parity list holds both to them.
  *
  * Nodes: `ColorSpan` (children `ColorTag` for the opening and closing tags, then the inline
- * content). M10 draws the colour; M4 parses it.
+ * content). `buildInline.ts` draws the colour and hides the tags.
  *
  * Talks to: `@lezer/markdown` (the extension API).
  */

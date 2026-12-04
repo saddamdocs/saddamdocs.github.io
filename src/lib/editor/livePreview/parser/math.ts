@@ -1,6 +1,7 @@
 /**
  * Math (PLAN 4.10): `$...$` inline and `$$...$$` as a block. Only the syntax tree is built here;
- * KaTeX draws the formulas in M10.
+ * KaTeX draws the formulas (`widgets/math.ts`). The print renderer reads math by the same rules
+ * (`print/renderHtml.ts`), and the parity list holds both to them.
  *
  * Inline rules: a `$` opens only when the next character is not a space, and closes only when the
  * previous character is not a space and the next is not a digit, so "It costs $5 and $10" stays
