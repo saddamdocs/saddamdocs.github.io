@@ -32,6 +32,7 @@ import { EditorView } from '@codemirror/view';
 import { applyRemoteText } from '../editor/setup.ts';
 import { openFind, openReplace } from '../editor/find.ts';
 import { DEFAULT_MATCH_OPTIONS, type MatchOptions } from '../search/match.ts';
+import { FONT_SIZE_STEP } from '../config.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
 import { countWords } from '../editor/words.ts';
 import { CLEAN, type SaveState } from '../autosave/machine.ts';
@@ -41,7 +42,7 @@ import {
   WORKSPACE_SAVE_DELAY_MS,
 } from '../config.ts';
 import { tick } from 'svelte';
-import { DEFAULT_SETTINGS, type Settings } from '../settings/schema.ts';
+import { DEFAULT_SETTINGS, RANGES, type Settings } from '../settings/schema.ts';
 import type { SettingsStore } from '../settings/store.ts';
 import { logEvent } from '../store/log.ts';
 import {
@@ -50,6 +51,7 @@ import {
   notices as noticeText,
   transfer as transferText,
   problems,
+  settingsText,
   sidebar as sidebarText,
   syncText,
 } from '../strings.ts';
@@ -81,7 +83,7 @@ import type { ShortcutAction } from './shortcuts.ts';
 const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** The sections of the Settings dialog. M8 adds Appearance and the rest; M3c completes Sync. */
-export type SettingsSection = 'files' | 'data' | 'sync';
+export type SettingsSection = 'appearance' | 'editor' | 'files' | 'data' | 'sync';
 
 /** What the status bar shows of an open note (PLAN 4.1). */
 export interface NoteStatus {
@@ -642,8 +644,40 @@ export class Session {
    *
    * @param section - The section to show.
    */
-  openSettings(section: SettingsSection = 'data'): void {
+  openSettings(section: SettingsSection = 'appearance'): void {
     this.settingsSection = section;
+  }
+
+  /**
+   * Changes synced settings (PLAN 4.9, 4.13). They apply at once; the save follows, and a failed
+   * save is logged and reported in the snackbar (the change stays for this session).
+   *
+   * @param patch - The settings to change.
+   */
+  changeSettings(patch: Partial<Settings>): void {
+    this.settingsStore.update(patch).catch((error: unknown) => {
+      void logEvent(
+        this.vault.db,
+        'error',
+        'settings-save-failed',
+        error instanceof Error ? error.name : 'Error',
+      );
+      this.notify(settingsText.saveFailed);
+    });
+  }
+
+  /**
+   * Steps the font size (Alt+= and Alt+-, PLAN 4.12) within its range, or resets it (Alt+0).
+   *
+   * @param direction - 1 larger, -1 smaller, 0 back to the default.
+   */
+  stepFontSize(direction: 1 | -1 | 0): void {
+    const [min, max] = RANGES.fontSize;
+    const size =
+      direction === 0
+        ? DEFAULT_SETTINGS.fontSize
+        : Math.min(max, Math.max(min, this.settings.fontSize + direction * FONT_SIZE_STEP));
+    if (size !== this.settings.fontSize) this.changeSettings({ fontSize: size });
   }
 
   /**
@@ -1237,6 +1271,15 @@ export class Session {
         break;
       case 'toggle-sidebar':
         this.setWorkspace({ ...this.workspace, sidebarVisible: !this.workspace.sidebarVisible });
+        break;
+      case 'font-larger':
+        this.stepFontSize(1);
+        break;
+      case 'font-smaller':
+        this.stepFontSize(-1);
+        break;
+      case 'font-reset':
+        this.stepFontSize(0);
         break;
     }
   }

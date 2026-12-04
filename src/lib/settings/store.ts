@@ -69,12 +69,12 @@ export class SettingsStore {
   }
 
   /**
-   * Changes some settings and saves them. Values are checked like stored ones: an invalid value
-   * reads as its default.
+   * Changes some settings, applies them at once (PLAN 4.9: "every choice applies at once"), then
+   * saves them. Values are checked like stored ones: an invalid value reads as its default.
    *
    * @param patch - The settings to change.
    * @returns Resolves when saved.
-   * @throws When the save fails; the caller reports it.
+   * @throws When the save fails; the caller reports it. The change stays applied for this session.
    */
   async update(patch: Partial<Settings>): Promise<void> {
     const next = parseSettings(
@@ -84,7 +84,7 @@ export class SettingsStore {
       }),
     );
     this.stored = next;
-    await this.vault.saveText(SETTINGS_ID, serializeSettings(next));
     for (const listener of this.listeners) listener(next.settings);
+    await this.vault.saveText(SETTINGS_ID, serializeSettings(next));
   }
 }

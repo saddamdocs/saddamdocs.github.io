@@ -18,7 +18,10 @@ from the production dependencies and the bundled fonts (PLAN 9); until then it i
 
 ## Fonts
 
-| Font                      | Version | Licence                   | Source                                                                             |
-| ------------------------- | ------- | ------------------------- | ---------------------------------------------------------------------------------- |
-| Inter (variable)          | 5.3.0   | SIL Open Font License 1.1 | https://github.com/rsms/inter via @fontsource-variable/inter                       |
-| JetBrains Mono (variable) | 5.3.0   | SIL Open Font License 1.1 | https://github.com/JetBrains/JetBrainsMono via @fontsource-variable/jetbrains-mono |
+| Font                                  | Version | Licence                                                       | Source                                                                                                        |
+| ------------------------------------- | ------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Inter (variable)                      | 5.3.0   | SIL Open Font License 1.1                                     | https://github.com/rsms/inter via @fontsource-variable/inter                                                  |
+| Atkinson Hyperlegible Next (variable) | 5.3.0   | SIL Open Font License 1.1                                     | https://github.com/googlefonts/atkinson-hyperlegible-next via @fontsource-variable/atkinson-hyperlegible-next |
+| Literata (variable)                   | 5.3.0   | SIL Open Font License 1.1                                     | https://github.com/googlefonts/literata via @fontsource-variable/literata                                     |
+| Merriweather (variable)               | 5.3.0   | SIL Open Font License 1.1 (Reserved Font Name "Merriweather") | https://github.com/EbenSorkin/Merriweather4 via @fontsource-variable/merriweather                             |
+| JetBrains Mono (variable)             | 5.3.0   | SIL Open Font License 1.1                                     | https://github.com/JetBrains/JetBrainsMono via @fontsource-variable/jetbrains-mono                            |

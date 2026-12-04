@@ -5,7 +5,8 @@
  *
  * Covers the budgets of PLAN 5.8 and R5 for an open note, a remote edit that Ctrl+Z on B does not
  * undo, an image pasted on A appearing in B's open note (M5), edits reaching a note in B's unfocused
- * pane and in a tab not showing (M6), a change found by a search on the other device (M7), a rename
+ * pane and in a tab not showing (M6), a change found by a search on the other device (M7), the
+ * theme, font and size set on A applying on B (M8), a rename
  * reaching the tree, offline changes uploading on reconnecting, and I6 checked by intercepting
  * every request.
  */
@@ -569,6 +570,39 @@ test('a change synced from A is found by a search on B (PLAN 4.7, M7)', async ({
   await input.fill('');
   await input.fill('zebra');
   await expect(b.page.getByTestId('search-line')).toHaveText(['Primeira. zebra']);
+  await a.context.close();
+  await b.context.close();
+});
+
+test('appearance settings changed on A apply on B, at once (PLAN 4.9, M8)', async ({ browser }) => {
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  const key = await startVault(a);
+  const fontSize = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-size'));
+  const paper = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--paper'));
+  const noteFont = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-text'));
+
+  await a.page.keyboard.press('Control+Comma');
+  await a.page.getByTestId('theme-solarized-light').click();
+  await a.page.getByTestId('font-merriweather').check();
+  await a.page.getByTestId('font-size').fill('19');
+  await a.page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).last().click();
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+
+  // B connects and takes A's appearance.
+  await connect(b, key);
+  await expect.poll(() => paper(b.page)).toBe('#fdf6e3');
+  expect(await noteFont(b.page)).toContain('Merriweather');
+  expect(await fontSize(b.page)).toBe('19px');
+
+  // A later change reaches B while it is open, with no reload.
+  await a.page.keyboard.press('Alt+Equal');
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await b.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => fontSize(b.page), { timeout: 10_000 }).toBe('20px');
   await a.context.close();
   await b.context.close();
 });

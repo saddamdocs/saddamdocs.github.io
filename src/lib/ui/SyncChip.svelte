@@ -138,7 +138,7 @@
     border-radius: 6px;
     background: var(--paper);
     color: var(--text);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--dark) 14%, transparent);
     font-size: 12px;
     user-select: text;
   }

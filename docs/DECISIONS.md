@@ -1001,3 +1001,87 @@ none ships.
 - The option buttons "Aa", "ab" and ".*" (their look follows VS Code's; Obsidian's bar has fewer).
 - The search view: the field, the options, a summary line, results grouped under each note's name
   with its match count, foldable, each line with its matches in bold on the highlight colour.
+
+## M8: appearance and settings
+
+### Decisions
+
+1. **Five sections in Settings**: Appearance, Editor, Files, Data, Sync. The sidebar's gear and
+   Ctrl+, open Appearance; "Export now" on the reminder and "Import here" in the tree open Data. The
+   dialog keeps one height (at most 620 px) and its section scrolls, so switching sections does not
+   move it.
+2. **Where the settings of PLAN 4.13 live.** Editor: the mode of new tabs and "Always open notes in a
+   new tab". Files: "Show all files", where pasted images go, and a Trash group with "Confirm before
+   deleting forever" and the days items stay. Data: "Remind me to export after", under the export
+   it is about. The device name stays in Sync, beside the key, since only sync uses it. The week
+   chip comes with the calendar in M9.
+3. **Every choice applies before it is saved.** `SettingsStore.update` now hands the change to its
+   listeners first, then writes the settings item; before M8 it wrote first. A failed write is logged
+   (`settings-save-failed`, the error's name only) and the snackbar says the settings apply until a
+   reload; nothing is swallowed. `Session.changeSettings` is the one way components change a setting.
+4. **Sliders save on every step.** Font size (10 to 32 px, 1 px steps) and line height (1.2 to 2.0,
+   0.1 steps, shown with one decimal) save as they move. Writing the settings item makes no snapshot,
+   and uploads coalesce under the schedule of PLAN 5.8, so a drag costs a few small local writes and
+   one upload.
+5. **The font list shows each font in itself**: its name and a sample line, "Ação, coração e pão:
+   the quick brown fox jumps over the lazy dog.", so the accents of Portuguese show too. The fonts
+   are registered while Appearance shows; their files come from the precache, offline included.
+6. **Font files**: the `wght` axis of each font, Latin and Latin Extended, upright and italic, as for
+   Inter. Literata and Merriweather also ship optical-size (and, for Merriweather, width) axes;
+   they are not used, which keeps their four files at 188 KB and 343 KB. Serif fonts fall back to
+   Georgia, then any serif; sans-serif ones to the system font.
+7. **The fonts' budget is checked.** `npm run check:size` adds every precached `.woff2` file and
+   fails above 3 MB (PLAN 4.9): 1,022 KB in 20 files with M8. KaTeX's fonts will count there from M10.
+8. **No font name outside `fonts.ts`** is a unit test (`tests/unit/fonts.test.ts`): it reads every
+   file of `src/`, `public/`, `index.html` and `vite.config.ts` for the label and family name of
+   every shipped font, comments included, and requires every CSS `font-family` to take a
+   `--font-*` variable. It found two: a comment in `livePreview/theme.ts` and the probe page's own
+   monospace stack; both changed.
+9. **A font id from a newer version** marks no choice in the list; a line under the heading says a
+   newer version chose a font this version lacks. The notes show in Inter, and the saved value is
+   kept when any other setting changes (PLAN 4.9). An unknown theme id draws as Tamanduá Light,
+   which the list then marks; it too is kept until a theme is chosen.
+10. **The theme choice is two cards**, each a small picture of the theme in its own colours (paper,
+    panel, gold line, heading and highlight), taken from `themes.ts`. The radio inside is hidden; the
+    card shows the focus ring, and the arrow keys move between the two.
+11. **The installed window's title bar follows the theme**: `applyAppearance` sets
+    `<meta name="theme-color">` to the theme's panel colour. The manifest and the splash before the
+    first script stay Tamanduá Light's: the settings live in IndexedDB (no `localStorage`, PLAN 5.4),
+    which only a script can read, so a Solarized start shows Tamanduá's cream for a moment.
+12. **Colours only in `themes.ts`, now tested** (`tests/unit/themes.test.ts`): seven rules had the
+    dark green or black written into them (dialog backdrops, the quick switcher's backdrop, shadows of
+    menus, the snackbar and the chip's details). They now mix `--dark` with transparency
+    (`color-mix`), so they follow the theme. The test also checks that both themes set every
+    variable.
+13. **Radios, checkboxes and sliders** take `--dark` (`accent-color`) everywhere, as checkboxes
+    already did; the browser's blue is gone.
+14. **The font-size keys** (PLAN 4.12): Alt+= and Alt+- step by `FONT_SIZE_STEP` (1 px) and stop at
+    10 and 32 px; Alt+0 goes back to 16 px. They are matched by physical key, so they work on a
+    Portuguese layout (where those keys print « and '), never on AltGr, and they also run while a
+    dialog is open, so the Settings dialog shows its slider move. Ctrl+= and Ctrl+- stay the
+    browser's zoom.
+15. **The days fields** (Trash 7 to 365, reminder 1 to 90) save a whole number within the range when
+    the field is left or Enter is pressed; anything else puts the saved value back. "Never remind
+    me" stores 0 and greys the field; unticking it sets 7 days again.
+
+### Dependencies added in M8
+
+| Package                                         | Version | Licence | Purpose                   | Ships                                    |
+| ----------------------------------------------- | ------- | ------- | ------------------------- | ---------------------------------------- |
+| @fontsource-variable/atkinson-hyperlegible-next | 5.3.0   | OFL-1.1 | Font for notes (PLAN 4.9) | yes: 4 files, 108 KB, loaded when chosen |
+| @fontsource-variable/literata                   | 5.3.0   | OFL-1.1 | Font for notes (PLAN 4.9) | yes: 4 files, 188 KB, loaded when chosen |
+| @fontsource-variable/merriweather               | 5.3.0   | OFL-1.1 | Font for notes (PLAN 4.9) | yes: 4 files, 343 KB, loaded when chosen |
+
+All fonts: 1,022 KB of 3,072 KB. First-screen JavaScript: 215.2 KB of 300 KB (214.7 KB at M7);
+precache: 2,991 KB of 5,120 KB (2,350 KB at M7), the difference being the three fonts.
+
+`npm audit --omit=dev`: 0 vulnerabilities. `npm audit` (development tools included): 19, as at M7;
+none ships.
+
+### Copied from Obsidian, not verified against the screenshots
+
+- The Settings dialog's layout: sections listed on the left, one section's settings on the right,
+  each setting with a short explanation under its name.
+- The font size and line height as sliders with their value beside them.
+- A theme picker that shows each theme rather than only its name (Obsidian's community themes do;
+  its own picker is a list).

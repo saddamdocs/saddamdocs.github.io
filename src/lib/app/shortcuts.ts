@@ -9,8 +9,9 @@
  * (`ui/FileTree.svelte`). Ctrl+S, Ctrl+E, Ctrl+F and Ctrl+H are bound in the editor too
  * (`editor/find.ts` for the last two), so they work the same with the focus inside it; here they
  * serve the rest of the window, where Ctrl+F and Ctrl+H open the find bar of the focused pane's
- * note. Ctrl+Shift+F opens the search across all notes from anywhere. Later milestones add theirs: font size and appearance (M8), the calendar (M9), text colour
- * and printing (M10).
+ * note. Ctrl+Shift+F opens the search across all notes from anywhere. Alt+=, Alt+- and Alt+0 step
+ * and reset the font size (M8), also while a dialog is open, so the Settings dialog shows the
+ * change. Later milestones add theirs: the calendar (M9), text colour and printing (M10).
  *
  * Talks to: `app/keys.ts`.
  */
@@ -33,13 +34,16 @@ export type ShortcutAction =
   | 'replace'
   | 'search-all'
   | 'settings'
-  | 'toggle-sidebar';
+  | 'toggle-sidebar'
+  | 'font-larger'
+  | 'font-smaller'
+  | 'font-reset';
 
 /** One app-wide shortcut. */
 export interface AppShortcut {
   readonly combo: Combo;
   readonly action: ShortcutAction;
-  /** Runs even while a dialog is open: saving is always safe. */
+  /** Runs even while a dialog is open: saving is always safe, and so is the font size. */
   readonly inDialogs: boolean;
 }
 
@@ -65,6 +69,9 @@ export const APP_SHORTCUTS: readonly AppShortcut[] = [
   bind('Ctrl+Shift+F', 'search-all'),
   bind('Ctrl+,', 'settings'),
   bind('Ctrl+\\', 'toggle-sidebar'),
+  bind('Alt+=', 'font-larger', true),
+  bind('Alt+-', 'font-smaller', true),
+  bind('Alt+0', 'font-reset', true),
 ];
 
 /**

@@ -118,7 +118,7 @@ describe('the table follows the rules of PLAN 4.12', () => {
   });
 });
 
-describe("the app's shortcuts (PLAN 4.12, M6 and M7)", () => {
+describe("the app's shortcuts (PLAN 4.12, M6 to M8)", () => {
   it('binds only primaries that spike B saw reach the page, never a fallback', () => {
     const primaries = new Set(SHORTCUTS.map((row) => row.primary.label));
     for (const s of APP_SHORTCUTS) expect(primaries.has(s.combo.label), s.combo.label).toBe(true);
@@ -147,6 +147,12 @@ describe("the app's shortcuts (PLAN 4.12, M6 and M7)", () => {
     expect(shortcutFor(press('f', 'KeyF', { ctrl: true }))?.action).toBe('find');
     expect(shortcutFor(press('h', 'KeyH', { ctrl: true }))?.action).toBe('replace');
     expect(shortcutFor(press('F', 'KeyF', { ctrl: true, shift: true }))?.action).toBe('search-all');
+    // M8: the font size, by physical key: a Portuguese layout prints « and ' on those keys.
+    expect(shortcutFor(press('=', 'Equal', { alt: true }))?.action).toBe('font-larger');
+    expect(shortcutFor(press('«', 'Equal', { alt: true }))?.action).toBe('font-larger');
+    expect(shortcutFor(press('-', 'Minus', { alt: true }))?.action).toBe('font-smaller');
+    expect(shortcutFor(press("'", 'Minus', { alt: true }))?.action).toBe('font-smaller');
+    expect(shortcutFor(press('0', 'Digit0', { alt: true }))?.action).toBe('font-reset');
   });
 
   it('ignores AltGr (Ctrl+Alt on Windows) and the browser’s own keys', () => {
@@ -154,9 +160,18 @@ describe("the app's shortcuts (PLAN 4.12, M6 and M7)", () => {
     expect(shortcutFor(press('n', 'KeyN', { ctrl: true, alt: true }))).toBeNull();
     expect(shortcutFor(press('w', 'KeyW', { ctrl: true }))).toBeNull();
     expect(shortcutFor(press('t', 'KeyT', { ctrl: true }))).toBeNull();
+    // AltGr+0 types "}" on a Portuguese layout; Ctrl+= and Ctrl+- stay the browser's zoom.
+    expect(shortcutFor(press('}', 'Digit0', { ctrl: true, alt: true }))).toBeNull();
+    expect(shortcutFor(press('=', 'Equal', { ctrl: true }))).toBeNull();
+    expect(shortcutFor(press('-', 'Minus', { ctrl: true }))).toBeNull();
   });
 
-  it('lets only saving run while a dialog is open', () => {
-    expect(APP_SHORTCUTS.filter((s) => s.inDialogs).map((s) => s.action)).toEqual(['save']);
+  it('lets only saving and the font size run while a dialog is open', () => {
+    expect(APP_SHORTCUTS.filter((s) => s.inDialogs).map((s) => s.action)).toEqual([
+      'save',
+      'font-larger',
+      'font-smaller',
+      'font-reset',
+    ]);
   });
 });

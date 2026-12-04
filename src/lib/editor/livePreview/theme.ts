@@ -26,7 +26,7 @@ const LINE_PADDING_PX = 6;
 /** Left padding of a quote line, in px: room for the 3 px bar and a gap (PLAN 4.9). */
 const QUOTE_PADDING_PX = 18;
 
-/** Size of the code font against the text, in em; JetBrains Mono looks larger than Inter. */
+/** Size of the code font against the text, in em; the code font looks larger than the default text font. */
 const CODE_SIZE_EM = 0.9;
 
 /** One character of the code font, in em, for widths that match a marker's characters. */
