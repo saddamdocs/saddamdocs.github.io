@@ -488,3 +488,40 @@ with Portuguese text, one of them long, and one note in a folder.
 
 - [x] **W-M7-1 Search keys.** Ctrl+F, Ctrl+H and Ctrl+Shift+F do as in F-M7-1, F-M7-3 and F-M7-4, in
       a Brave tab and in the installed window, and Brave does nothing of its own.
+
+## M8: appearance and settings
+
+At NEXT_URL with the test vault, synced with a second Brave profile: first in a Brave tab, then in
+the installed window. Open a long note with headings, lists, a table and a code block.
+
+### Fedora
+
+- [ ] **F-M8-1 Both themes on screen.** Ctrl+, opens Settings on Appearance. Pick Solarized Light:
+      the whole window changes at once, the sidebar, tabs, status bar, menus, dialogs and the code
+      block's colours included, and the installed window's title bar too. Look around the app in
+      each theme: approve both, or say what to change.
+- [ ] **F-M8-2 Fonts for notes.** Each font in the list shows its name and sample line in that
+      font. Pick each in turn: the note changes at once; the sidebar, tabs and code keep their
+      fonts. Accents (ação, coração) look right in every one, italics too.
+- [ ] **F-M8-3 Size, line height and width.** Drag the font size and the line height: the note
+      follows as you drag. Turn "Readable line width" off: the text fills the pane; on again: a
+      centred column.
+- [ ] **F-M8-4 The font-size keys.** Alt+= twice, Alt+- once, Alt+0: the note's text grows, shrinks
+      and goes back to 16 px; nothing is typed and Brave does not zoom. Ctrl+= still zooms the whole
+      window, as Brave's own zoom.
+- [ ] **F-M8-5 After a reload and offline.** Reload: every choice stays. Then turn the network off
+      (or the Wi-Fi), reload, and pick a font you have not used yet: it still shows.
+- [ ] **F-M8-6 On the other device.** Change the theme, the font and the size in one profile: the
+      other profile takes them within a few seconds, without a reload.
+- [ ] **F-M8-7 Dark mode does nothing.** Switch Fedora to its dark style (Settings → Appearance →
+      Dark): Tamanduá stays light everywhere, its scrollbars, fields and menus included.
+- [ ] **F-M8-8 The other settings.** Editor: "New tabs start in" Source mode, then open a note in a
+      new tab: it opens as source. Files: turn off "Confirm before deleting forever" and delete
+      something forever from the Trash: no question. Set the Trash to 3 days: the field goes back to
+      its value (7 is the least). Data: tick "Never remind me".
+
+### Windows (run at the M11 gate, with the other checks added since M6)
+
+- [ ] **W-M8-1 Fonts and keys on Windows.** The font list draws each font as on Fedora ("System
+      font" is Windows' own). Alt+=, Alt+- and Alt+0 change the size with a Portuguese layout, in a
+      Brave tab and in the installed window, and AltGr+0 still types }.

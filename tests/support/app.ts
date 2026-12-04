@@ -101,6 +101,7 @@ export async function treeText(page: Page): Promise<string[]> {
  */
 export async function importFolder(page: Page, folder: string): Promise<void> {
   await page.getByTestId('settings').click();
+  await page.getByTestId('settings-section-data').click();
   await page.getByTestId('import-folder').setInputFiles(folder);
   const summary = page.getByTestId('import-summary');
   await expect(summary).toBeVisible();
