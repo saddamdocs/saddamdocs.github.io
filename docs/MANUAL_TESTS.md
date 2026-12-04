@@ -534,12 +534,13 @@ beside it; `docs/screenshots/m9/` shows the calendar on the reference's day, 11 
 
 ### Fedora
 
-- [ ] **F-M9-1 Against the reference.** Open the calendar with the sidebar's calendar button. Compare
+- [x] **F-M9-1 Against the reference.** Open the calendar with the sidebar's calendar button. Compare
       it with your screenshot: the summary line, the year links at the right, twelve months four to a
       row, the dark header row, the week numbers, the muted days of the neighbouring months, the
       current week in gold, and the facts line at the bottom. Approve it, or say what to change.
       At the gate Felipe asked for larger or bolder days, fainter neighbouring days, striped rows
-      and upright month names; check again after those changes.
+      and upright month names, then for the neighbouring days and the stripes lighter still; he
+      accepted M9 with those changes.
 - [x] **F-M9-2 Today's week.** The summary names today's week and year, the status bar's chip shows
       the same week ("WN 49"), and that week's row is gold, in both months when it crosses a month's
       end (as week 49 does, 30 November to 6 December). Check the week against a calendar you trust.

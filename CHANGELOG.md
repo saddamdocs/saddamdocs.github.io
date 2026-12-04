@@ -3,6 +3,23 @@
 Every release of the stable channel, newest first. Each entry gives the schema version of PLAN 5.3:
 an older release is safe to put back only if its schema version is the same as the current one.
 
+## 0.5.0 (M9: calendar)
+
+Schema version: 1, as in 0.4.0 and every release before it, so all are safe to put back. No change
+to the database rules.
+
+- A calendar with ISO week numbers, in a tab of its own: the whole year, twelve months with the
+  week number on every row, the current week in gold (in both months when it spans two), the
+  neighbouring months' days faint, and every other week on a light band. Links move to the
+  previous or next year, and "Today" comes back. A line at the bottom says whether the year is a
+  leap year, how many weeks it has, and the weekdays it starts and ends on.
+- Open it with the calendar button in the sidebar, the week chip in the status bar ("WN 49") or
+  Alt+C. It always opens on the current year. It can sit in either pane, comes back after a
+  reload, and a note opened while it shows goes to a new tab beside it.
+- The week moves on at midnight, and when you come back to the window after the computer slept.
+- Settings → Appearance: "Week chip in the status bar", on by default.
+- The gear in the sidebar now opens Settings on Appearance, as Ctrl+, does.
+
 ## 0.4.0 (M8: appearance and settings)
 
 Schema version: 1, as in 0.3.0, 0.2.0 and 0.1.0, so all three are safe to put back. No change to

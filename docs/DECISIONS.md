@@ -1124,7 +1124,7 @@ none ships.
 8. **The look follows the reference, in the theme's colours**, with Felipe's changes at the gate:
    month titles bold and upright (not italic), right-aligned; a `--dark` header row with `--on-dark`
    text; week numbers bold in `--text-muted`; the month's own days at 14 px in a medium weight;
-   every other week's row on `--panel`; the current week's row in gold with bold `--dark` text;
+   every other week's row on a light band, half `--panel` and half `--paper` (`color-mix`); the current week's row in gold with bold `--dark` text;
    year links underlined in gold, the shown year bold in `--accent-text`. The seven day columns
    share the width equally (`table-layout: fixed`).
 9. **Four month blocks a row at most**, then three, two or one: the grid's columns are
@@ -1142,17 +1142,22 @@ none ships.
 
 First-screen JavaScript: 220.7 KB of 300 KB (215.2 KB at M8): the week chip and its date logic, the
 calendar's texts and the on-demand loader. Precache: 3,016 KB of 5,120 KB. No dependency added.
+
+A test that splits the view and reloads at once now waits for the workspace's save first. A layout
+change made less than a second (`WORKSPACE_SAVE_DELAY_MS`) before a reload can be lost, as since
+M6: the save on `pagehide` does not always finish before the page goes.
 `npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 19, as at M8, none shipped.
 
 ### Deviation from the plan
 
 - **The neighbouring months' days are fainter than PLAN 4.9's contrast rule allows**, at Felipe's
-  request at the M9 gate ("even lighter than already is"). They take a new theme variable,
-  `--text-faint`, used only there: in Tamanduá Light muted green with 40% paper, `#929D97`, 2.7:1
-  on paper and 2.3:1 on the striped rows (the rule asks 4.5:1); in Solarized Light base1 with 30%
-  base3, `#B3BAB5`, lighter than Solarized's own muted text. These days are context: the same
-  dates show at full strength in their own month. A unit test keeps the colour lighter than muted
-  text and at least 2:1 (Tamanduá) or 1.5:1 (Solarized) on both backgrounds.
+  request at the M9 gate: "the goal is to show that they don't belong to that specific month". He
+  accepted skipping the rule here. They take a new theme variable, `--text-faint`, used only there:
+  in Tamanduá Light muted green with 60% paper, `#B5BCB6`, 1.8:1 on paper and 1.7:1 on the striped
+  rows (the rule asks 4.5:1); in Solarized Light base1 with 50% base3, `#C8CCC2`, 1.5:1. These
+  days are context: the same dates show at full strength in their own month. A unit test keeps
+  the colour lighter than muted text and at least 1.6:1 (Tamanduá) or 1.3:1 (Solarized) on paper
+  and on the stripes.
 
 ### Not taken from the reference
 
