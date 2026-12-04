@@ -9,7 +9,13 @@
  * Talks to: nothing. Stored by `workspace/store.ts`; drawn by the UI.
  */
 
-/** One tab: a note open in a pane. M9 adds the Calendar tab, M2 the image viewer. */
+/**
+ * The item id of the Calendar tab (PLAN 4.8). Item ids are 20 characters (`vault/ids.ts`), so this
+ * one can never be a note's.
+ */
+export const CALENDAR_ID = 'calendar';
+
+/** One tab: a note or an image open in a pane, or the Calendar (`itemId` is `CALENDAR_ID`). */
 export interface Tab {
   readonly id: string;
   readonly itemId: string;
@@ -73,6 +79,13 @@ export function emptyWorkspace(): Workspace {
   };
 }
 
+/**
+ * The tree row a tab selects: its item, or the current selection for the Calendar, which has no row.
+ */
+function rowOf(ws: Workspace, itemId: string): string | null {
+  return itemId === CALENDAR_ID ? ws.selected : itemId;
+}
+
 /** Replaces one pane. */
 function withPane(ws: Workspace, index: number, pane: Pane): Workspace {
   return { ...ws, panes: ws.panes.map((p, i) => (i === index ? pane : p)) };
@@ -106,7 +119,8 @@ export function activeTab(ws: Workspace): Tab | null {
 
 /**
  * Opens a note (PLAN 4.6): focuses its tab if it has one; otherwise shows it in the current tab of
- * the focused pane, or in a new tab when asked or when the pane is empty.
+ * the focused pane, or in a new tab when asked, when the pane is empty, or when the current tab is
+ * the Calendar, which a note never replaces.
  *
  * @param ws - The workspace.
  * @param itemId - The note.
@@ -142,10 +156,22 @@ export function openNote(
   };
   const current = pane.tabs.findIndex((t) => t.id === pane.active);
   const tabs =
-    options.newTab === true || current === -1
+    options.newTab === true || current === -1 || pane.tabs[current]?.itemId === CALENDAR_ID
       ? [...pane.tabs.slice(0, current + 1), tab, ...pane.tabs.slice(current + 1)]
       : pane.tabs.map((t, i) => (i === current ? tab : t));
   return { ...withPane(ws, index, { ...pane, tabs, active: tab.id }), selected: itemId };
+}
+
+/**
+ * Opens the Calendar (PLAN 4.8): focuses its tab if it has one, in either pane; otherwise opens it
+ * in a new tab of the focused pane, after the current tab. The tree keeps its selection.
+ *
+ * @param ws - The workspace.
+ * @returns The new workspace.
+ */
+export function openCalendar(ws: Workspace): Workspace {
+  const opened = openNote(ws, CALENDAR_ID, { newTab: true });
+  return { ...opened, selected: ws.selected };
 }
 
 /** Index of the pane that holds a tab, or -1. */
@@ -192,9 +218,10 @@ export function closeTab(ws: Workspace, tabId: string): Workspace {
   return dropEmptyPane(withPane(ws, index, withoutTab(pane, tabId)), index);
 }
 
-/** The item shown by a pane's active tab, or null. */
+/** The tree row of a pane's active tab: its item, or null for none or for the Calendar. */
 function activeItem(pane: Pane | undefined): string | null {
-  return pane?.tabs.find((t) => t.id === pane.active)?.itemId ?? null;
+  const itemId = pane?.tabs.find((t) => t.id === pane.active)?.itemId ?? null;
+  return itemId === CALENDAR_ID ? null : itemId;
 }
 
 /**
@@ -209,7 +236,11 @@ export function activateTab(ws: Workspace, tabId: string): Workspace {
   const pane = ws.panes[index];
   if (pane === undefined) return ws;
   const next = { ...pane, active: tabId };
-  return { ...withPane(ws, index, next), focused: index, selected: activeItem(next) };
+  return {
+    ...withPane(ws, index, next),
+    focused: index,
+    selected: activeItem(next) ?? ws.selected,
+  };
 }
 
 /**
@@ -261,7 +292,13 @@ export function splitRight(ws: Workspace, tabId?: string): Workspace {
     ? { id: localId('p'), tabs: [tab], active: tab.id }
     : { id: localId('p'), tabs: [], active: null };
   const panes = [moves ? withoutTab(left, tab.id) : left, right];
-  return { ...ws, panes, focused: 1, divider: 0.5, selected: moves ? tab.itemId : ws.selected };
+  return {
+    ...ws,
+    panes,
+    focused: 1,
+    divider: 0.5,
+    selected: moves ? rowOf(ws, tab.itemId) : ws.selected,
+  };
 }
 
 /**
@@ -309,7 +346,7 @@ export function moveTab(ws: Workspace, tabId: string, toPane: number, index: num
   tabs.splice(Math.max(0, Math.min(index, tabs.length)), 0, tab);
   let next = withPane(ws, from, withoutTab(source, tabId));
   next = withPane(next, toPane, { ...target, tabs, active: tab.id });
-  return dropEmptyPane({ ...next, focused: toPane, selected: tab.itemId }, from);
+  return dropEmptyPane({ ...next, focused: toPane, selected: rowOf(ws, tab.itemId) }, from);
 }
 
 /**
@@ -330,7 +367,7 @@ export function clampDivider(share: number, width: number, min: number): number 
  * Closes every tab whose note is no longer live, for example after it was deleted (PLAN 4.3), and
  * forgets expanded folders that no longer exist at all. A folder in the Trash keeps its expanded
  * state, so Undo or Restore brings it back as it was. Used on start-up too: "a tab whose note no
- * longer exists is skipped silently" (PLAN 4.6).
+ * longer exists is skipped silently" (PLAN 4.6). The Calendar tab, which shows no item, stays.
  *
  * @param ws - The workspace.
  * @param isLive - Tells whether an item id is live (known, and not in the Trash).
@@ -346,7 +383,7 @@ export function closeMissing(
   let next = ws;
   for (const pane of ws.panes) {
     for (const tab of pane.tabs) {
-      if (!isLive(tab.itemId)) {
+      if (tab.itemId !== CALENDAR_ID && !isLive(tab.itemId)) {
         closed.push(tab);
         next = closeTab(next, tab.id);
       }

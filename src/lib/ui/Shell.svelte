@@ -8,11 +8,16 @@
   Talks to: `app/session.svelte.ts`, `app/shortcuts.ts`, `channel.ts`, and the child components.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { Session } from '../app/session.svelte.ts';
   import { channel } from '../channel.ts';
   import { shortcutFor } from '../app/shortcuts.ts';
-  import { activeTab } from '../workspace/model.ts';
-  import { notices as noticeText, transfer as transferText } from '../strings.ts';
+  import { activeTab, CALENDAR_ID } from '../workspace/model.ts';
+  import {
+    calendar as calendarText,
+    notices as noticeText,
+    transfer as transferText,
+  } from '../strings.ts';
   import Banner from './Banner.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import ImportSummary from './ImportSummary.svelte';
@@ -31,10 +36,15 @@
   let tab = $derived(activeTab(session.workspace));
   let note = $derived(tab === null ? undefined : session.index.get(tab.itemId));
 
-  // PLAN 5.10: the window title names the note.
+  // PLAN 5.10: the window title names the note, or the Calendar.
   $effect(() => {
-    document.title = note === undefined ? channel.appName : `${note.name} — ${channel.appName}`;
+    const name = tab?.itemId === CALENDAR_ID ? calendarText.tab : note?.name;
+    document.title = name === undefined ? channel.appName : `${name} — ${channel.appName}`;
   });
+
+  // PLAN 4.8: today's date moves at midnight and when the window regains focus. Started once:
+  // the start reads the date, which must not make this effect depend on it.
+  $effect(() => untrack(() => session.today.start(window)));
 
   // Saving every open note when the page is hidden or closed (PLAN 4.4), and the workspace with
   // it, so open tabs and expanded folders are restored exactly (PLAN 4.6).
