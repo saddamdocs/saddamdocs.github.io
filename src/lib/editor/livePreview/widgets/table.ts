@@ -3,14 +3,15 @@
  * while the cursor is outside it: a header row, the body rows, and each column's alignment.
  *
  * Cells come from the syntax tree as runs of text with classes (`tableModel`), so their bold,
- * italic, strikethrough, highlight, code and links look as they do in the text. Math stays as
- * source until M10. Nothing is ever parsed as HTML: every run becomes a text node.
+ * italic, strikethrough, highlight, code and links look as they do in the text, and inline math is
+ * drawn by KaTeX (`MathWidget`). Nothing of the note is ever parsed as HTML: every other run
+ * becomes a text node.
  *
  * A click on a cell puts the cursor in that cell's source (`blocks.ts` handles the click), which
  * reveals the table's source. A Ctrl+click on a link in a cell opens it instead
  * (`editor/linkOpening.ts`): each link's text carries its address in `data-href`.
  *
- * Talks to: `@codemirror/view`, `@codemirror/state`, `@lezer/common`. Styled by
+ * Talks to: `@codemirror/view`, `@codemirror/state`, `@lezer/common`, `widgets/math.ts`. Styled by
  * `livePreview/theme.ts` (`.cm-lp-table`).
  */
 
@@ -19,6 +20,7 @@ import type { EditorState } from '@codemirror/state';
 import { WidgetType } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { externalHref, linkDestination } from '../../linkOpening.ts';
+import { MathWidget } from './math.ts';
 
 /** A piece of a cell's text and the classes it is drawn with. */
 export interface Run {
@@ -29,6 +31,8 @@ export interface Run {
    * never followed (to a note or a file).
    */
   readonly link?: string;
+  /** On inline math only: the TeX between the delimiters; `text` is the whole source. */
+  readonly math?: string;
 }
 
 /** One cell: its runs, and where its content starts in the document. */
@@ -63,8 +67,8 @@ const CELL_STYLES: Readonly<Record<string, string>> = {
 /** Syntax that is dropped from a cell's text: the markers of the styles above. */
 const CELL_MARKS = new Set(['EmphasisMark', 'CodeMark', 'StrikethroughMark', 'HighlightMark']);
 
-/** Nodes drawn as their source text, unstyled (images and math until their widgets exist). */
-const CELL_SOURCE = new Set(['Image', 'InlineMath']);
+/** Nodes drawn as their source text, unstyled: images are not drawn inside a table. */
+const CELL_SOURCE = new Set(['Image']);
 
 /** Appends the runs of `from..to` inside `node`, children styled by their kind. */
 function collectRuns(
@@ -99,6 +103,15 @@ function collectRuns(
     }
     if (CELL_SOURCE.has(name)) {
       push(child.from, child.to, classes);
+      continue;
+    }
+    if (name === 'InlineMath') {
+      const tex = child.getChild('MathText');
+      out.push({
+        text: state.sliceDoc(child.from, child.to),
+        classes,
+        math: tex === null ? '' : state.sliceDoc(tex.from, tex.to),
+      });
       continue;
     }
     if (name === 'Link') {
@@ -227,10 +240,14 @@ export class TableWidget extends WidgetType {
 
   /**
    * @param model - What to draw.
+   * @param ready - Whether KaTeX had loaded when the widget was made, for formulas in cells.
    */
-  constructor(readonly model: TableModel) {
+  constructor(
+    readonly model: TableModel,
+    readonly ready = false,
+  ) {
     super();
-    this.key = modelKey(model);
+    this.key = `${ready ? '1' : '0'}${modelKey(model)}`;
     this.detail = `${String(model.header.length)}x${String(model.rows.length)}`;
   }
 
@@ -254,7 +271,9 @@ export class TableWidget extends WidgetType {
       const align = this.model.align[column];
       if (align !== null && align !== undefined) el.style.textAlign = align;
       for (const run of cell.runs) {
-        if (run.classes.length === 0 && run.link === undefined) {
+        if (run.math !== undefined) {
+          el.append(new MathWidget(run.math, false, run.text, this.ready).toDOM());
+        } else if (run.classes.length === 0 && run.link === undefined) {
           el.append(document.createTextNode(run.text));
         } else {
           const span = document.createElement('span');

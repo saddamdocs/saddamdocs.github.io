@@ -1,0 +1,6 @@
+line 1 .cm-lp-math-source-line
+line 2 .cm-lp-math-source-line
+line 3 .cm-lp-math-source-line
+-- blocks --
+block-widget(math:block) 3:2-3:2 ""
+block-widget(math:block) 5:0-5:7 "$$ z $$"

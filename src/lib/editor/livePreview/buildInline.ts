@@ -5,9 +5,9 @@
  *
  * Handles: headings, bold, italic, strikethrough, highlight, inline code, links and bare URLs,
  * bullet and numbered lists with their hanging indent, tasks, quotes, code-block lines and fences,
- * horizontal rules, escapes, footnotes, raw HTML, front matter, code-block labels and the source
- * lines of a table being edited. Images and rendered tables come from `blocks.ts`; math and the
- * colour span are drawn in M10, and their syntax is left as text until then.
+ * horizontal rules, escapes, footnotes, raw HTML, front matter, code-block labels, inline math
+ * (a KaTeX widget, PLAN 4.10) and the source lines of a table or a block formula being edited.
+ * Images, rendered tables and drawn block formulas come from `blocks.ts`.
  *
  * Every hidden marker is a replace decoration without a widget, never atomic, so the cursor can
  * always reach it (PLAN 6.1). Whether a marker shows is decided only by `reveal.ts`.
@@ -30,6 +30,8 @@ import { isTouched, type Scope } from './reveal.ts';
 import { BULLET } from './widgets/bullet.ts';
 import { CheckboxWidget } from './widgets/checkbox.ts';
 import { CodeLabelWidget } from './widgets/codeLabel.ts';
+import { MathWidget, mathReady } from './widgets/math.ts';
+import { blockMathReplaced } from './blocks.ts';
 import { codeLabel } from '../codeLanguages.ts';
 import { linkDefinitions, normalizeLabel } from '../linkOpening.ts';
 
@@ -76,11 +78,8 @@ const HTML_NODES = new Set([
   'ProcessingInstructionBlock',
 ]);
 
-/**
- * Syntax this builder leaves alone, children included: images are drawn by `blocks.ts`; math is
- * drawn in M10 and stays text until then.
- */
-const LATER_NODES = new Set(['Image', 'InlineMath', 'BlockMath']);
+/** Syntax this builder leaves alone, children included: images are drawn by `blocks.ts`. */
+const LATER_NODES = new Set(['Image']);
 
 /** Nodes whose URL child is part of their own syntax, not a bare URL. */
 const URL_OWNERS = new Set(['Link', 'Image', 'Autolink', 'LinkReference']);
@@ -416,6 +415,36 @@ function tableSource(c: Collector, node: SyntaxNode): void {
   for (const line of c.linesOf(node.from, node.to)) c.line(line.from, 'cm-lp-table-source');
 }
 
+/**
+ * Inline math (PLAN 4.2, 4.10): drawn by KaTeX in place of its source while untouched. A formula
+ * that runs over a line break stays source: a view plugin may not replace a line break
+ * (CodeMirror), and only block math may change the layout (PLAN 4.2 rule 3).
+ */
+function inlineMath(c: Collector, node: SyntaxNode): void {
+  const text = node.getChild('MathText');
+  const delimited = c.state.sliceDoc(node.from, node.to);
+  if (c.touched(node.from, node.to, 'inline') || delimited.includes('\n')) {
+    c.mark(node.from, node.to, 'cm-lp-math-source');
+    return;
+  }
+  const source = text === null ? '' : c.state.sliceDoc(text.from, text.to);
+  c.widget(
+    node.from,
+    node.to,
+    Decoration.replace({ widget: new MathWidget(source, false, delimited, mathReady()) }),
+  );
+}
+
+/**
+ * Block math (PLAN 4.2): while touched, or when `blocks.ts` draws the formula below rather than in
+ * place of the source, the source lines are shown in the code font; the formula itself comes from
+ * `blocks.ts`.
+ */
+function blockMathSource(c: Collector, node: SyntaxNode): void {
+  if (blockMathReplaced(c.state, node) && !c.touched(node.from, node.to, 'block')) return;
+  for (const line of c.linesOf(node.from, node.to)) c.line(line.from, 'cm-lp-math-source-line');
+}
+
 /** Horizontal rules: drawn as a line by the theme; the source shows when the line is touched. */
 function horizontalRule(c: Collector, node: SyntaxNode): void {
   if (c.touched(node.from, node.to, 'line')) return;
@@ -482,6 +511,12 @@ function visit(c: Collector, ref: SyntaxNodeRef): boolean | undefined {
       return false;
     case 'Table':
       tableSource(c, ref.node);
+      return false;
+    case 'InlineMath':
+      inlineMath(c, ref.node);
+      return false;
+    case 'BlockMath':
+      blockMathSource(c, ref.node);
       return false;
     case 'Escape':
       if (!c.touched(ref.from, ref.to, 'inline')) c.hide(ref.from, ref.from + 1);
