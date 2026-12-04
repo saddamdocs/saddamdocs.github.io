@@ -14,8 +14,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
 | M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
-| M6        | Accepted by Felipe on 3 December 2026, all nine Fedora and four Windows checks passed; tagged `m6`   |
-| M7        | Accepted by Felipe on 4 December 2026, all checks passed, Windows too; tagged `m7`                   |
+| M6        | Accepted by Felipe on 3 December 2026, Fedora and Windows; tagged `m6`, released as `v0.3.0`         |
+| M7        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m7`, released as `v0.3.0`         |
 | M8 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -176,8 +176,7 @@ installed window, on Fedora and on Windows.
 
 At the gate (Felipe, 3 December 2026): F-M6-1 to F-M6-9 on Fedora and W-M6-1 to W-M6-4 on Windows
 (Portuguese layout, AltGr included) passed, each in a Brave tab and in the installed window. Felipe
-accepted M6; tagged `m6` on the merge of PR #23. Not released: stable stays on `v0.2.0` until
-Felipe asks for a release.
+accepted M6; tagged `m6` on the merge of PR #23. Released with M7 as `v0.3.0`.
 
 ## M7: search
 
@@ -196,12 +195,14 @@ that reads the notes afresh for every search.
 
 At the gate (Felipe, 4 December 2026): F-M7-1 to F-M7-8 on Fedora and W-M7-1 on Windows passed.
 One change asked for: with the replace row open, Tab in the find field goes to the replace field
-(M7 decision 15, branch `m7-find-tab`). Felipe accepted M7; tagged `m7` on the merge of that fix.
+(M7 decision 15, branch `m7-find-tab`). Felipe accepted M7; tagged `m7` on the merge of that fix
+(PR #26). Released with M6 as `v0.3.0` (PR `release-v0.3.0`). Stable stays on `v0.2.0` until
+Felipe runs "Deploy stable" with `v0.3.0`.
 
 ## Next
 
-- Release `v0.3.0` (M6 and M7): PR `release-v0.3.0`, then the tag; Felipe runs "Deploy stable" in
-  the stable repository with it.
+- Felipe runs "Deploy stable" in the stable repository with `v0.3.0`. Schema version 1, so `v0.2.0`
+  is safe to put back.
 - Then M8 (appearance and settings), when Felipe says so.
 
 ## Blockers
