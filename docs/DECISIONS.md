@@ -1164,3 +1164,112 @@ M6: the save on `pagehide` does not always finish before the page goes.
 - The site's name as a title, its sentence wording, its magenta, the German link and the credits.
 - Its underlined current year: here the shown year is bold gold, not a link, since it is where you
   are.
+
+## M10: math, text colour and PDF
+
+### Decisions
+
+1. **KaTeX lives in `src/lib/math/katex.ts`**, shared by live preview and the print page, with
+   one set of options: `throwOnError` (so a bad formula is caught and shown, never half-drawn),
+   `trust: false` (no `\href`, `\url`, `\includegraphics`), `strict: 'ignore'`, HTML and MathML
+   output, `maxSize` 50 em and `maxExpand` 1,000 (`MATH_MAX_SIZE_EM`, `MATH_MAX_EXPAND`), so a mistyped `\rule` or a recursive `\def` cannot freeze the editor.
+2. **KaTeX loads the first time a formula is drawn** (PLAN 4.10, 8): its JavaScript (76.9 KB
+   gzipped) and stylesheet come by dynamic import and are precached. Until they arrive a formula
+   shows as its source, dimmed; then every editor redraws (`katexReady`). If loading fails, the
+   failure is logged (`math-load-failed`, the error's name) and formulas stay as source.
+3. **Only KaTeX's `.woff2` fonts ship.** A small Vite plugin (`katexWoff2Only`) removes the `.woff`
+   and `.ttf` sources from KaTeX's CSS and fails the build if any remain; every browser the app
+   supports reads `.woff2`. Vite inlined the smallest font (3.6 KB) as a `data:` URL, which the
+   CSP (`font-src 'self'`) blocks, so fonts are never inlined (`assetsInlineLimit`), and
+   `check:size` now fails on a font inlined in any precached CSS. KaTeX's 20 files: 254 KB.
+4. **A formula KaTeX cannot read** shows its source, delimiters included, in `--danger`, with
+   KaTeX's message as the tooltip; the same in the PDF. Any other error from KaTeX is logged
+   (`math-render-failed`) and shown the same way.
+5. **Inline math over a line break stays source** in live preview: a view-plugin decoration cannot
+   replace a line break. It still reads as math (the parser and the PDF draw it).
+6. **A block formula in a list item or a quote**: untouched and alone on its lines, it is replaced
+   by the drawn formula; when its first line starts with a list or quote marker, the source stays
+   and the formula is drawn below. Quote markers on its lines are dropped before KaTeX reads it
+   (`blockMathTex`), and an unclosed block ends where its list item or quote ends, as a code fence
+   does. Both readers agree (parity case `math-block-containers`).
+7. **The colour span may cross a soft line break** in a paragraph, as other inline styles do.
+   Whatever is drawn inside it (bold, a link, a formula) takes its colour (`.cm-lp-color *`).
+8. **The colour tool** (`editor/color.ts`) works line by line: on each line it colours the
+   selected part after the line's own syntax (quote, list and task markers, heading hashes); skips
+   blank lines and blocks where a span would be text (code, block math, front matter, HTML blocks,
+   rules, link definitions, setext underlines); in a table, colours only a part within one cell.
+   A part that cuts a code span, formula, link, image, autolink, escape or another colour span
+   grows to take all of it; one that cuts bold, italic, strike or highlight takes the whole
+   element unless it lies inside its text. Spans inside the part are removed, so colours never
+   nest: a new colour replaces the old one. One change, one undo step; the selection follows.
+9. **The palette** is the app's own panel under the tab bar's colour button (right-aligned): eight
+   round swatches in one row, the custom field with its preview swatch and Apply, then "Remove
+   colour". Opened by Alt+T, the first swatch takes the focus and shows its ring at once: Chromium
+   does not count Alt+T as keyboard use for `:focus-visible`. Alt+T with nothing selected does
+   nothing (the browser's use of it is still cancelled). A selection with nothing that can be
+   coloured (only a code block, say) shows a notice.
+10. **The print renderer uses no markdown-it plugin.** Each rule of ours (highlight, inline and
+    block math, the colour span, footnote references and definitions, task items, front matter)
+    copies the algorithm of the editor's parser extension, 20 to 60 lines each; keeping the two in
+    step by copying is surer than auditing a plugin's rules against the parity list. Footnotes print
+    where they stand with their own labels, as the editor shows them, not gathered and renumbered at
+    the end as markdown-it-footnote does.
+11. **Bare links in the PDF are the editor's**: a scheme, `www.`, or an e-mail address; never a bare
+    `example.org` (linkify-it's fuzzy links, filtered to `www.`). Link and image paths are kept as
+    written (`normalizeLink` is the identity; `validateLink` still refuses `javascript:` and the
+    like), so an image's path is looked up in the vault exactly as live preview looks it up.
+12. **The parity list** (`tests/fixtures/parity/`, 24 cases): each case's reading lists runs of
+    text with their styles, block by block (`README.md` there). The readings were written from the
+    editor's parser and then read line by line against PLAN 4.2, 4.10 and 4.14 before being kept;
+    the print renderer matched 21 of 24 on the first run, and the three differences (bare `www.`
+    links, e-mail links, white space at a soft break) were fixed in the renderer or the reader.
+13. **The printed page**: Tamanduá Light's colours on the container, whatever the app's theme; the
+    note font at 11 pt (`PRINT_FONT_SIZE_PT`); the screen's sizes for headings, code and tables. The
+    paper is left white, not cream; code blocks, table headers, inline code and highlights keep
+    their backgrounds (`print-color-adjust: exact`). Code wraps; table rows, images and block
+    formulas are not split across pages. Task boxes are drawn, done items dimmed.
+14. **Images on paper** stand in the line, like the link in the text (an image alone in its
+    paragraph is alone on its line), scaled down to the page's width. A missing image or one from the
+    internet prints as a small dashed label with live preview's own text; one not yet on this device
+    says so.
+15. **The print flow**: the text is the saved note's, after pending edits are saved. The page is
+    laid out off screen first, so its fonts load; the dialog opens when fonts and images are ready,
+    or after 10 s (`PRINT_WAIT_MS`). The document title is the note's name while the dialog is open,
+    so "Save as PDF" proposes it as the file name. `afterprint` removes the container, revokes the
+    image URLs and restores the title. A second Ctrl+P while one is being prepared does nothing.
+    The keyboard focus returns to the note. A failure is logged (`print-failed`) and shown.
+16. **Ctrl+P is always the app's.** With no note in the focused pane (the Calendar, an empty pane)
+    it does nothing, and the browser's dialog does not open either. Printing from the browser's own
+    menu prints the window as it is; the app does not intercept it.
+17. **The print code loads on first use**: markdown-it, highlight.js (its 36 common languages) and
+    the renderer are one chunk of 95.5 KB gzipped, with 1.4 KB of CSS; both are precached.
+
+### Dependencies added in M10
+
+| Package      | Version | Licence      | Purpose                                 | Ships                                                |
+| ------------ | ------- | ------------ | --------------------------------------- | ---------------------------------------------------- |
+| katex        | 0.19.1  | MIT          | Math in live preview and the PDF (4.10) | yes, on demand: 76.9 KB JS, 3.6 KB CSS, 254 KB fonts |
+| markdown-it  | 15.0.3  | MIT          | The print renderer (4.11)               | yes, on demand, in the print chunk                   |
+| highlight.js | 11.12.0 | BSD-3-Clause | Code colours in the PDF (4.11)          | yes, on demand, in the print chunk                   |
+
+markdown-it brings linkify-it 6.1.0, mdurl 2.1.0, uc.micro 3.0.0, punycode.js 2.3.1 (MIT) and
+entities 8.1.0 (BSD-2-Clause), all in the print chunk; argparse (markdown-it's command line) and
+commander (KaTeX's) do not ship.
+
+First-screen JavaScript: 224.4 KB of 300 KB (220.7 KB at M9): the math widgets, the colour tool
+and palette. Precache: 3,818 KB of 5,120 KB (188 files). Fonts: 1,276 KB of 3,072 KB (40 files).
+`npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 19, as at M9, none shipped.
+
+### Deviation from the plan
+
+- **A tall inline formula changes its line's height when revealed** (PLAN 6.1 rule 3 allows this
+  only for images, tables and block math). KaTeX draws `$\frac{1}{2}$` taller than a line of text;
+  shrinking it to fit would make it unreadable, and keeping its height while showing the source
+  would leave a gap. Most inline formulas (`$x^2$`) fit the line and do not move it. Felipe to
+  accept or reject at the gate.
+
+### Copied from Obsidian, not verified against the screenshots
+
+- A `$` that opens or closes a formula only next to a non-space, so prices stay text (PLAN 4.10).
+- The colour span's shape, which Obsidian displays as coloured text (PLAN 4.14).
+- Export to PDF through the system's print dialog, with the note's name as the title.

@@ -14,8 +14,8 @@
  * - Task items `- [ ]` and `- [x]` (GFM, as `@lezer/markdown` reads them).
  * - Front matter at the top, printed as a dim monospace block (`parser/frontMatter.ts`).
  *
- * No existing plugin was used: markdown-it-mark, -footnote, -task-lists, -front-matter and the math
- * plugins each differ from the editor in some case of the parity list (DECISIONS, M10).
+ * No markdown-it plugin is used: each rule here is a line-for-line copy of the editor's algorithm,
+ * which keeps the two in step more surely than checking a plugin's own rules (DECISIONS, M10).
  *
  * The parity list (`tests/fixtures/parity/`) holds the editor's parser and this renderer to one
  * reading of each case, so the PDF cannot drift from the screen.
