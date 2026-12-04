@@ -19,6 +19,7 @@
  */
 
 import { reportLanguageFailures } from '../editor/codeLanguages.ts';
+import { reportMathFailures } from '../math/katex.ts';
 import type { NoteSaver, SaveRegistry } from '../autosave/controller.ts';
 import type { PersistState } from '../store/persist.ts';
 import { readNumber, writeState } from '../store/state.ts';
@@ -239,6 +240,9 @@ export class Session {
     settingsStore.subscribe((s) => (this.settings = s));
     reportLanguageFailures((language, errorName) => {
       void logEvent(vault.db, 'warn', 'code-language-load-failed', `${language} ${errorName}`);
+    });
+    reportMathFailures((code, errorName) => {
+      void logEvent(vault.db, 'warn', code, errorName);
     });
   }
 
