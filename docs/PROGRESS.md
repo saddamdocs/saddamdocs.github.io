@@ -248,7 +248,7 @@ and the print view built by markdown-it, held to the editor's reading by a parit
 | 1   | Dependencies (KaTeX, markdown-it, highlight.js); `math/katex.ts`: KaTeX and its fonts on demand, precached, in the budget | done  |
 | 2   | Math in live preview: inline and block widgets, the error in red with a tooltip, math in drawn tables; goldens            | to do |
 | 3   | The colour span in live preview: tags hidden, the colour as a decoration, the rejected shapes as dim source; goldens      | done  |
-| 4   | The colour tool (`editor/color.ts`): apply, change, remove, line by line; the palette, its button and Alt+T; unit tests   | to do |
+| 4   | The colour tool (`editor/color.ts`): apply, change, remove, line by line; the palette, its button and Alt+T; unit tests   | done  |
 | 5   | `print/renderHtml.ts`: markdown-it and its rules; `tests/fixtures/parity/` read by the editor's parser and the renderer   | to do |
 | 6   | The print flow (`print/print.ts`, `print.css`): Ctrl+P and the tab menu, vault images, KaTeX, highlight.js, `afterprint`  | to do |
 | 7   | UI tests (math, colour, Alt+T, Ctrl+P), the kitchen-sink note with math and colour, screenshots                           | to do |

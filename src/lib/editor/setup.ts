@@ -50,6 +50,11 @@ export interface EditorHooks {
   onRemote?: () => void;
   /** Ctrl+E: switch this tab between live preview and source mode (PLAN 4.2, 4.12). */
   onToggleMode?: () => void;
+  /**
+   * Whether text is selected, each time that changes (PLAN 4.14: the text-colour button is
+   * disabled with nothing selected).
+   */
+  onSelection?: (hasText: boolean) => void;
 }
 
 /**
@@ -228,6 +233,9 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
       else if (update.docChanged) hooks.onRemote?.();
       if (update.selectionSet || update.docChanged) {
         hooks.onPosition(update.state.selection.main.head, update.view.scrollDOM.scrollTop);
+        const had = update.startState.selection.ranges.some((r) => !r.empty);
+        const has = update.state.selection.ranges.some((r) => !r.empty);
+        if (had !== has) hooks.onSelection?.(has);
       }
       if (update.focusChanged && !update.view.hasFocus) hooks.onBlur();
     }),
