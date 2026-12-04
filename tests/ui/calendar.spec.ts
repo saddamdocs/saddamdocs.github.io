@@ -137,6 +137,16 @@ test('the layout: twelve months, their week rows, the facts and the year switche
   const firstRow = page.locator('[data-month="1"] tbody tr').first();
   await expect(firstRow.locator('td')).toHaveText(['29', '30', '31', '1', '2', '3', '4']);
   await expect(firstRow.locator('td.other')).toHaveCount(3);
+  // Felipe at the M9 gate: faint neighbouring days, striped rows, upright month names.
+  await expect(firstRow.locator('td.other').first()).toHaveCSS(
+    'color',
+    await colourOf(page, '--text-faint'),
+  );
+  await expect(page.locator('[data-month="1"] tbody tr').nth(1)).toHaveCSS(
+    'background-color',
+    await colourOf(page, '--panel'),
+  );
+  await expect(page.locator('[data-month="1"] h3')).toHaveCSS('font-style', 'normal');
   await expect(page.getByTestId('calendar-facts')).toHaveText(
     '2026 is not a leap year and has 53 weeks. It starts on a Thursday and ends on a Thursday.',
   );
