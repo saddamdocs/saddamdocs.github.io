@@ -20,6 +20,7 @@
 
 import { reportLanguageFailures } from '../editor/codeLanguages.ts';
 import { reportMathFailures } from '../math/katex.ts';
+import { colorChanges } from '../editor/color.ts';
 import type { NoteSaver, SaveRegistry } from '../autosave/controller.ts';
 import type { PersistState } from '../store/persist.ts';
 import { readNumber, writeState } from '../store/state.ts';
@@ -57,6 +58,7 @@ import {
   settingsText,
   sidebar as sidebarText,
   syncText,
+  textColor as textColorText,
 } from '../strings.ts';
 import type { ImportItem, OpProblem, OpResult, Vault } from '../vault/operations.ts';
 import { ATTACHMENTS, planPaste } from '../vault/pasted.ts';
@@ -96,6 +98,8 @@ export interface NoteStatus {
   readonly save: SaveState;
   /** Its word count. */
   readonly words: number;
+  /** Whether text is selected in its editor (PLAN 4.14: the text-colour button needs some). */
+  readonly selected: boolean;
 }
 
 /** A mounted editor and the saver of its note. */
@@ -190,6 +194,11 @@ export class Session {
   draggingTab: string | null = $state(null);
   /** The quick switcher is open (PLAN 4.6, Ctrl+O). */
   switcherOpen = $state(false);
+  /**
+   * The pane whose text-colour palette is open (PLAN 4.14), and whether it was opened from the
+   * keyboard (then its focused swatch shows a focus ring at once); null when closed.
+   */
+  colorPalette: { readonly pane: number; readonly keyboard: boolean } | null = $state(null);
   /** A match to select once its note's editor is ready (a click on a search result). */
   private pendingReveal: { itemId: string; from: number; to: number } | null = null;
 
@@ -1181,7 +1190,7 @@ export class Session {
    * @param patch - What changed.
    */
   setNoteStatus(itemId: string, patch: Partial<NoteStatus>): void {
-    const before = this.noteStatus[itemId] ?? { save: CLEAN, words: 0 };
+    const before = this.noteStatus[itemId] ?? { save: CLEAN, words: 0, selected: false };
     this.noteStatus = { ...this.noteStatus, [itemId]: { ...before, ...patch } };
   }
 
@@ -1331,6 +1340,9 @@ export class Session {
       case 'calendar':
         this.openCalendar();
         break;
+      case 'text-color':
+        this.openColorPalette();
+        break;
     }
   }
 
@@ -1413,6 +1425,72 @@ export class Session {
     const view = id === null ? undefined : this.editors.get(id)?.view;
     if (view === undefined) return;
     (withReplace ? openReplace : openFind)(view);
+  }
+
+  /** The note shown in a pane, or null (none, or the Calendar). */
+  private paneNote(pane: number): string | null {
+    const p = this.workspace.panes[pane];
+    const itemId = p?.tabs.find((t) => t.id === p.active)?.itemId ?? null;
+    return itemId === null || itemId === CALENDAR_ID ? null : itemId;
+  }
+
+  /**
+   * Whether the note a pane shows has text selected (PLAN 4.14: otherwise the text-colour button
+   * is disabled).
+   *
+   * @param pane - The pane's index.
+   * @returns True when its note's editor holds a non-empty selection.
+   */
+  paneHasSelection(pane: number): boolean {
+    const id = this.paneNote(pane);
+    return id !== null && this.noteStatus[id]?.selected === true;
+  }
+
+  /**
+   * Opens the text-colour palette of a pane (PLAN 4.14: the button, or Alt+T for the focused
+   * pane). Does nothing while that pane's note has no text selected.
+   *
+   * @param pane - The pane's index; the focused pane when omitted.
+   * @param keyboard - Opened from the keyboard (Alt+T, or Enter on the button).
+   */
+  openColorPalette(pane = this.workspace.focused, keyboard = true): void {
+    if (!this.paneHasSelection(pane)) return;
+    if (pane !== this.workspace.focused) this.focusPane(pane);
+    this.colorPalette = { pane, keyboard };
+  }
+
+  /**
+   * Closes the text-colour palette and puts the focus back in the note.
+   *
+   * @param refocus - Put the keyboard focus back in the pane's editor.
+   */
+  closeColorPalette(refocus = true): void {
+    const pane = this.colorPalette?.pane ?? null;
+    this.colorPalette = null;
+    if (!refocus || pane === null) return;
+    const id = this.paneNote(pane);
+    if (id !== null) this.editors.get(id)?.view.focus();
+  }
+
+  /**
+   * Colours the selected text of the palette's pane, changes its colour, or removes it
+   * (PLAN 4.14, `editor/color.ts`). The change is one undoable edit, saved and synced like typing.
+   *
+   * @param color - The colour as `#rrggbb`, or null for "Remove colour".
+   */
+  applyTextColor(color: string | null): void {
+    const pane = this.colorPalette?.pane ?? this.workspace.focused;
+    const id = this.paneNote(pane);
+    const view = id === null ? undefined : this.editors.get(id)?.view;
+    this.closeColorPalette(false);
+    if (view === undefined) return;
+    const changes = colorChanges(view.state, color);
+    if (changes !== null) {
+      view.dispatch({ changes, userEvent: 'input.color', scrollIntoView: true });
+    } else if (color !== null) {
+      this.notify(textColorText.nothingColoured);
+    }
+    view.focus();
   }
 
   /** Puts the keyboard focus in the focused pane's editor, if it shows one. */
