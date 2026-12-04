@@ -215,3 +215,13 @@ export const SEARCH_REFRESH_MS = 1000;
  * itself stays within the 10 to 32 px of the setting.
  */
 export const FONT_SIZE_STEP = 1;
+
+/**
+ * How long after local midnight the calendar and the week chip move to the new day, in ms
+ * (PLAN 4.8). The timer fires a little late on purpose, so the clock has passed midnight when it
+ * reads the date. Range: 100 to 5,000.
+ */
+export const MIDNIGHT_MARGIN_MS = 500;
+
+/** The years the calendar can show (PLAN 4.8): its year switcher stops at both ends. */
+export const CALENDAR_YEARS = [1, 9999] as const;

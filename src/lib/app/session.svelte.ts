@@ -14,7 +14,8 @@
  * snackbar (PLAN 10: no swallowed errors).
  *
  * Talks to: `vault/operations.ts`, `settings/store.ts`, `workspace/model.ts` and
- * `workspace/store.ts`, `autosave/controller.ts`, `strings.ts`, `config.ts`.
+ * `workspace/store.ts`, `autosave/controller.ts`, `calendar/today.svelte.ts`, `strings.ts`,
+ * `config.ts`.
  */
 
 import { reportLanguageFailures } from '../editor/codeLanguages.ts';
@@ -32,7 +33,8 @@ import { EditorView } from '@codemirror/view';
 import { applyRemoteText } from '../editor/setup.ts';
 import { openFind, openReplace } from '../editor/find.ts';
 import { DEFAULT_MATCH_OPTIONS, type MatchOptions } from '../search/match.ts';
-import { FONT_SIZE_STEP } from '../config.ts';
+import { CALENDAR_YEARS, FONT_SIZE_STEP } from '../config.ts';
+import { Today } from '../calendar/today.svelte.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
 import { countWords } from '../editor/words.ts';
 import { CLEAN, type SaveState } from '../autosave/machine.ts';
@@ -63,11 +65,13 @@ import {
   activeTab,
   closeMissing,
   closeSplit,
+  CALENDAR_ID,
   closeTab,
   cycleTab,
   emptyWorkspace,
   focusPane,
   moveTab,
+  openCalendar,
   openNote,
   rememberPosition,
   setTabMode,
@@ -143,6 +147,10 @@ export class Session {
    * offering "Open the other version" until dismissed. Kept for this session only.
    */
   conflicts: Record<string, string> = $state({});
+  /** Today's date on this device, for the calendar and the week chip (PLAN 4.8). */
+  readonly today = new Today();
+  /** The year the Calendar tab shows (PLAN 4.8); opening the calendar sets the current year. */
+  calendarYear: number = $state(this.today.current.year);
   /** The tab whose History view is open, or null (PLAN 4.3). */
   historyTab: string | null = $state(null);
   /** The section of the Settings dialog that is open, or null when it is closed. */
@@ -640,6 +648,41 @@ export class Session {
   }
 
   /**
+   * Opens the Calendar tab on the current year (PLAN 4.8: the sidebar button, the week chip, Alt+C),
+   * or focuses it when it is open.
+   */
+  openCalendar(): void {
+    this.today.refresh();
+    this.calendarYear = this.today.current.year;
+    this.setWorkspace(openCalendar(this.workspace));
+  }
+
+  /**
+   * Shows a year in the Calendar tab, within `CALENDAR_YEARS`.
+   *
+   * @param year - The year.
+   */
+  showCalendarYear(year: number): void {
+    const [min, max] = CALENDAR_YEARS;
+    this.calendarYear = Math.min(max, Math.max(min, Math.round(year)));
+  }
+
+  /**
+   * Records that the calendar's code could not be loaded (PLAN 10: no swallowed errors); the tab
+   * says so itself. The log gets the error's name only.
+   *
+   * @param error - What the import rejected with.
+   */
+  reportCalendarFailure(error: unknown): void {
+    void logEvent(
+      this.vault.db,
+      'error',
+      'calendar-load-failed',
+      error instanceof Error ? error.name : 'Error',
+    );
+  }
+
+  /**
    * Opens the Settings dialog.
    *
    * @param section - The section to show.
@@ -1091,7 +1134,7 @@ export class Session {
    */
   toggleTabMode(tabId: string): void {
     const tab = this.workspace.panes.flatMap((p) => p.tabs).find((t) => t.id === tabId);
-    if (tab === undefined) return;
+    if (tab === undefined || tab.itemId === CALENDAR_ID) return;
     this.setWorkspace(
       setTabMode(this.workspace, tabId, tab.mode === 'preview' ? 'source' : 'preview'),
     );
@@ -1280,6 +1323,9 @@ export class Session {
         break;
       case 'font-reset':
         this.stepFontSize(0);
+        break;
+      case 'calendar':
+        this.openCalendar();
         break;
     }
   }

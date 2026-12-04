@@ -118,7 +118,7 @@ describe('the table follows the rules of PLAN 4.12', () => {
   });
 });
 
-describe("the app's shortcuts (PLAN 4.12, M6 to M8)", () => {
+describe("the app's shortcuts (PLAN 4.12, M6 to M9)", () => {
   it('binds only primaries that spike B saw reach the page, never a fallback', () => {
     const primaries = new Set(SHORTCUTS.map((row) => row.primary.label));
     for (const s of APP_SHORTCUTS) expect(primaries.has(s.combo.label), s.combo.label).toBe(true);
@@ -153,6 +153,18 @@ describe("the app's shortcuts (PLAN 4.12, M6 to M8)", () => {
     expect(shortcutFor(press('-', 'Minus', { alt: true }))?.action).toBe('font-smaller');
     expect(shortcutFor(press("'", 'Minus', { alt: true }))?.action).toBe('font-smaller');
     expect(shortcutFor(press('0', 'Digit0', { alt: true }))?.action).toBe('font-reset');
+    // M9: the calendar, by letter, whatever the key's position on the layout.
+    expect(shortcutFor(press('c', 'KeyC', { alt: true }))?.action).toBe('calendar');
+    expect(shortcutFor(press('C', 'KeyC', { alt: true }))?.action).toBe('calendar');
+    expect(shortcutFor(press('c', 'KeyJ', { alt: true }))?.action).toBe('calendar');
+  });
+
+  it('opens the calendar only on Alt+C itself (M9)', () => {
+    // AltGr+C on a Windows layout arrives as Ctrl+Alt+C, and Ctrl+C copies.
+    expect(shortcutFor(press('c', 'KeyC', { ctrl: true, alt: true }))).toBeNull();
+    expect(shortcutFor(press('c', 'KeyC', { ctrl: true }))).toBeNull();
+    expect(shortcutFor(press('C', 'KeyC', { alt: true, shift: true }))).toBeNull();
+    expect(shortcutFor(press('c', 'KeyC'))).toBeNull();
   });
 
   it('ignores AltGr (Ctrl+Alt on Windows) and the browser’s own keys', () => {

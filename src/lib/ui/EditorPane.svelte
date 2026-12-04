@@ -1,7 +1,8 @@
 <!--
   @component
   One editor pane (PLAN 4.1, 4.6): its tab bar, the banners about its note (a failed save, a merge
-  that kept both versions), and the active tab's note, image or History view. A pointer press or
+  that kept both versions), and the active tab's note, image, History view or the Calendar (PLAN
+  4.8), whose code loads the first time it shows. A pointer press or
   the keyboard focus inside the pane focuses it, so the status bar and the window title follow.
 
   While a tab is dragged, a drop zone covers the pane's body (PLAN 4.6): with one pane, its right
@@ -10,13 +11,20 @@
   read it as text.
 
   Talks to: `app/session.svelte.ts`, `TabBar.svelte`, `NoteEditor.svelte`, `ImageViewer.svelte`,
-  `HistoryPanel.svelte`, `Banner.svelte`, `ui/drag.ts`, `config.ts`, `strings.ts`.
+  `HistoryPanel.svelte`, `calendar/Calendar.svelte` (on demand), `Banner.svelte`, `ui/drag.ts`,
+  `config.ts`, `strings.ts`.
 -->
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
   import { SPLIT_DROP_ZONE } from '../config.ts';
-  import { notices as noticeText, status as t, syncText, tabs as tabText } from '../strings.ts';
-  import type { Pane } from '../workspace/model.ts';
+  import {
+    calendar as calendarText,
+    notices as noticeText,
+    status as t,
+    syncText,
+    tabs as tabText,
+  } from '../strings.ts';
+  import { CALENDAR_ID, type Pane } from '../workspace/model.ts';
   import Banner from './Banner.svelte';
   import HistoryPanel from './HistoryPanel.svelte';
   import ImageViewer from './ImageViewer.svelte';
@@ -38,6 +46,19 @@
   let note = $derived(tab === null ? undefined : session.index.get(tab.itemId));
   let split = $derived(session.workspace.panes.length > 1);
   let focused = $derived(session.workspace.focused === index);
+  /** The calendar's code, loaded the first time a Calendar tab shows (PLAN 8). */
+  let calendarCode: ReturnType<typeof loadCalendar> | null = $state(null);
+  $effect(() => {
+    if (tab?.itemId === CALENDAR_ID && calendarCode === null) calendarCode = loadCalendar();
+  });
+
+  /** Loads the calendar's code; a failure is logged, and the tab says so. */
+  function loadCalendar(): Promise<typeof import('../calendar/Calendar.svelte')> {
+    const loading = import('../calendar/Calendar.svelte');
+    loading.catch((error: unknown) => session.reportCalendarFailure(error));
+    return loading;
+  }
+
   /** Where a dragged tab would land: `split` (right edge), `here` (this pane), or nowhere. */
   let dropZone: 'split' | 'here' | null = $state(null);
 
@@ -114,7 +135,15 @@
     {/if}
   {/if}
   <div class="body">
-    {#if tab && note?.kind === 'file'}
+    {#if tab?.itemId === CALENDAR_ID}
+      {#if calendarCode !== null}
+        {#await calendarCode then { default: Calendar }}
+          <Calendar {session} />
+        {:catch}
+          <p class="empty" role="alert" data-testid="calendar-failed">{calendarText.loadFailed}</p>
+        {/await}
+      {/if}
+    {:else if tab && note?.kind === 'file'}
       {#key tab.itemId}
         <ImageViewer {session} itemId={tab.itemId} />
       {/key}
