@@ -11,7 +11,7 @@
  * serve the rest of the window, where Ctrl+F and Ctrl+H open the find bar of the focused pane's
  * note. Ctrl+Shift+F opens the search across all notes from anywhere. Alt+=, Alt+- and Alt+0 step
  * and reset the font size (M8), also while a dialog is open, so the Settings dialog shows the
- * change. Later milestones add theirs: the calendar (M9), text colour and printing (M10).
+ * change. Alt+C opens the calendar (M9). Text colour and printing come in M10.
  *
  * Talks to: `app/keys.ts`.
  */
@@ -37,7 +37,8 @@ export type ShortcutAction =
   | 'toggle-sidebar'
   | 'font-larger'
   | 'font-smaller'
-  | 'font-reset';
+  | 'font-reset'
+  | 'calendar';
 
 /** One app-wide shortcut. */
 export interface AppShortcut {
@@ -67,6 +68,7 @@ export const APP_SHORTCUTS: readonly AppShortcut[] = [
   bind('Ctrl+F', 'find'),
   bind('Ctrl+H', 'replace'),
   bind('Ctrl+Shift+F', 'search-all'),
+  bind('Alt+C', 'calendar'),
   bind('Ctrl+,', 'settings'),
   bind('Ctrl+\\', 'toggle-sidebar'),
   bind('Alt+=', 'font-larger', true),

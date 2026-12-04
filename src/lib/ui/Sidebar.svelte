@@ -2,8 +2,8 @@
   @component
   The sidebar (PLAN 4.1): the buttons new note, new folder, search, calendar, Trash and settings;
   below them the vault's name and its tree, the search across all notes (PLAN 4.7), or the Trash.
-  The calendar (M9) is shown disabled until its milestone. Resizable from 180 to 480 px by its
-  right edge.
+  The calendar button opens the Calendar tab (PLAN 4.8). Resizable from 180 to 480 px by its right
+  edge.
 
   Talks to: `app/session.svelte.ts`, `FileTree.svelte`, `SearchView.svelte`, `TrashView.svelte`,
   `strings.ts`, `workspace/model.ts` for the width limits.
@@ -49,7 +49,12 @@
       pressed: session.sidebarView === 'search',
       testid: 'search',
     },
-    { icon: 'calendar', label: t.calendar, testid: 'calendar' },
+    {
+      icon: 'calendar',
+      label: t.calendar,
+      run: () => session.openCalendar(),
+      testid: 'calendar',
+    },
     {
       icon: 'trash',
       label: t.trash,
@@ -60,7 +65,7 @@
     {
       icon: 'settings',
       label: t.settings,
-      run: () => session.openSettings('data'),
+      run: () => session.openSettings(),
       testid: 'settings',
     },
   ]);

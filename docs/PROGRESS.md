@@ -17,7 +17,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M6        | Accepted by Felipe on 3 December 2026, Fedora and Windows; tagged `m6`, released as `v0.3.0`         |
 | M7        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m7`, released as `v0.3.0`         |
 | M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`         |
-| M9 to M11 | Not started                                                                                          |
+| M9        | Built; waiting for Felipe's checks on Fedora (MANUAL_TESTS M9) and his comparison with the reference |
+| M10, M11  | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
 
@@ -215,12 +216,26 @@ the week chip (M9), the fonts for notes, Solarized Light, and settings that appl
 
 At the gate (Felipe, 4 December 2026): F-M8-1 to F-M8-8 on Fedora and W-M8-1 on Windows passed, and
 Felipe approved both themes on screen. Accepted; tagged `m8` on the merge of PR #28. Released as
-`v0.4.0`.
+`v0.4.0` (PR #29); Felipe deployed it to stable on 4 December 2026.
+
+## M9: calendar
+
+Branch `m9-calendar`. PLAN 4.8: a full-year view with ISO week numbers in a tab, the status bar's
+week chip, the move at midnight, and Alt+C.
+
+| #   | Task                                                                                                                  | State |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ----- |
+| 1   | `calendar/weeks.ts`: `isoWeek`, `weeksInIsoYear`, `monthRows`, `yearFacts`; every vector of 4.8, 1900 to 2100 checked | done  |
+| 2   | The Calendar tab: a workspace tab with a fixed id, restored, in either pane, never replaced by a note                 | done  |
+| 3   | `Calendar.svelte`, loaded on demand: summary, year switcher, twelve months, facts; the theme's colours                | done  |
+| 4   | Today's date: the midnight timer and the read on focus; the week chip and its setting; Alt+C; the sidebar button      | done  |
+| 5   | UI tests (`calendar.spec.ts`), screenshots against the reference, docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS), gate  | done  |
 
 ## Next
 
-- Felipe runs "Deploy stable" in the stable repository with `v0.4.0`.
-- M9 (calendar), when Felipe says so.
+- M9 gate: Felipe runs the M9 checks in `docs/MANUAL_TESTS.md` on Fedora, in a Brave tab and in the
+  installed window, and compares the Calendar with his reference (`docs/screenshots/m9/`). W-M9-1
+  waits for the M11 gate. On acceptance, tag `m9`; then M10 (math, text colour and PDF).
 
 ## Blockers
 
