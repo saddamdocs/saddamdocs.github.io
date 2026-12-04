@@ -228,9 +228,9 @@
   td {
     font-weight: 500;
   }
-  /* Every other week on the panel colour, so a row is easy to follow across. */
+  /* Every other week on a light band, half panel and half paper, so a row is easy to follow. */
   tbody tr:nth-child(even) {
-    background: var(--panel);
+    background: color-mix(in srgb, var(--panel) 50%, var(--paper));
   }
   .wn {
     width: 14%;
