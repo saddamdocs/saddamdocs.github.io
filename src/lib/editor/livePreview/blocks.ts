@@ -43,6 +43,7 @@ import { freezeChanged, revealingSelection } from './freeze.ts';
 import { imageHost, type ImageTarget } from './images.ts';
 import { isTouched } from './reveal.ts';
 import { ImageWidget, type ImageEntry } from './widgets/image.ts';
+import { blockMathTex } from './parser/math.ts';
 import { katexReady, MathWidget, mathReady } from './widgets/math.ts';
 import { TableWidget, tableModel } from './widgets/table.ts';
 
@@ -174,6 +175,12 @@ export function blockMathReplaced(state: EditorState, node: SyntaxNode): boolean
   return state.sliceDoc(line.from, node.from).trim() === '';
 }
 
+/** Whether a node lies inside a quote. */
+function inQuote(node: SyntaxNode): boolean {
+  for (let p = node.parent; p !== null; p = p.parent) if (p.name === 'Blockquote') return true;
+  return false;
+}
+
 /** A block formula: in place of its lines while untouched, below them while touched. */
 function blockMath(
   state: EditorState,
@@ -183,7 +190,8 @@ function blockMath(
   touchables: Touchable[],
 ): void {
   const text = node.getChild('MathText');
-  const source = text === null ? '' : state.sliceDoc(text.from, text.to);
+  const source =
+    text === null ? '' : blockMathTex(state.sliceDoc(text.from, text.to), inQuote(node));
   const widget = new MathWidget(source, true, state.sliceDoc(node.from, node.to), mathReady());
   const from = state.doc.lineAt(node.from).from;
   const to = state.doc.lineAt(node.to).to;

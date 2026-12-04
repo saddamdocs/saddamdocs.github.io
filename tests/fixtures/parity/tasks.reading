@@ -1,0 +1,25 @@
+task |
+plain |  to do
+
+task-done |
+plain |  done
+
+task-done |
+plain |  done too
+
+plain | [ ]
+
+plain | [ ]no space
+
+task |
+plain |  numbered task
+
+plain | loose item
+
+task-done |
+plain |  second paragraph is a task too
+
+plain | outer
+
+task-done |
+plain |  nested done

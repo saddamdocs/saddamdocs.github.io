@@ -1,0 +1,30 @@
+plain | Plain
+bold | bold
+plain | ,
+bold | bold
+plain | ,
+italic | italic
+plain | ,
+italic | italic
+plain | ,
+bold+italic | both
+plain | ,
+strike | struck
+plain |  and
+code | code
+plain |  here.
+
+bold | Bold with
+bold+italic | italic
+bold |  inside
+plain |  and
+italic | italic with
+bold+italic | bold
+italic |  inside
+plain | .
+
+plain | Snake_case_words stay plain.
+
+plain | In 2
+italic | 3
+plain | 4 the 3 is italic, as CommonMark reads it.

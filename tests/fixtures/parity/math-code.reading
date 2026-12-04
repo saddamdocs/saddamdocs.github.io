@@ -1,0 +1,9 @@
+plain | Code
+code | $x$
+plain |  stays code.
+
+plain | A backtick in it: $a`b$ is text.
+
+plain | Inside a code block:
+
+code-block | $x^2$

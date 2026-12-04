@@ -1,0 +1,14 @@
+plain | A
+highlight | highlighted
+plain |  word and
+highlight | two words
+plain | .
+
+plain | Not highlights: ===three===, a == b == c,
+highlight | a == spaced
+plain | .
+
+bold+highlight | bold highlight
+plain |  and
+highlight+italic | italic highlight
+plain | .
