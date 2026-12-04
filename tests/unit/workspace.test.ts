@@ -1,12 +1,15 @@
 /**
  * Unit tests for the second pane of the workspace model (`src/lib/workspace/model.ts`, PLAN 4.6):
  * splitting, closing the split, closing a pane's last tab, moving tabs within and between panes,
- * focusing panes, cycling tabs, the divider's limits, and reading a stored split workspace.
+ * focusing panes, cycling tabs, the divider's limits, and reading a stored split workspace; and the
+ * Calendar tab (PLAN 4.8).
  */
 
 import { describe, expect, it } from 'vitest';
 import {
   activateTab,
+  CALENDAR_ID,
+  closeMissing,
   activeTab,
   clampDivider,
   closeSplit,
@@ -15,6 +18,7 @@ import {
   emptyWorkspace,
   focusPane,
   moveTab,
+  openCalendar,
   openNote,
   parseWorkspace,
   splitRight,
@@ -207,5 +211,48 @@ describe('reading a stored split workspace (PLAN 4.6, restore)', () => {
     const ws = splitRight(withNotes('a', 'b'));
     const three = { ...ws, panes: [...ws.panes, ...ws.panes] };
     expect(parseWorkspace(three).panes).toHaveLength(1);
+  });
+});
+
+describe('the Calendar tab (PLAN 4.8)', () => {
+  it('opens in a new tab after the current one, and the tree keeps its selection', () => {
+    const two = withNotes('a', 'b');
+    const ws = openCalendar(activateTab(two, tabOf(two, 'a')));
+    expect(layout(ws)).toEqual([['a', CALENDAR_ID + '*', 'b']]);
+    expect(ws.selected).toBe('a');
+  });
+
+  it('opening it again focuses its tab, in whichever pane it is', () => {
+    let ws = splitRight(openCalendar(withNotes('a', 'b')));
+    expect(layout(ws)).toEqual([['a', 'b*'], [CALENDAR_ID + '*']]);
+    ws = focusPane(ws, 0);
+    ws = openCalendar(ws);
+    expect(ws.focused).toBe(1);
+    expect(layout(ws)).toEqual([['a', 'b*'], [CALENDAR_ID + '*']]);
+  });
+
+  it('a note opened over it goes to a new tab, so the Calendar stays', () => {
+    const ws = openNote(openCalendar(withNotes('a')), 'b');
+    expect(layout(ws)).toEqual([['a', CALENDAR_ID, 'b*']]);
+  });
+
+  it('activating, moving or focusing it leaves the tree selection alone', () => {
+    let ws = openCalendar(withNotes('a', 'b'));
+    ws = activateTab(ws, tabOf(ws, 'b'));
+    expect(ws.selected).toBe('b');
+    ws = activateTab(ws, tabOf(ws, CALENDAR_ID));
+    expect(ws.selected).toBe('b');
+    ws = splitRight(ws, tabOf(ws, CALENDAR_ID));
+    expect(ws.selected).toBe('b');
+    ws = moveTab(ws, tabOf(ws, CALENDAR_ID), 0, 0);
+    expect(ws.selected).toBe('b');
+  });
+
+  it('is never closed as a missing note, and survives a restore', () => {
+    const ws = openCalendar(withNotes('a'));
+    const { workspace, closed } = closeMissing(ws, (id) => id !== 'a');
+    expect(closed.map((t) => t.itemId)).toEqual(['a']);
+    expect(layout(workspace)).toEqual([[CALENDAR_ID + '*']]);
+    expect(layout(parseWorkspace(JSON.parse(JSON.stringify(ws))))).toEqual(layout(ws));
   });
 });

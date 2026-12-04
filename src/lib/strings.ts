@@ -65,7 +65,7 @@ export const sidebar = {
   newFolder: 'New folder',
   newSubfolder: 'New folder inside',
   search: 'Search all notes (Ctrl+Shift+F)',
-  calendar: 'Calendar (coming in M9)',
+  calendar: 'Calendar (Alt+C)',
   trash: 'Trash',
   settings: 'Settings',
   vaultName: 'Notes',
@@ -150,6 +150,48 @@ export const tabs = {
   leftPane: 'Left pane',
   rightPane: 'Right pane',
   divider: 'Resize the panes',
+} as const;
+
+/** Texts of the calendar and the week chip (PLAN 4.8). English month and weekday names in version 1. */
+export const calendar = {
+  tab: 'Calendar',
+  label: 'Calendar with ISO week numbers',
+  /** The summary line, around the current week and year, which show in gold. */
+  summaryBefore: 'Today is in week ',
+  summaryMiddle: ' of ',
+  summaryAfter: '.',
+  years: 'Years',
+  previousYear: (year: number) => `Show ${String(year)}`,
+  nextYear: (year: number) => `Show ${String(year)}`,
+  today: 'Today',
+  todayTitle: 'Back to the current year',
+  months: [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ],
+  /** Column headers: the week number, then Monday to Sunday. */
+  weekNumber: 'WN',
+  weekNumberTitle: 'ISO week number',
+  weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  /** The footer: "2026 is not a leap year and has 53 weeks. It starts on a Thursday and ends on a Thursday." */
+  facts: (year: number, leap: boolean, weeks: number, first: string, last: string) =>
+    `${String(year)} is ${leap ? 'a' : 'not a'} leap year and has ${String(weeks)} weeks. It starts on a ${first} and ends on a ${last}.`,
+  currentWeek: 'This week',
+  chip: (week: number) => `WN ${String(week).padStart(2, '0')}`,
+  chipTitle: (week: number, year: number) =>
+    `Week ${String(week)} of ${String(year)}. Open the calendar (Alt+C)`,
+  loadFailed: 'The calendar could not be loaded. Reload the app to try again.',
 } as const;
 
 /** Texts of the quick switcher (PLAN 4.6). */
@@ -308,6 +350,8 @@ export const settingsText = {
   lineHeight: 'Line height',
   readableWidth: 'Readable line width',
   readableWidthHint: 'Keeps the text column at most 700 px wide, centred.',
+  weekChip: 'Week chip in the status bar',
+  weekChipHint: 'Shows the ISO week number, for example WN 47; a click opens the calendar.',
   newTabTitle: 'New tabs start in',
   newTabPreview: 'Live preview',
   newTabSource: 'Source mode',

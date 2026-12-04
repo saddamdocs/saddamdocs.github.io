@@ -1085,3 +1085,67 @@ none ships.
 - The font size and line height as sliders with their value beside them.
 - A theme picker that shows each theme rather than only its name (Obsidian's community themes do;
   its own picker is a list).
+
+## M9: calendar
+
+### Decisions
+
+1. **The Calendar tab is a tab like the others**, with the item id `calendar` (`CALENDAR_ID` in
+   `workspace/model.ts`). Item ids are 20 characters, so it can never be a note's. It is saved with
+   the workspace and comes back after a reload, can move to the other pane by its menu or by
+   dragging, and closes like any tab. At most one is open: opening the calendar again focuses it,
+   in whichever pane it is. Its menu offers only the pane move and Close; History, "Download as
+   .md", Ctrl+E, Ctrl+F and Ctrl+H do nothing on it.
+2. **A note never replaces the Calendar.** Opening a note (tree, quick switcher, search result)
+   while the Calendar is the focused pane's current tab opens it in a new tab beside it, as if
+   Ctrl+click. Otherwise a click on a note would make the calendar vanish. The tree keeps its
+   selection while the Calendar shows, since the Calendar has no row.
+3. **Opening the calendar always shows the current year** (PLAN 4.8): the sidebar button, the
+   week chip and Alt+C set the shown year to today's calendar year, also when the tab was open on
+   another year. The year switcher, previous and next, keeps going from there; "Today" appears
+   beside it when another year shows. It stops at the years 1 and 9999 (`CALENDAR_YEARS`).
+4. **The summary line** reads "Today is in week 47 of 2026.", in our own words; the week and the
+   year are the ISO ones, so on 29 December 2025 it says week 1 of 2026. The footer reads "2026 is
+   not a leap year and has 53 weeks. It starts on a Thursday and ends on a Thursday."
+5. **Date logic** (`calendar/weeks.ts`) works on day numbers (days since 1 January 1970, in UTC),
+   set through `setUTCFullYear`, never `Date.UTC`, which reads the years 0 to 99 as 1900 to 1999.
+   The unit test checks every day from 1900 to 2100 against the ordinal-date formula of ISO 8601,
+   computed without `Date`, and runs in five time zones.
+6. **Today's date** is the only local time the calendar reads (`calendar/clock.ts`). The session's
+   `Today` (`calendar/today.svelte.ts`) sets a timer for 500 ms after the next local midnight
+   (`MIDNIGHT_MARGIN_MS`), and reads the date again whenever the window gains focus or the page
+   becomes visible, because a timer does not run while the computer sleeps. The timer is set again
+   after every read. A day with a daylight-saving change is 23 or 25 hours long; the local-time
+   `Date` used for the timer accounts for it.
+7. **The week chip** reads "WN 47", two digits like the calendar's week numbers ("WN 07"), and sits
+   at the right end of the status bar, after the sync chip and the word count. Its tooltip names the
+   week and year and the shortcut. Its setting, "Week chip in the status bar" (PLAN 4.13, on, synced),
+   is in Settings → Appearance, under "Readable line width".
+8. **The look follows the reference, in the theme's colours**: month titles bold italic and
+   right-aligned, a `--dark` header row with `--on-dark` text, week numbers bold in `--text-muted`,
+   the current week's row in gold with bold `--dark` text, year links underlined in gold, the shown
+   year bold in `--accent-text`. The neighbouring months' days are `--text-muted` in a light weight,
+   not a paler grey: a paler grey would fall under the 4.5:1 of PLAN 4.9. The seven day columns
+   share the width equally (`table-layout: fixed`).
+9. **Four month blocks a row at most**, then three, two or one: the grid's columns are
+   `minmax(max(220px, (100% - 3 gaps) / 4), 1fr)`, so a block is never under 220 px and a row
+   never holds a fifth.
+10. **The calendar's code loads on demand** (PLAN 8): `EditorPane` imports `Calendar.svelte` the
+    first time a Calendar tab shows; it is 3.8 KB and precached, so it opens offline. A failed load
+    is logged (`calendar-load-failed`, the error's name) and the tab says so. The week chip's date
+    logic is in the first screen, since the chip is.
+11. **Alt+C** opens the calendar from anywhere but a dialog. It is matched by letter, so it works on
+    any layout; Ctrl+Alt+C (AltGr on Windows) and Alt+Shift+C are not it. While a field is being
+    typed in (a rename), the field keeps the keys, as for every shortcut.
+12. **The sidebar's gear now opens Settings on Appearance**, as M8 decision 1 says; it opened Data
+    since M2, which M8 missed.
+
+First-screen JavaScript: 220.7 KB of 300 KB (215.2 KB at M8): the week chip and its date logic, the
+calendar's texts and the on-demand loader. Precache: 3,016 KB of 5,120 KB. No dependency added.
+`npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 19, as at M8, none shipped.
+
+### Not taken from the reference
+
+- The site's name as a title, its sentence wording, its magenta, the German link and the credits.
+- Its underlined current year: here the shown year is bold gold, not a link, since it is where you
+  are.

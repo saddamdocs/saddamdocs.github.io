@@ -4,8 +4,8 @@
  * and the tree's. Each app-wide shortcut is also checked to cancel the browser's own action, and
  * none runs while a dialog is open, except saving and the font size. Find, replace and the search
  * across all notes arrived in M7; their behaviour is tested in `find.spec.ts` and
- * `search.spec.ts`, their keys here. The font-size keys (M8) are tested in `appearance.spec.ts`.
- * Shortcuts of later milestones (the calendar, text colour, printing) get their tests with those
+ * `search.spec.ts`, their keys here. The font-size keys (M8) are tested in `appearance.spec.ts`,
+ * Alt+C (M9) in `calendar.spec.ts`. Text colour and printing (M10) get their tests with those
  * features.
  */
 

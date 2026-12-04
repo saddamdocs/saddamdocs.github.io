@@ -4,7 +4,8 @@
   line on top; other tabs show muted text. Click activates, middle-click and the close button
   close. Tabs drag to reorder, to the other pane's tab bar, or onto a pane's body (see
   `EditorPane.svelte`); a gold bar shows where a dragged tab would land. The app's right-click menu
-  offers History, "Download as .md", "Split right" or "Move to the other pane", and Close.
+  offers History, "Download as .md", "Split right" or "Move to the other pane", and Close; the
+  Calendar tab (PLAN 4.8) has a calendar icon, and its menu only moves and closes it.
 
   After the tabs, a button makes a new note in a new tab. At the right end sit the text-colour
   button (PLAN 4.14, shown disabled until M10) and the split button, which splits the view or
@@ -15,12 +16,13 @@
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
   import {
+    calendar as calendarText,
     history as historyText,
     status as t,
     tabs as tabText,
     transfer as transferText,
   } from '../strings.ts';
-  import type { Pane } from '../workspace/model.ts';
+  import { CALENDAR_ID, type Pane } from '../workspace/model.ts';
   import ContextMenu, { type MenuEntry } from './ContextMenu.svelte';
   import { TAB_DRAG_TYPE } from './drag.ts';
   import Icon from './Icon.svelte';
@@ -121,7 +123,8 @@
   >
     {#each pane.tabs as tab, i (tab.id)}
       {@const active = tab.id === pane.active}
-      {@const name = session.index.get(tab.itemId)?.name ?? ''}
+      {@const name =
+        tab.itemId === CALENDAR_ID ? calendarText.tab : (session.index.get(tab.itemId)?.name ?? '')}
       <div
         class="tab"
         class:active
@@ -129,7 +132,7 @@
         role="tab"
         tabindex={active ? 0 : -1}
         aria-selected={active}
-        title={session.index.path(tab.itemId)}
+        title={tab.itemId === CALENDAR_ID ? calendarText.tab : session.index.path(tab.itemId)}
         draggable="true"
         data-item={tab.itemId}
         onclick={() => session.activateTab(tab.id)}
@@ -150,6 +153,9 @@
         }}
         oncontextmenu={(e) => openMenu(e, tab.id, tab.itemId)}
       >
+        {#if tab.itemId === CALENDAR_ID}
+          <span class="icon"><Icon name="calendar" size={14} /></span>
+        {/if}
         <span class="label">{name}</span>
         <button
           type="button"
@@ -260,6 +266,10 @@
     left: -2px;
     width: 2px;
     background: var(--accent);
+  }
+  .icon {
+    display: inline-flex;
+    margin-right: 6px;
   }
   .label {
     flex: 1;

@@ -47,13 +47,17 @@ transaction) → the vault's listeners → `Session.index` replaced → componen
 CodeMirror → `NoteSaver.edit()` → timer → `Vault.saveText()`.
 
 The editor area (`ui/SplitView.svelte`) holds one or two `EditorPane`s, each with its tab bar and
-the active tab's `NoteEditor`, `ImageViewer` or `HistoryPanel`. Tabs, panes and the divider are pure
-workspace functions (`workspace/model.ts`) that `Session` applies and saves. Each mounted
-`NoteEditor` registers its view and saver with `Session` by note (`editorOpened`); unmounting keeps
-the tab's editor state, undo history included, until the tab closes (`editorClosed`,
-`takeTabState`), and a new editor for the same note waits for the old one's last save
-(`settled`). A key press goes: the focused component (CodeMirror's keymap, the tree, a dialog) →
-if not cancelled there, `Shell`'s window listener → `app/shortcuts.ts` → `Session.runShortcut`.
+the active tab's `NoteEditor`, `ImageViewer`, `HistoryPanel` or the Calendar. The Calendar tab's
+item id is `CALENDAR_ID` (`workspace/model.ts`), never a note's; `EditorPane` loads
+`calendar/Calendar.svelte` the first time it shows, and the session's `Today`
+(`calendar/today.svelte.ts`) keeps the date the calendar and the status bar's week chip use.
+Tabs, panes and the divider are pure workspace functions (`workspace/model.ts`) that `Session`
+applies and saves. Each mounted `NoteEditor` registers its view and saver with `Session` by note
+(`editorOpened`); unmounting keeps the tab's editor state, undo history included, until the tab
+closes (`editorClosed`, `takeTabState`), and a new editor for the same note waits for the old one's
+last save (`settled`). A key press goes: the focused component (CodeMirror's keymap, the tree, a
+dialog) → if not cancelled there, `Shell`'s window listener → `app/shortcuts.ts` →
+`Session.runShortcut`.
 
 Search goes two ways (PLAN 4.7). Find and replace in the note is CodeMirror's search state
 (`@codemirror/search`) with Tamanduá's bar: `editor/find.ts` binds Ctrl+F and Ctrl+H and mounts
@@ -125,6 +129,10 @@ blocks an edit reached. Both ask `reveal.ts` what the cursor touches and read th
 | `src/lib/workspace/model.ts`           | One or two panes, their tabs, the divider, expanded folders; pure functions                                                                                                                                                                           |
 | `src/lib/workspace/fuzzy.ts`           | The quick switcher's fuzzy matching and ranking (pure)                                                                                                                                                                                                |
 | `src/lib/workspace/store.ts`           | Workspace load and coalesced save                                                                                                                                                                                                                     |
+| `src/lib/calendar/weeks.ts`            | ISO weeks, the week rows of a month, a year's facts (PLAN 4.8); day numbers in UTC (pure)                                                                                                                                                             |
+| `src/lib/calendar/clock.ts`            | Today's local date and the time to the next local midnight; the calendar's only local time                                                                                                                                                            |
+| `src/lib/calendar/today.svelte.ts`     | Today's date as state: moves at local midnight, read again on focus and when visible                                                                                                                                                                  |
+| `src/lib/calendar/Calendar.svelte`     | The Calendar tab: the year's twelve months with week numbers, loaded on demand                                                                                                                                                                        |
 | `src/lib/autosave/machine.ts`          | The save state machine of PLAN 6.2 (pure)                                                                                                                                                                                                             |
 | `src/lib/autosave/controller.ts`       | Runs it: timers, writes, retries; page hide and close                                                                                                                                                                                                 |
 | `src/lib/editor/setup.ts`              | The note editor: base extensions, keymap, theme; the live preview / source compartment; plain text for a large note                                                                                                                                   |
@@ -319,7 +327,16 @@ leaves it alone. An app-wide one gets a `ShortcutAction` and a row in `APP_SHORT
 (`app/shortcuts.ts`, the label parsed by `app/keys.ts`), and a `case` in `Session.runShortcut`; set
 `inDialogs` only if it is safe behind a dialog. If CodeMirror binds the same key, filter it out of
 the editor's keymap (`editor/setup.ts`, as with Ctrl+Shift+\). Add a test to
-`tests/ui/shortcuts.spec.ts` and, for an app-wide one, a line to the unit test of `shortcutFor`.
+`tests/ui/shortcuts.spec.ts` (or the feature's own spec, as Alt+C in `calendar.spec.ts`) and, for
+an app-wide one, a line to the unit test of `shortcutFor`.
+
+### …open something other than a note in a tab
+
+Give it a fixed item id that is not 20 characters (`vault/ids.ts`), as `CALENDAR_ID`. In
+`workspace/model.ts`, exempt it from `closeMissing` and keep it out of the tree's selection
+(`rowOf`, `activeItem`); in `EditorPane`, `TabBar`, `StatusBar` and the window title (`Shell`),
+give it its view, name and status. Session actions that act on the focused note (`toggleTabMode`,
+find, history) must do nothing for it.
 
 ### …add or recolour a code language
 
