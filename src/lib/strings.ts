@@ -177,7 +177,6 @@ export const textColor = {
 
 /** Texts of printing and Export to PDF (PLAN 4.11). */
 export const printText = {
-  preparing: 'Preparing the PDF…',
   failed: 'The note could not be prepared for printing: ',
   imageMissing: 'Image not found: ',
   imageExternal: 'Image from the internet, not loaded: ',

@@ -84,6 +84,26 @@ try {
   await shot('m10-3-palette');
   await page.keyboard.press('Escape');
 
+  // The print view: Ctrl+P builds the page; the dialog is replaced by a print-media screenshot,
+  // and the PDF Chromium makes of it is written beside the screenshots.
+  await page.evaluate(() => {
+    window.print = () => {
+      document.body.dataset.printed = 'yes';
+    };
+  });
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Control+P');
+  await page.locator('body[data-printed="yes"]').waitFor({ state: 'attached' });
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: 794, height: 1123 });
+  await shot('m10-5-print');
+  await page.pdf({ path: join(outDir, 'm10-kitchen-sink.pdf'), preferCSSPageSize: true });
+  console.log('wrote m10-kitchen-sink.pdf');
+  await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await page.locator('.print-root').waitFor({ state: 'detached' });
+
   // Solarized Light.
   await page.getByTestId('settings').click();
   await page.getByTestId('theme-solarized-light').click();

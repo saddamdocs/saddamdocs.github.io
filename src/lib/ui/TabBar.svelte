@@ -4,7 +4,7 @@
   line on top; other tabs show muted text. Click activates, middle-click and the close button
   close. Tabs drag to reorder, to the other pane's tab bar, or onto a pane's body (see
   `EditorPane.svelte`); a gold bar shows where a dragged tab would land. The app's right-click menu
-  offers History, "Download as .md", "Split right" or "Move to the other pane", and Close; the
+  offers History, "Download as .md", "Export to PDF", "Split right" or "Move to the other pane", and Close; the
   Calendar tab (PLAN 4.8) has a calendar icon, and its menu only moves and closes it.
 
   After the tabs, a button makes a new note in a new tab. At the right end sit the text-colour
@@ -104,6 +104,7 @@
           ? [
               { label: historyText.menu, run: () => session.openHistory(tabId) },
               { label: transferText.downloadMd, run: () => void session.downloadNote(itemId) },
+              { label: tabText.exportPdf, run: () => void session.printNote(itemId) },
               null,
             ]
           : []),
