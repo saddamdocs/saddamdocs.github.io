@@ -250,7 +250,7 @@ and the print view built by markdown-it, held to the editor's reading by a parit
 | 3   | The colour span in live preview: tags hidden, the colour as a decoration, the rejected shapes as dim source; goldens      | done  |
 | 4   | The colour tool (`editor/color.ts`): apply, change, remove, line by line; the palette, its button and Alt+T; unit tests   | done  |
 | 5   | `print/renderHtml.ts`: markdown-it and its rules; `tests/fixtures/parity/` read by the editor's parser and the renderer   | done  |
-| 6   | The print flow (`print/print.ts`, `print.css`): Ctrl+P and the tab menu, vault images, KaTeX, highlight.js, `afterprint`  | to do |
+| 6   | The print flow (`print/print.ts`, `print.css`): Ctrl+P and the tab menu, vault images, KaTeX, highlight.js, `afterprint`  | done  |
 | 7   | UI tests (math, colour, Alt+T, Ctrl+P), the kitchen-sink note with math and colour, screenshots                           | to do |
 | 8   | Docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                                                     | to do |
 

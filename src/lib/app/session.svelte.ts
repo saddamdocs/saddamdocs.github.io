@@ -21,6 +21,7 @@
 import { reportLanguageFailures } from '../editor/codeLanguages.ts';
 import { reportMathFailures } from '../math/katex.ts';
 import { colorChanges } from '../editor/color.ts';
+import { vaultImageHost } from '../editor/vaultImages.ts';
 import type { NoteSaver, SaveRegistry } from '../autosave/controller.ts';
 import type { PersistState } from '../store/persist.ts';
 import { readNumber, writeState } from '../store/state.ts';
@@ -54,6 +55,7 @@ import {
   images as imagesText,
   notices as noticeText,
   transfer as transferText,
+  printText,
   problems,
   settingsText,
   sidebar as sidebarText,
@@ -1343,6 +1345,11 @@ export class Session {
       case 'text-color':
         this.openColorPalette();
         break;
+      case 'print': {
+        const id = this.paneNote(this.workspace.focused);
+        if (id !== null) void this.printNote(id);
+        break;
+      }
     }
   }
 
@@ -1444,6 +1451,36 @@ export class Session {
   paneHasSelection(pane: number): boolean {
     const id = this.paneNote(pane);
     return id !== null && this.noteStatus[id]?.selected === true;
+  }
+
+  /**
+   * Prints a note to PDF through the browser's print dialog (PLAN 4.11: Ctrl+P, or "Export to
+   * PDF" in a tab's menu). The page is built from the note's saved text, after any pending edit
+   * is saved; the print code loads on first use.
+   *
+   * @param itemId - The note.
+   */
+  async printNote(itemId: string): Promise<void> {
+    const item = this.index.get(itemId);
+    if (item?.kind !== 'note') return;
+    try {
+      await this.flushOpenNotes();
+      const text = (await this.vault.readText(itemId)) ?? '';
+      const images = vaultImageHost(this.vault, itemId);
+      const { printNote } = await import('../print/print.ts');
+      await printNote({
+        name: item.name,
+        text,
+        resolve: (path) => images.resolve(path),
+        read: (id) => images.read(id),
+      });
+    } catch (error) {
+      const name = error instanceof Error ? error.name : 'Error';
+      void logEvent(this.vault.db, 'error', 'print-failed', name);
+      this.notify(printText.failed + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      this.focusEditor();
+    }
   }
 
   /**
