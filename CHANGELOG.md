@@ -3,6 +3,27 @@
 Every release of the stable channel, newest first. Each entry gives the schema version of PLAN 5.3:
 an older release is safe to put back only if its schema version is the same as the current one.
 
+## 0.4.0 (M8: appearance and settings)
+
+Schema version: 1, as in 0.3.0, 0.2.0 and 0.1.0, so all three are safe to put back. No change to
+the database rules.
+
+- Settings has five sections: Appearance, Editor, Files, Data and Sync. Ctrl+, opens it on
+  Appearance.
+- Appearance: the theme (Tamanduá Light or Solarized Light), the font for notes (Inter, Atkinson
+  Hyperlegible Next, Literata, Merriweather or the system font, each shown in its own font), the
+  font size, the line height and "Readable line width". Every change shows at once, is kept after a
+  reload, and reaches your other devices. The installed window's title bar follows the theme.
+- The new fonts work offline and include accented letters and italics.
+- Alt+= and Alt+- make the note's text larger and smaller; Alt+0 puts it back to 16 px. They work on
+  a Portuguese layout and while Settings is open. Ctrl+= stays Brave's zoom.
+- Editor: whether new tabs start in live preview or source, and "Always open notes in a new tab".
+  Files: "Confirm before deleting forever" and how many days items stay in the Trash. Data: the
+  days before the export reminder, or "Never remind me".
+- If settings cannot be saved on this device, a notice says so; they still apply until you reload.
+- Fixes: menus, dialogs and notices had Tamanduá's colours written into their shadows and
+  backdrops; they now follow the theme. The system's dark mode changes nothing, as before.
+
 ## 0.3.0 (M6 and M7: tabs, split view and search)
 
 Schema version: 1, as in 0.2.0 and 0.1.0, so both are safe to put back. No change to the database
