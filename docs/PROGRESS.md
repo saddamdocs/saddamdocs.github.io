@@ -15,7 +15,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
 | M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
 | M6        | Accepted by Felipe on 3 December 2026, all nine Fedora and four Windows checks passed; tagged `m6`   |
-| M7        | Built; waiting for Felipe's checks on Fedora (MANUAL_TESTS M7)                                       |
+| M7        | Accepted by Felipe on 4 December 2026, all checks passed, Windows too; tagged `m7`                   |
 | M8 to M11 | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -194,11 +194,15 @@ that reads the notes afresh for every search.
 | 6   | Performance: the 500-note budget; the 5,000-note time recorded in DECISIONS                                                                | done  |
 | 7   | Screenshots, docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                                                         | done  |
 
+At the gate (Felipe, 4 December 2026): F-M7-1 to F-M7-8 on Fedora and W-M7-1 on Windows passed.
+One change asked for: with the replace row open, Tab in the find field goes to the replace field
+(M7 decision 15, branch `m7-find-tab`). Felipe accepted M7; tagged `m7` on the merge of that fix.
+
 ## Next
 
-- M7 gate: Felipe runs the M7 checks in `docs/MANUAL_TESTS.md` on Fedora, in a Brave tab and in the
-  installed window (W-M7-1 waits for the M11 gate, with the other Windows checks since M6). On
-  acceptance, tag `m7`; then M8 (appearance and settings).
+- Release `v0.3.0` (M6 and M7): PR `release-v0.3.0`, then the tag; Felipe runs "Deploy stable" in
+  the stable repository with it.
+- Then M8 (appearance and settings), when Felipe says so.
 
 ## Blockers
 

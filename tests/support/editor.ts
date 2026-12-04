@@ -37,6 +37,28 @@ function findView(selector: string): string {
 /** The source of a function that finds the view of the first editor on the page. */
 const FIND_VIEW = findView('.cm-content');
 
+/** How long the helpers wait for an editor to mount, in ms. */
+const MOUNT_TIMEOUT_MS = 5000;
+
+/**
+ * Evaluates an expression that uses an editor's view, waiting while there is no editor. Opening a
+ * note mounts its editor only after the note's text is read, so right after a click on the tree
+ * or on a search result there can be a moment with no editor; a fast machine rarely sees it, CI
+ * does.
+ */
+async function evaluateWithView<R>(page: Page, expression: string): Promise<R> {
+  const deadline = Date.now() + MOUNT_TIMEOUT_MS;
+  for (;;) {
+    try {
+      return await page.evaluate<R>(expression);
+    } catch (error) {
+      const missing = error instanceof Error && error.message.includes('No CodeMirror view');
+      if (!missing || Date.now() > deadline) throw error;
+      await page.waitForTimeout(50);
+    }
+  }
+}
+
 /**
  * Runs a function with the editor's view inside the page.
  *
@@ -53,7 +75,7 @@ export async function withView<A, R>(
   // A string expression is evaluated over the DevTools protocol, outside the page's content
   // security policy, which forbids building functions from strings inside the page.
   const expression = `(${fn.toString()})(${FIND_VIEW}, ${JSON.stringify(arg)})`;
-  return page.evaluate<R>(expression);
+  return evaluateWithView<R>(page, expression);
 }
 
 /**
@@ -72,7 +94,7 @@ export async function withPaneView<A, R>(
   arg: A,
 ): Promise<R> {
   const view = findView(`[data-pane="${String(pane)}"] .cm-content`);
-  return page.evaluate<R>(`(${fn.toString()})(${view}, ${JSON.stringify(arg)})`);
+  return evaluateWithView<R>(page, `(${fn.toString()})(${view}, ${JSON.stringify(arg)})`);
 }
 
 /**
