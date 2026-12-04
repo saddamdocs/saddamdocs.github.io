@@ -181,6 +181,7 @@ test.describe('every search sees the current notes (PLAN 4.7)', () => {
 
   test('after an import', async ({ page }) => {
     await page.getByTestId('settings').click();
+    await page.getByTestId('settings-section-data').click();
     await page.getByTestId('import-files').setInputFiles({
       name: 'Imported.md',
       mimeType: 'text/markdown',

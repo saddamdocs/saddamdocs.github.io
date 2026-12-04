@@ -17,6 +17,7 @@ const FIXTURE_ZIP = fileURLToPath(new URL('../fixtures/import/source.zip', impor
 /** Opens Settings → Data. */
 async function openData(page: Page): Promise<void> {
   await page.getByTestId('settings').click();
+  await page.getByTestId('settings-section-data').click();
   await expect(page.getByTestId('export-vault')).toBeVisible();
 }
 

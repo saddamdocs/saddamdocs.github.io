@@ -79,7 +79,7 @@
     font-size: 14px;
   }
   dialog::backdrop {
-    background: rgb(31 58 52 / 0.25);
+    background: color-mix(in srgb, var(--dark) 25%, transparent);
   }
   h2 {
     margin: 0 0 8px;

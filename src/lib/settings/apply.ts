@@ -1,8 +1,11 @@
 /**
  * Applies the appearance settings to the page (PLAN 4.9): the theme's colours, the fonts, the font
- * size, the line height and the readable line width, all as CSS variables on the root.
+ * size, the line height and the readable line width, all as CSS variables on the root; and the
+ * window's title bar colour (`<meta name="theme-color">`), which the installed app takes from the
+ * theme's panel colour, as the manifest does for Tamanduá Light.
  *
- * Talks to: `settings/themes.ts`, `settings/fonts.ts`, and the root element's style.
+ * Talks to: `settings/themes.ts`, `settings/fonts.ts`, the root element's style and the document's
+ * theme-colour meta element.
  */
 
 import { applyFonts } from './fonts.ts';
@@ -22,6 +25,9 @@ const READABLE_WIDTH_PX = 700;
 export function applyAppearance(settings: Settings, root: HTMLElement): void {
   const theme = settings.theme in THEMES ? THEMES[settings.theme as ThemeId] : TAMANDUA_LIGHT;
   applyTheme(theme, root);
+  root.ownerDocument
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', theme.panel);
   applyFonts(root, settings.noteFont);
   root.style.setProperty('--font-size', `${String(settings.fontSize)}px`);
   root.style.setProperty('--line-height', String(settings.lineHeight));

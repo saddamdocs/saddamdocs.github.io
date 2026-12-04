@@ -234,7 +234,7 @@
   }
   textarea {
     width: 100%;
-    font-family: ui-monospace, monospace;
+    font-family: var(--font-mono, monospace);
   }
   .result {
     padding: 8px 12px;

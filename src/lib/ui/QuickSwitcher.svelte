@@ -187,10 +187,10 @@
     background: var(--paper);
     color: var(--text);
     font-family: var(--font-ui);
-    box-shadow: 0 12px 32px rgb(31 58 52 / 0.18);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--dark) 18%, transparent);
   }
   .switcher::backdrop {
-    background: rgb(31 58 52 / 0.15);
+    background: color-mix(in srgb, var(--dark) 15%, transparent);
   }
   .query {
     box-sizing: border-box;

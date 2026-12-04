@@ -2,10 +2,11 @@
  * M6 UI tests for the keyboard shortcuts of PLAN 4.12 (PLAN 7, M6 acceptance: "every shortcut of
  * an existing feature has a test"): the app-wide ones (`src/lib/app/shortcuts.ts`), the editor's
  * and the tree's. Each app-wide shortcut is also checked to cancel the browser's own action, and
- * none runs while a dialog is open, except saving. Find, replace and the search across all notes
- * arrived in M7; their behaviour is tested in `find.spec.ts` and `search.spec.ts`, their keys here.
- * Shortcuts of features of later milestones (font size, the calendar, text colour, printing) get
- * their tests with those features.
+ * none runs while a dialog is open, except saving and the font size. Find, replace and the search
+ * across all notes arrived in M7; their behaviour is tested in `find.spec.ts` and
+ * `search.spec.ts`, their keys here. The font-size keys (M8) are tested in `appearance.spec.ts`.
+ * Shortcuts of later milestones (the calendar, text colour, printing) get their tests with those
+ * features.
  */
 
 import { expect, test, type Locator, type Page } from '@playwright/test';

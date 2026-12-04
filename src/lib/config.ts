@@ -209,3 +209,9 @@ export const SEARCH_PREFILL_MAX = 100;
  * a second, an import many at once); one search after the burst is enough. Range: 300 to 3,000.
  */
 export const SEARCH_REFRESH_MS = 1000;
+
+/**
+ * How much Alt+= and Alt+- change the font size, in px (PLAN 4.9, 4.12). Range: 1 to 4; the size
+ * itself stays within the 10 to 32 px of the setting.
+ */
+export const FONT_SIZE_STEP = 1;
