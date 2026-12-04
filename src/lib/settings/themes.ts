@@ -22,6 +22,7 @@ export type ThemeVariable =
   | 'text'
   | 'heading'
   | 'text-muted'
+  | 'text-faint'
   | 'dark'
   | 'on-dark'
   | 'accent'
@@ -67,6 +68,11 @@ export const TAMANDUA_LIGHT: Theme = {
   heading: '#1F3A34',
   /** Paths, counts, week numbers, done tasks, code comments, input outlines. Dark green with 20% paper. */
   'text-muted': '#4B605A',
+  /**
+   * The calendar's days of neighbouring months, lighter than muted at Felipe's request (M9 gate):
+   * muted green with 40% paper, 2.7:1 on paper. The one text colour under 4.5:1 (PLAN 4.9).
+   */
+  'text-faint': '#929D97',
   /** Fills: primary buttons, checked task boxes, the snackbar, tooltips, the calendar's header row. */
   dark: '#1F3A34',
   /** Text and ticks on `--dark`. */
@@ -116,6 +122,8 @@ export const SOLARIZED_LIGHT: Theme = {
   heading: '#586e75',
   /** base1. */
   'text-muted': '#93a1a1',
+  /** base1 with 30% base3: the calendar's days of neighbouring months, lighter than muted. */
+  'text-faint': '#B3BAB5',
   /** base02. */
   dark: '#073642',
   /** base3. */

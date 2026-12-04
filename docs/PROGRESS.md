@@ -17,7 +17,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M6        | Accepted by Felipe on 3 December 2026, Fedora and Windows; tagged `m6`, released as `v0.3.0`         |
 | M7        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m7`, released as `v0.3.0`         |
 | M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`         |
-| M9        | Built; waiting for Felipe's checks on Fedora (MANUAL_TESTS M9) and his comparison with the reference |
+| M9        | Built; F-M9-1 changes made, waiting for Felipe's look at them                                        |
 | M10, M11  | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -231,11 +231,15 @@ week chip, the move at midnight, and Alt+C.
 | 4   | Today's date: the midnight timer and the read on focus; the week chip and its setting; Alt+C; the sidebar button      | done  |
 | 5   | UI tests (`calendar.spec.ts`), screenshots against the reference, docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS), gate  | done  |
 
+At the gate (Felipe, 4 December 2026): F-M9-2 to F-M9-5, F-M9-7, F-M9-8 and W-M9-1 (Windows)
+passed; F-M9-6 (the next day) skipped for now. F-M9-1 asked for changes: larger or bolder days,
+fainter neighbouring days (below PLAN 4.9's contrast, a deviation recorded in DECISIONS), striped
+rows, upright month names. Made on branch `m9-calendar-look`.
+
 ## Next
 
-- M9 gate: Felipe runs the M9 checks in `docs/MANUAL_TESTS.md` on Fedora, in a Brave tab and in the
-  installed window, and compares the Calendar with his reference (`docs/screenshots/m9/`). W-M9-1
-  waits for the M11 gate. On acceptance, tag `m9`; then M10 (math, text colour and PDF).
+- M9 gate: Felipe looks at the changed Calendar again (F-M9-1, `docs/screenshots/m9/`). On
+  acceptance, tag `m9`; then M10 (math, text colour and PDF).
 
 ## Blockers
 

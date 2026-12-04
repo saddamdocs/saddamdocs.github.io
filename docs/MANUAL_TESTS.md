@@ -538,28 +538,31 @@ beside it; `docs/screenshots/m9/` shows the calendar on the reference's day, 11 
       it with your screenshot: the summary line, the year links at the right, twelve months four to a
       row, the dark header row, the week numbers, the muted days of the neighbouring months, the
       current week in gold, and the facts line at the bottom. Approve it, or say what to change.
-- [ ] **F-M9-2 Today's week.** The summary names today's week and year, the status bar's chip shows
+      At the gate Felipe asked for larger or bolder days, fainter neighbouring days, striped rows
+      and upright month names; check again after those changes.
+- [x] **F-M9-2 Today's week.** The summary names today's week and year, the status bar's chip shows
       the same week ("WN 49"), and that week's row is gold, in both months when it crosses a month's
       end (as week 49 does, 30 November to 6 December). Check the week against a calendar you trust.
-- [ ] **F-M9-3 Three ways in.** Alt+C from the editor, from the tree and from the Calendar itself;
+- [x] **F-M9-3 Three ways in.** Alt+C from the editor, from the tree and from the Calendar itself;
       a click on the week chip; the sidebar button. Each shows the Calendar tab on the current year,
       never a second Calendar tab, and Alt+C types nothing.
-- [ ] **F-M9-4 Other years.** Click 2027: the months redraw, February 2027 has four rows (weeks 05
+- [x] **F-M9-4 Other years.** Click 2027: the months redraw, February 2027 has four rows (weeks 05
       to 08), January 2027 starts with week 53, and "Today" appears. "Today" brings 2026 back. Show
       2025, open a note, then the chip: the calendar is on 2026 again.
-- [ ] **F-M9-5 The tab.** Open a note from the tree while the Calendar shows: the note opens in a new
+- [x] **F-M9-5 The tab.** Open a note from the tree while the Calendar shows: the note opens in a new
       tab beside it. Move the Calendar to the right pane (right-click its tab, "Split right"), then
       reload: it comes back there. Make the window narrow: three, two, then one month a row.
 - [ ] **F-M9-6 The next day.** Leave the app open over midnight (or suspend the laptop and wake it the
       next day): the chip and the gold row have moved when you look, without a reload. On a Monday
-      morning the week number has gone up by one.
-- [ ] **F-M9-7 The chip's setting.** Settings → Appearance (the gear opens Appearance now): untick
+      morning the week number has gone up by one. Skipped by Felipe at the gate, to report if a problem
+      shows.
+- [x] **F-M9-7 The chip's setting.** Settings → Appearance (the gear opens Appearance now): untick
       "Week chip in the status bar": the chip goes, on the other profile too. Alt+C still opens the
       calendar. Tick it again.
-- [ ] **F-M9-8 Solarized and offline.** In Solarized Light the calendar takes that theme's dark
+- [x] **F-M9-8 Solarized and offline.** In Solarized Light the calendar takes that theme's dark
       header and gold. With the network off, reload and open the calendar: it shows.
 
 ### Windows (run at the M11 gate, with the other checks added since M6)
 
-- [ ] **W-M9-1 Alt+C on Windows.** Alt+C opens the calendar with a Portuguese layout, in a Brave tab
+- [x] **W-M9-1 Alt+C on Windows.** Alt+C opens the calendar with a Portuguese layout, in a Brave tab
       and in the installed window; AltGr+C still types whatever your layout puts there.
