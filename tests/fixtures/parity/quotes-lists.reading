@@ -1,0 +1,16 @@
+plain | A quote with
+bold | bold
+plain |  over two lines.
+
+plain | One
+italic | item
+
+plain | Two continued
+
+plain | First
+
+plain | Second
+
+rule |
+
+plain | After the rule.

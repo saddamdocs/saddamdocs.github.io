@@ -225,3 +225,29 @@ export const MIDNIGHT_MARGIN_MS = 500;
 
 /** The years the calendar can show (PLAN 4.8): its year switcher stops at both ends. */
 export const CALENDAR_YEARS = [1, 9999] as const;
+
+/**
+ * The largest size a formula may give to a rule or a space (`\rule`, `\kern`), in em (PLAN 4.10,
+ * KaTeX's `maxSize`). Without a limit, one mistyped `\rule{9999em}{1em}` makes a line kilometres
+ * wide. Range: 10 to 100; real formulas stay under a few em.
+ */
+export const MATH_MAX_SIZE_EM = 50;
+
+/**
+ * How many macro expansions one formula may take (PLAN 4.10, KaTeX's `maxExpand`, whose default
+ * this is). It stops a recursive `\def` from freezing the editor. Range: 100 to 10,000.
+ */
+export const MATH_MAX_EXPAND = 1000;
+
+/**
+ * The size of the note's text on the printed page, in pt (PLAN 4.11). The screen's font size
+ * setting is for reading on a screen; paper reads well a little smaller. Range: 9 to 14.
+ */
+export const PRINT_FONT_SIZE_PT = 11;
+
+/**
+ * How long the print flow waits for the page's images and fonts before it opens the print dialog
+ * anyway, in ms (PLAN 4.11). An image that has not loaded by then prints as an empty box.
+ * Range: 1,000 to 30,000.
+ */
+export const PRINT_WAIT_MS = 10_000;

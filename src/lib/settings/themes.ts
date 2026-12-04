@@ -1,8 +1,8 @@
 /**
  * The colour themes: one set of CSS variables, with one value set per theme (PLAN 4.9).
  *
- * Owns every colour of the interface. Components use only the CSS variables declared here; no
- * other file may hold a colour value, except the splash colours that vite.config.ts copies from
+ * Owns every colour of the interface, and the text colour palette of PLAN 4.14. Components use
+ * only the CSS variables and the palette declared here; no other file may hold a colour value, except the splash colours that vite.config.ts copies from
  * this file into index.html and the manifest.
  *
  * Talks to: nothing at import time. `applyTheme()` writes the variables onto an element (the
@@ -157,6 +157,26 @@ export const THEMES: Readonly<Record<ThemeId, Theme>> = {
   'tamandua-light': TAMANDUA_LIGHT,
   'solarized-light': SOLARIZED_LIGHT,
 };
+
+/** The colours of the text colour palette (PLAN 4.14), by the name the palette shows. */
+export type TextColorId =
+  'yellow' | 'orange' | 'red' | 'magenta' | 'violet' | 'blue' | 'cyan' | 'green';
+
+/**
+ * The text colour palette (PLAN 4.14): the eight Solarized accents, in Solarized's order. They are
+ * stored in notes as they are and do not follow the theme. On Tamanduá Light's paper they reach
+ * 3.0:1 to 4.4:1, on Solarized Light's 2.9:1 to 4.3:1: enough to mark a few words.
+ */
+export const TEXT_COLORS: readonly { readonly id: TextColorId; readonly hex: string }[] = [
+  { id: 'yellow', hex: '#b58900' },
+  { id: 'orange', hex: '#cb4b16' },
+  { id: 'red', hex: '#dc322f' },
+  { id: 'magenta', hex: '#d33682' },
+  { id: 'violet', hex: '#6c71c4' },
+  { id: 'blue', hex: '#268bd2' },
+  { id: 'cyan', hex: '#2aa198' },
+  { id: 'green', hex: '#859900' },
+];
 
 /**
  * Writes a theme's variables onto an element's inline style, as `--<name>`.

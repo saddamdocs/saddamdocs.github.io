@@ -1,0 +1,3 @@
+plain | Inline <b>bold</b> and <br> and <!-- comment --> stay text.
+
+plain | <div>a block</div>

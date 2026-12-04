@@ -1,0 +1,15 @@
+plain | It costs $5 and $10.
+
+plain | Escaped $x$ is text.
+
+plain | Spaces: $ x$ and $y $ are text.
+
+plain | A digit after the closer: $x$5 is text.
+
+plain | Without one,
+math | x
+plain |  y is math.
+
+plain | The closer is the first that qualifies:
+math | a$1 b
+plain |  is one formula.

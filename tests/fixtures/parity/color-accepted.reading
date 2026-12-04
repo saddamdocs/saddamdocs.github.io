@@ -1,0 +1,22 @@
+plain | A
+color:#dc322f | red
+plain |  word.
+
+plain | Spaces and a semicolon:
+color:#268bd2 | blue
+plain | .
+
+plain | Styles inside:
+color:#859900 | green
+bold+color:#859900 | bold
+color:#859900 |  and
+color:#859900+math | x
+plain | .
+
+plain | Inside bold:
+bold+color:#6c71c4 | violet
+plain | .
+
+plain | Over a soft break:
+color:#d33682 | two lines
+plain | .

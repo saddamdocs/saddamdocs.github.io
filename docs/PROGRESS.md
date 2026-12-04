@@ -238,10 +238,32 @@ rows, upright month names (PR #31); then the neighbouring days and the stripes l
 accepted M9 with those changes; tagged `m9` on their merge (PR #32). Released as `v0.5.0`; Felipe
 deployed it to stable on 4 December 2026.
 
+## M10: math, text colour and PDF
+
+Branch `m10-math-color-pdf`. PLAN 4.10, 4.11, 4.14: KaTeX widgets, the colour span and its tool,
+and the print view built by markdown-it, held to the editor's reading by a parity list.
+
+| #   | Task                                                                                                                      | State |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 1   | Dependencies (KaTeX, markdown-it, highlight.js); `math/katex.ts`: KaTeX and its fonts on demand, precached, in the budget | done  |
+| 2   | Math in live preview: inline and block widgets, the error in red with a tooltip, math in drawn tables; goldens            | done  |
+| 3   | The colour span in live preview: tags hidden, the colour as a decoration, the rejected shapes as dim source; goldens      | done  |
+| 4   | The colour tool (`editor/color.ts`): apply, change, remove, line by line; the palette, its button and Alt+T; unit tests   | done  |
+| 5   | `print/renderHtml.ts`: markdown-it and its rules; `tests/fixtures/parity/` read by the editor's parser and the renderer   | done  |
+| 6   | The print flow (`print/print.ts`, `print.css`): Ctrl+P and the tab menu, vault images, KaTeX, highlight.js, `afterprint`  | done  |
+| 7   | UI tests (math, colour, Alt+T, Ctrl+P), the kitchen-sink note with math and colour, screenshots                           | done  |
+| 8   | Docs (ARCHITECTURE, DECISIONS, MANUAL_TESTS) and gate                                                                     | done  |
+
+At the gate: unit tests 642, UI tests 133 (`math.spec.ts`, `print.spec.ts` and `color.spec.ts`
+new), all passing; the parity list's 24 cases agree in both readers. The kitchen-sink screenshot
+baselines changed where the note now draws its formulas and red text. One deviation is recorded in
+DECISIONS for Felipe: a tall inline formula changes its line's height when revealed (PLAN 6.1
+rule 3). Waiting for Felipe: F-M10-1 to F-M10-7 on Fedora, the PDF of the kitchen-sink note
+included; W-M10-1 and W-M10-2 at the M11 gate.
+
 ## Next
 
-- M10: math, text colour and PDF (PLAN 7, M10 row; PLAN 4.10, 4.11, 4.14). Start on a branch
-  `m10-<name>`. Stable is on `v0.5.0`; next is on the same code.
+- M10 at its gate (above): Felipe's checks in MANUAL_TESTS. Stable is on `v0.5.0`.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before

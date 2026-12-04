@@ -1,0 +1,5 @@
+plain | Text first.
+
+rule |
+
+plain | title: not front matter

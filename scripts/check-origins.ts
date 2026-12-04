@@ -22,6 +22,14 @@ const ALLOWED: readonly { readonly prefix: string; readonly why: string }[] = [
     why: 'documentation link inside a Workbox error message',
   },
   {
+    prefix: 'https://github.com/highlightjs/highlight.js/',
+    why: 'documentation links inside highlight.js console warnings (the print chunk)',
+  },
+  {
+    prefix: 'http://${',
+    why: 'markdown-it and linkify-it put `http://` before a `www.` address written in the note, to make that link in the PDF; no origin of their own, never fetched',
+  },
+  {
     prefix: 'https://*.firebasedatabase.app',
     why: 'the connect-src wildcard of the content security policy (PLAN 5.9 rule 1)',
   },

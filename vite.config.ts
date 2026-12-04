@@ -141,6 +141,31 @@ function markdownWithoutHtml(): Plugin {
   };
 }
 
+/**
+ * Keeps only the WOFF2 files of KaTeX's fonts (PLAN 4.10, M10). KaTeX's style sheet offers each
+ * font as WOFF2, WOFF and TrueType; Chromium always takes WOFF2, so the other two would be built
+ * into `dist/` for nothing (about 1 MB that is never precached or fetched). The plugin removes
+ * them from the `src` lists before Vite resolves the URLs.
+ *
+ * @returns A Vite plugin. The build fails if KaTeX's style sheet changes shape and a WOFF or
+ *   TrueType source is left behind, so the removal cannot silently stop working.
+ */
+function katexWoff2Only(): Plugin {
+  return {
+    name: 'tamandua-katex-woff2-only',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.includes('/katex/dist/') || !id.split('?')[0]?.endsWith('.css')) return null;
+      const out = code.replace(
+        /,\s*url\([^)]*\.(?:woff|ttf)\)\s*format\("(?:woff|truetype)"\)/g,
+        '',
+      );
+      if (/\.(?:woff|ttf)\)/.test(out)) throw new Error(`${id}: a WOFF or TTF source is left`);
+      return { code: out, map: null };
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const useEmulator = mode === 'emulator' || mode === 'development';
   const channelName: ChannelName = useEmulator ? 'next' : (mode as ChannelName);
@@ -166,6 +191,10 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       target: 'es2022',
       sourcemap: false,
+      // Fonts are never inlined as `data:` URLs: the content security policy allows fonts from
+      // 'self' only (PLAN 5.9 rule 1), so an inlined font would be refused. KaTeX's smallest
+      // font is 3.6 KB, under Vite's 4 KB default. Other assets keep the default.
+      assetsInlineLimit: (file) => (/\.(?:woff2?|ttf|otf)$/.test(file) ? false : undefined),
     },
     preview: {
       host: '127.0.0.1',
@@ -176,6 +205,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       stubProbe(channelName === 'stable'),
       markdownWithoutHtml(),
+      katexWoff2Only(),
       htmlPlaceholders({
         CSP: csp,
         APP_NAME: def.appName,

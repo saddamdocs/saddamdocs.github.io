@@ -1,0 +1,17 @@
+bold | Bold
+bold+math | x
+bold |  math
+plain |  and
+italic | italic
+italic+math | y
+plain | .
+
+plain | Math wins over emphasis inside it:
+math | **a**
+plain | .
+
+plain | A link with math:
+link | the
+link+math | x
+link |  link
+plain | .

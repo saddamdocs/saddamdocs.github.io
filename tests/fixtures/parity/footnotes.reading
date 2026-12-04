@@ -1,0 +1,18 @@
+plain | A reference
+footnote | 1
+plain |  and another
+footnote | note
+plain | .
+
+footnote-def | 1
+plain |  The first footnote, with
+bold | bold
+plain | .
+
+footnote-def | note
+plain |
+link | https://example.org
+
+plain | An undefined one
+footnote | none
+plain |  still shows.

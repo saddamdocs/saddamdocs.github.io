@@ -77,6 +77,9 @@ export const livePreviewTheme = EditorView.theme({
     textUnderlineOffset: '3px',
   },
   '.cm-lp-html': { color: 'var(--text-muted)' },
+  // Coloured text (PLAN 4.14): its colour comes from the mark's own style; whatever is drawn
+  // inside it (bold, a link, revealed markers, a formula) takes that colour too.
+  '.cm-lp-color *': { color: 'inherit' },
   '.cm-lp-footnote': {
     fontSize: '0.75em',
     position: 'relative',
@@ -214,6 +217,27 @@ export const livePreviewTheme = EditorView.theme({
     fontWeight: '700',
     color: 'var(--heading)',
     backgroundColor: 'var(--panel)',
+  },
+  // Math (PLAN 4.10): KaTeX's own sizes; the source while KaTeX loads, red when it cannot be read.
+  '.cm-lp-math': { color: 'var(--text)' },
+  '.cm-lp-math-block': {
+    display: 'block',
+    textAlign: 'center',
+    paddingBlock: '6px',
+    overflowX: 'auto',
+    overflowY: 'hidden',
+  },
+  '.cm-lp-math-pending': { color: 'var(--text-muted)' },
+  '.cm-lp-math-error': { color: 'var(--danger)', cursor: 'help' },
+  '.cm-lp-math-block.cm-lp-math-pending, .cm-lp-math-block.cm-lp-math-error': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: `${String(CODE_SIZE_EM)}em`,
+    whiteSpace: 'pre-wrap',
+  },
+  // A formula's source while the cursor is in it.
+  '.cm-lp-math-source-line': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: `${String(CODE_SIZE_EM)}em`,
   },
   // A horizontal rule: a 1 px line across the empty line its hidden source leaves.
   '.cm-lp-hr': {

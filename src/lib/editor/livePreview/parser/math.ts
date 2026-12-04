@@ -1,6 +1,7 @@
 /**
  * Math (PLAN 4.10): `$...$` inline and `$$...$$` as a block. Only the syntax tree is built here;
- * KaTeX draws the formulas in M10.
+ * KaTeX draws the formulas (`widgets/math.ts`). The print renderer reads math by the same rules
+ * (`print/renderHtml.ts`), and the parity list holds both to them.
  *
  * Inline rules: a `$` opens only when the next character is not a space, and closes only when the
  * previous character is not a space and the next is not a digit, so "It costs $5 and $10" stays
@@ -9,7 +10,8 @@
  * inside code"). `$$...$$` inside a paragraph is inline math with two-character markers.
  *
  * Block rule: a line that starts with `$$` (after at most three spaces) opens a block, which runs to
- * the next line ending in `$$`, or to the end of the note if none, as an unclosed code fence does.
+ * the next line ending in `$$`, or, as an unclosed code fence does, to the end of the note or of
+ * the list item or quote that holds it.
  * `$$ x $$` on one line is a one-line block.
  *
  * Nodes: `InlineMath` (children `InlineMathMark`, `MathText`), `BlockMath` (children
@@ -74,6 +76,10 @@ function parseBlockMath(cx: BlockContext, line: Line): boolean {
   let textFrom = from + 2;
   let to = cx.lineStart + line.text.length;
   while (cx.nextLine()) {
+    // The list item or quote that holds the block ended: so does the block, as a fence does.
+    // `Line.depth` (how many of the open containers this line continues) is a field of the pinned
+    // @lezer/markdown that its types leave out; its own fence parser makes this same check.
+    if ((line as Line & { readonly depth: number }).depth < cx.depth) break;
     const close = closingAtEnd(line.text, line.pos);
     if (close >= 0) {
       const closeFrom = cx.lineStart + close;
@@ -90,6 +96,18 @@ function parseBlockMath(cx: BlockContext, line: Line): boolean {
   if (textFrom >= 0 && to > textFrom) children.push(cx.elt('MathText', textFrom, to));
   cx.addElement(cx.elt('BlockMath', from, to, children));
   return true;
+}
+
+/**
+ * The TeX of a block formula: its `MathText`, without the quote markers that begin its lines when
+ * the block sits in a quote (they are the quote's syntax, not the formula's).
+ *
+ * @param text - The `MathText` node's text.
+ * @param quoted - Whether the block lies inside a quote.
+ * @returns The TeX for KaTeX.
+ */
+export function blockMathTex(text: string, quoted: boolean): string {
+  return quoted ? text.replace(/^[ \t]*(?:>[ \t]?)+/gm, '') : text;
 }
 
 /** The math extension for the Markdown parser. */
