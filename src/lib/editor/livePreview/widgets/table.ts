@@ -3,8 +3,8 @@
  * while the cursor is outside it: a header row, the body rows, and each column's alignment.
  *
  * Cells come from the syntax tree as runs of text with classes (`tableModel`), so their bold,
- * italic, strikethrough, highlight, code and links look as they do in the text, and inline math is
- * drawn by KaTeX (`MathWidget`). Nothing of the note is ever parsed as HTML: every other run
+ * italic, strikethrough, highlight, code, links and coloured text look as they do in the text, and
+ * inline math is drawn by KaTeX (`MathWidget`). Nothing of the note is ever parsed as HTML: every other run
  * becomes a text node.
  *
  * A click on a cell puts the cursor in that cell's source (`blocks.ts` handles the click), which
@@ -21,6 +21,7 @@ import { WidgetType } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { externalHref, linkDestination } from '../../linkOpening.ts';
 import { MathWidget } from './math.ts';
+import { colorOfTag } from '../parser/colorSpan.ts';
 
 /** A piece of a cell's text and the classes it is drawn with. */
 export interface Run {
@@ -33,6 +34,8 @@ export interface Run {
   readonly link?: string;
   /** On inline math only: the TeX between the delimiters; `text` is the whole source. */
   readonly math?: string;
+  /** Inside a colour span (PLAN 4.14): its validated `#rrggbb` colour. */
+  readonly color?: string;
 }
 
 /** One cell: its runs, and where its content starts in the document. */
@@ -65,12 +68,21 @@ const CELL_STYLES: Readonly<Record<string, string>> = {
 };
 
 /** Syntax that is dropped from a cell's text: the markers of the styles above. */
-const CELL_MARKS = new Set(['EmphasisMark', 'CodeMark', 'StrikethroughMark', 'HighlightMark']);
+const CELL_MARKS = new Set([
+  'EmphasisMark',
+  'CodeMark',
+  'StrikethroughMark',
+  'HighlightMark',
+  'ColorTag',
+]);
 
 /** Nodes drawn as their source text, unstyled: images are not drawn inside a table. */
 const CELL_SOURCE = new Set(['Image']);
 
-/** Appends the runs of `from..to` inside `node`, children styled by their kind. */
+/**
+ * Appends the runs of `from..to` inside `node`, children styled by their kind. `link` and `color`
+ * are those of an enclosing link and colour span.
+ */
 function collectRuns(
   state: EditorState,
   node: SyntaxNode,
@@ -79,11 +91,16 @@ function collectRuns(
   classes: readonly string[],
   out: Run[],
   link?: string,
+  color?: string,
 ): void {
   const push = (a: number, b: number, cls: readonly string[], href = link): void => {
     if (b <= a) return;
-    const text = state.sliceDoc(a, b);
-    out.push(href === undefined ? { text, classes: cls } : { text, classes: cls, link: href });
+    out.push({
+      text: state.sliceDoc(a, b),
+      classes: cls,
+      ...(href === undefined ? {} : { link: href }),
+      ...(color === undefined ? {} : { color }),
+    });
   };
   /** The address a link node opens, or '' when it is never followed. */
   const hrefOf = (node: SyntaxNode): string => {
@@ -111,7 +128,14 @@ function collectRuns(
         text: state.sliceDoc(child.from, child.to),
         classes,
         math: tex === null ? '' : state.sliceDoc(tex.from, tex.to),
+        ...(color === undefined ? {} : { color }),
       });
+      continue;
+    }
+    if (name === 'ColorSpan') {
+      const tag = child.getChild('ColorTag');
+      const spanColor = tag === null ? null : colorOfTag(state.sliceDoc(tag.from, tag.to));
+      collectRuns(state, child, child.from, child.to, classes, out, link, spanColor ?? color);
       continue;
     }
     if (name === 'Link') {
@@ -122,7 +146,7 @@ function collectRuns(
       const linkClasses = [...classes, 'cm-lp-link'];
       const href = hrefOf(child);
       if (open !== undefined && close !== undefined) {
-        collectRuns(state, child, open.to, close.from, linkClasses, out, href);
+        collectRuns(state, child, open.to, close.from, linkClasses, out, href, color);
       } else {
         push(child.from, child.to, linkClasses, href);
       }
@@ -148,6 +172,7 @@ function collectRuns(
       style === undefined ? classes : [...classes, style],
       out,
       link,
+      color,
     );
   }
   push(at, to, classes);
@@ -223,7 +248,7 @@ export function tableModel(state: EditorState, table: SyntaxNode): TableModel {
 
 /** The drawn text of a model, without positions: two tables with equal keys draw the same. */
 function modelKey(model: TableModel): string {
-  const cell = (c: Cell): unknown => c.runs.map((r) => [r.text, r.classes, r.link]);
+  const cell = (c: Cell): unknown => c.runs.map((r) => [r.text, r.classes, r.link, r.color]);
   return JSON.stringify([model.align, model.header.map(cell), model.rows.map((r) => r.map(cell))]);
 }
 
@@ -272,13 +297,17 @@ export class TableWidget extends WidgetType {
       if (align !== null && align !== undefined) el.style.textAlign = align;
       for (const run of cell.runs) {
         if (run.math !== undefined) {
-          el.append(new MathWidget(run.math, false, run.text, this.ready).toDOM());
-        } else if (run.classes.length === 0 && run.link === undefined) {
+          const math = new MathWidget(run.math, false, run.text, this.ready).toDOM();
+          if (run.color !== undefined) math.style.color = run.color;
+          el.append(math);
+        } else if (run.classes.length === 0 && run.link === undefined && run.color === undefined) {
           el.append(document.createTextNode(run.text));
         } else {
           const span = document.createElement('span');
           span.className = run.classes.join(' ');
           span.textContent = run.text;
+          // A validated `#rrggbb` from the parser (PLAN 4.14), set as a style property.
+          if (run.color !== undefined) span.style.color = run.color;
           if (run.link !== undefined) {
             span.dataset.link = '';
             span.dataset.href = run.link;

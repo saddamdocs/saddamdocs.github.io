@@ -77,6 +77,9 @@ export const livePreviewTheme = EditorView.theme({
     textUnderlineOffset: '3px',
   },
   '.cm-lp-html': { color: 'var(--text-muted)' },
+  // Coloured text (PLAN 4.14): its colour comes from the mark's own style; whatever is drawn
+  // inside it (bold, a link, revealed markers, a formula) takes that colour too.
+  '.cm-lp-color *': { color: 'inherit' },
   '.cm-lp-footnote': {
     fontSize: '0.75em',
     position: 'relative',

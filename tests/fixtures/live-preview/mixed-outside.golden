@@ -1,4 +1,5 @@
 widget(math:inline) 1:23-1:28 "$x^2$"
+mark 1:61-1:73 .cm-lp-color "red **bold**" [color: #dc322f]
 mark 1:65-1:73 .cm-lp-strong "**bold**"
 hide 1:65-1:67 "**"
 hide 1:71-1:73 "**"
