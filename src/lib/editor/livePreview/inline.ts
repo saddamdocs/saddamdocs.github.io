@@ -12,7 +12,7 @@
  *   the composition ends.
  *
  * Talks to: `@codemirror/view`, `@codemirror/language`, `buildInline.ts`, `blocks.ts`,
- * `freeze.ts`, `theme.ts`.
+ * `freeze.ts`, `theme.ts`, `widgets/math.ts` (formulas drawn again once KaTeX has loaded).
  */
 
 import { syntaxHighlighting, syntaxTree } from '@codemirror/language';
@@ -28,6 +28,7 @@ import { blockPreview } from './blocks.ts';
 import { buildInline } from './buildInline.ts';
 import { dragFreeze, freezeChanged, revealingSelection } from './freeze.ts';
 import { livePreviewTheme, previewHighlight } from './theme.ts';
+import { katexReady, katexReadyNotifier } from './widgets/math.ts';
 
 /** Asks the plugin to rebuild (after the end of a composition). */
 const refresh = StateEffect.define<null>();
@@ -65,7 +66,7 @@ class InlinePreview implements PluginValue {
     const effects = update.transactions.flatMap((tr) => tr.effects);
     const frozen = revealingSelection(update.state) !== update.state.selection;
     if (
-      effects.some((e) => e.is(refresh)) ||
+      effects.some((e) => e.is(refresh) || e.is(katexReady)) ||
       freezeChanged(effects) ||
       update.docChanged ||
       update.viewportChanged ||
@@ -106,6 +107,7 @@ export function inlinePreview(): Extension {
     dragFreeze(),
     blockPreview(),
     Prec.lowest(inlinePreviewPlugin),
+    katexReadyNotifier,
     livePreviewTheme,
     syntaxHighlighting(previewHighlight),
   ];

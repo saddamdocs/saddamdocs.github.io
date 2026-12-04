@@ -75,6 +75,17 @@ describe('the table model (PLAN 4.2, "Table")', () => {
     expect(texts(model.rows[1] ?? [])).toEqual(['short', '', '']);
     expect(texts(model.rows[2] ?? [])).toEqual(['one', 'two', 'three']);
   });
+  it('keeps formulas and coloured text in cells (PLAN 6.1, 4.14)', () => {
+    const s = stateOf(
+      '| A | B |\n| - | - |\n| $x^2$ | <span style="color:#DC322F">red **b**</span> |\n',
+    );
+    const row = tableModel(s, find(s, 'Table')).rows[0] ?? [];
+    expect(row[0]?.runs).toEqual([{ text: '$x^2$', classes: [], math: 'x^2' }]);
+    expect(row[1]?.runs).toEqual([
+      { text: 'red ', classes: [], color: '#dc322f' },
+      { text: 'b', classes: ['cm-lp-strong'], color: '#dc322f' },
+    ]);
+  });
   it('knows where each cell starts, for clicks', () => {
     const cell = model.rows[0]?.[1];
     expect(cell === undefined ? '' : state.sliceDoc(cell.from, cell.from + 6)).toBe('`code`');
@@ -177,6 +188,12 @@ describe('rebuilding only what an edit reached (PLAN 6.1, "Performance")', () =>
     '| - |',
     '| 3 |',
     '',
+    '$$',
+    'x^2',
+    '$$',
+    '',
+    '- $$y$$',
+    '',
     'End.',
   ].join('\n');
   const host: ImageHost = {
@@ -200,6 +217,8 @@ describe('rebuilding only what an edit reached (PLAN 6.1, "Performance")', () =>
     'a',
     ' ',
     '#',
+    '$',
+    '$$',
   ];
 
   it.each([7, 1234, 99991, 31337, 271828])(

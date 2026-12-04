@@ -1,0 +1,23 @@
+plain | Inline
+link | a link
+plain |  and
+link | with title
+plain | .
+
+plain | Bare
+link | https://example.org/path?q=1
+plain |  and
+link | www.example.com
+plain |  and
+link | https://example.com
+plain | .
+
+plain | Defined
+link | reference
+plain |  and
+link | ref
+plain | , undefined [nothing] and [[wikilink]].
+
+plain | Plain example.org is not a link;
+link | a@example.org
+plain |  is.

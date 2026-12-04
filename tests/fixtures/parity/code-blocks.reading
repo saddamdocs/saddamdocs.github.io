@@ -1,0 +1,5 @@
+code-block | const x = 1; // **not bold**
+
+code-block | indented code $x$
+
+plain | Text.

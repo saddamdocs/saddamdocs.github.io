@@ -1,6 +1,6 @@
 /**
- * The block decorations of live preview (PLAN 4.2, 6.1 "Two decoration providers"): images and
- * rendered tables, the elements that may change vertical layout. CodeMirror takes decorations
+ * The block decorations of live preview (PLAN 4.2, 6.1 "Two decoration providers"): images,
+ * rendered tables and block formulas, the elements that may change vertical layout. CodeMirror takes decorations
  * that change line heights or replace line breaks only from the state, so they come from a state
  * field around the pure `buildBlocks`, which the golden tests call directly.
  *
@@ -10,17 +10,21 @@
  *   (PLAN 4.2: "Source line shown above the image").
  * - **Tables.** An untouched table is replaced by its rendered widget; while the cursor is inside,
  *   its source shows (in monospace, from `buildInline`). A click on a cell puts the cursor there.
- * - Block math is drawn in M10.
+ * - **Block math** (PLAN 4.2, 4.10). An untouched `$$` block that starts its line is replaced by
+ *   the formula, centred. While touched, its source shows and the formula stays drawn below it, so
+ *   the text does not jump when the cursor arrives. A block that starts after a list or quote
+ *   marker always shows its source with the formula below, so the marker stays visible.
  *
  * When the field rebuilds (PLAN 6.1, "Performance"): on a change to the document, only the
  * top-level blocks the edit reached (`updateAfterEdit`); on a change to the syntax tree alone (the
- * background parse), on `refreshBlocks` (the vault's images changed), or when the selection moves
- * into or out of an image or a table, everything. A cursor moving through ordinary text costs one
+ * background parse), on `refreshBlocks` (the vault's images changed), on `katexReady` (formulas
+ * can be drawn), or when the selection moves into or out of an image, a table or a block formula,
+ * everything. A cursor moving through ordinary text costs one
  * pass over the field's list of touchable ranges. During an input-method composition decorations
  * are only mapped (PLAN 4.2).
  *
  * Talks to: `@codemirror/state`, `@codemirror/view`, `@codemirror/language`, `reveal.ts`,
- * `freeze.ts`, `images.ts`, `widgets/image.ts`, `widgets/table.ts`.
+ * `freeze.ts`, `images.ts`, `widgets/image.ts`, `widgets/table.ts`, `widgets/math.ts`.
  */
 
 import { syntaxTree } from '@codemirror/language';
@@ -39,6 +43,8 @@ import { freezeChanged, revealingSelection } from './freeze.ts';
 import { imageHost, type ImageTarget } from './images.ts';
 import { isTouched } from './reveal.ts';
 import { ImageWidget, type ImageEntry } from './widgets/image.ts';
+import { blockMathTex } from './parser/math.ts';
+import { katexReady, MathWidget, mathReady } from './widgets/math.ts';
 import { TableWidget, tableModel } from './widgets/table.ts';
 
 /** What the builder needs besides the state. */
@@ -66,8 +72,8 @@ export interface BlockBuild {
 const HIDE = Decoration.replace({ lp: 'hide' });
 
 /**
- * Nodes that may hold an image or a table, so the walk enters them. Everything else (code,
- * front matter, HTML blocks, math, link definitions) is skipped with its children.
+ * Nodes that may hold an image, a table or a block formula, so the walk enters them. Everything
+ * else (code, front matter, HTML blocks, link definitions) is skipped with its children.
  */
 const CONTAINERS = new Set([
   'Document',
@@ -105,17 +111,19 @@ const TEXT_BLOCKS = new Set([
 const TABLE_CACHE_SIZE = 500;
 
 /**
- * Table widgets by the table's source text. A table's drawing depends only on its text, so a
- * table that did not change reuses its widget instead of being read again on every key press.
+ * Table widgets by the table's source text. A table's drawing depends only on its text (and on
+ * whether KaTeX has loaded, for formulas in cells), so a table that did not change reuses its
+ * widget instead of being read again on every key press.
  */
 const tableCache = new Map<string, TableWidget>();
 
 /** The widget of a table node, from the cache when its text is unchanged. */
 function tableWidget(state: EditorState, node: SyntaxNode): TableWidget {
-  const source = state.sliceDoc(node.from, node.to);
+  const ready = mathReady();
+  const source = `${ready ? '1' : '0'}${state.sliceDoc(node.from, node.to)}`;
   const cached = tableCache.get(source);
   if (cached !== undefined) return cached;
-  const widget = new TableWidget(tableModel(state, node));
+  const widget = new TableWidget(tableModel(state, node), ready);
   if (tableCache.size >= TABLE_CACHE_SIZE) tableCache.clear();
   tableCache.set(source, widget);
   return widget;
@@ -151,6 +159,51 @@ function inContainer(node: SyntaxNode): boolean {
       return true;
   }
   return false;
+}
+
+/**
+ * Whether an untouched block formula is drawn in place of its source: only when it starts its
+ * line. One that starts after a list or quote marker keeps its source, with the formula drawn
+ * below, so the marker stays visible.
+ *
+ * @param state - The editor state.
+ * @param node - A `BlockMath` node.
+ * @returns True when the formula replaces the block's lines while untouched.
+ */
+export function blockMathReplaced(state: EditorState, node: SyntaxNode): boolean {
+  const line = state.doc.lineAt(node.from);
+  return state.sliceDoc(line.from, node.from).trim() === '';
+}
+
+/** Whether a node lies inside a quote. */
+function inQuote(node: SyntaxNode): boolean {
+  for (let p = node.parent; p !== null; p = p.parent) if (p.name === 'Blockquote') return true;
+  return false;
+}
+
+/** A block formula: in place of its lines while untouched, below them while touched. */
+function blockMath(
+  state: EditorState,
+  selection: EditorSelection,
+  node: SyntaxNode,
+  out: Range<Decoration>[],
+  touchables: Touchable[],
+): void {
+  const text = node.getChild('MathText');
+  const source =
+    text === null ? '' : blockMathTex(state.sliceDoc(text.from, text.to), inQuote(node));
+  const widget = new MathWidget(source, true, state.sliceDoc(node.from, node.to), mathReady());
+  const from = state.doc.lineAt(node.from).from;
+  const to = state.doc.lineAt(node.to).to;
+  touchables.push({ from: node.from, to: node.to });
+  if (
+    blockMathReplaced(state, node) &&
+    !isTouched(state.doc, selection, node.from, node.to, 'block')
+  ) {
+    out.push(Decoration.replace({ widget, block: true }).range(from, to));
+    return;
+  }
+  out.push(Decoration.widget({ widget, block: true, side: 1 }).range(to));
 }
 
 /** Draws the images of one line. */
@@ -223,6 +276,10 @@ export function buildBlocks(
             Decoration.replace({ widget: tableWidget(state, node), block: true }).range(from, to),
           );
         }
+        return false;
+      }
+      if (ref.name === 'BlockMath') {
+        blockMath(state, selection, ref.node, out, touchables);
         return false;
       }
       // Text blocks are entered only when they may hold an image: walking every inline node of
@@ -453,7 +510,7 @@ const blockField = StateField.define<BlockState>({
       return { ...value, decorations: value.decorations.map(tr.changes), touchables };
     }
     if (
-      tr.effects.some((e) => e.is(refreshBlocks)) ||
+      tr.effects.some((e) => e.is(refreshBlocks) || e.is(katexReady)) ||
       tr.startState.facet(imageHost) !== tr.state.facet(imageHost)
     ) {
       return build(tr.state);

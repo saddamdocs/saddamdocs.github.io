@@ -1,0 +1,7 @@
+plain | Not supported: (x) and [y] stay text.
+
+plain | Over a soft break:
+math | a + b
+plain |  is one formula.
+
+plain | A dollar inside a word: US$ 5 and 5$ stay text.

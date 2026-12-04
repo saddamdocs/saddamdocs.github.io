@@ -4,14 +4,16 @@
   line on top; other tabs show muted text. Click activates, middle-click and the close button
   close. Tabs drag to reorder, to the other pane's tab bar, or onto a pane's body (see
   `EditorPane.svelte`); a gold bar shows where a dragged tab would land. The app's right-click menu
-  offers History, "Download as .md", "Split right" or "Move to the other pane", and Close; the
+  offers History, "Download as .md", "Export to PDF", "Split right" or "Move to the other pane", and Close; the
   Calendar tab (PLAN 4.8) has a calendar icon, and its menu only moves and closes it.
 
   After the tabs, a button makes a new note in a new tab. At the right end sit the text-colour
-  button (PLAN 4.14, shown disabled until M10) and the split button, which splits the view or
+  button, which opens the palette (`ColorPalette.svelte`) for the pane's selected text and is
+  disabled while none is selected (PLAN 4.14), and the split button, which splits the view or
   closes the split (PLAN 4.1, 4.6).
 
-  Talks to: `app/session.svelte.ts`, `ContextMenu.svelte`, `Icon.svelte`, `ui/drag.ts`, `strings.ts`.
+  Talks to: `app/session.svelte.ts`, `ColorPalette.svelte`, `ContextMenu.svelte`, `Icon.svelte`,
+  `ui/drag.ts`, `strings.ts`.
 -->
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
@@ -23,6 +25,7 @@
     transfer as transferText,
   } from '../strings.ts';
   import { CALENDAR_ID, type Pane } from '../workspace/model.ts';
+  import ColorPalette from './ColorPalette.svelte';
   import ContextMenu, { type MenuEntry } from './ContextMenu.svelte';
   import { TAB_DRAG_TYPE } from './drag.ts';
   import Icon from './Icon.svelte';
@@ -42,6 +45,10 @@
   let tabList: HTMLDivElement | undefined = $state();
 
   let split = $derived(session.workspace.panes.length > 1);
+  /** PLAN 4.14: the text-colour button works on selected text only. */
+  let hasSelection = $derived(session.paneHasSelection(index));
+  let paletteOpen = $derived(session.colorPalette?.pane === index);
+  let colorButton: HTMLButtonElement | undefined = $state();
 
   /** The position among the tabs for a drop at this pointer position: before the first tab whose
    * middle is to its right. */
@@ -97,6 +104,7 @@
           ? [
               { label: historyText.menu, run: () => session.openHistory(tabId) },
               { label: transferText.downloadMd, run: () => void session.downloadNote(itemId) },
+              { label: tabText.exportPdf, run: () => void session.printNote(itemId) },
               null,
             ]
           : []),
@@ -188,10 +196,18 @@
     <button
       type="button"
       class="tool"
-      title={tabText.textColor}
+      title={hasSelection ? tabText.textColor : tabText.textColorNoSelection}
       aria-label={tabText.textColor}
-      disabled
+      aria-haspopup="dialog"
+      aria-expanded={paletteOpen}
+      disabled={!hasSelection}
+      bind:this={colorButton}
       data-testid="text-color"
+      onclick={(e) => {
+        if (paletteOpen) session.closeColorPalette();
+        // A click from Enter or Space has no pointer detail.
+        else session.openColorPalette(index, e.detail === 0);
+      }}
     >
       <Icon name="text-color" size={16} />
     </button>
@@ -208,6 +224,15 @@
     </button>
   </div>
 </div>
+
+{#if paletteOpen}
+  <ColorPalette
+    anchor={colorButton}
+    keyboard={session.colorPalette?.keyboard === true}
+    onApply={(color: string | null) => session.applyTextColor(color)}
+    onClose={(refocus: boolean) => session.closeColorPalette(refocus)}
+  />
+{/if}
 
 {#if menu}
   <ContextMenu entries={menu.entries} x={menu.x} y={menu.y} onClose={() => (menu = null)} />

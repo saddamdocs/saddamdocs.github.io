@@ -1,0 +1,13 @@
+plain | Inline
+math | x^2
+plain |  and
+math | a+b
+plain |  in a sentence.
+
+plain | A formula with a $ sign:
+math | a \$ b
+plain | .
+
+plain | Accents in math:
+math | \text{ação}
+plain | .

@@ -1,0 +1,13 @@
+plain | Before
+
+math-block | \int_0^1 x\,dx
+
+math-block | E = mc^2
+
+plain | Text right before
+
+math-block | y
+
+plain | and right after.
+
+math-block | unclosed to the end

@@ -1,0 +1,9 @@
+math-block | x + 1
+
+plain | item
+
+math-block | y
+
+math-block | unclosed in a quote
+
+plain | After the quote.

@@ -125,6 +125,8 @@
             if (plain) session.notify(t.largeNote);
             else session.toggleTabMode(tabId);
           },
+          // PLAN 4.14: the text-colour button follows whether text is selected.
+          onSelection: (selected) => session.setNoteStatus(itemId, { selected }),
         },
         [
           imageHost.of(vaultImageHost(session.vault, itemId)),
@@ -137,7 +139,10 @@
       stopImages = redrawImagesOnChange(view, session.vault, itemId);
       editorView = view;
       view.scrollDOM.scrollTop = scroll;
-      session.setNoteStatus(itemId, { words: countWords(view.state.doc.toString()) });
+      session.setNoteStatus(itemId, {
+        words: countWords(view.state.doc.toString()),
+        selected: view.state.selection.ranges.some((r) => !r.empty),
+      });
       // Only the focused pane's editor takes the focus; a note just created has its name field
       // focused in the tree, so the focus stays there.
       if (session.renaming === null && session.workspace.focused === paneIndex) view.focus();

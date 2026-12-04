@@ -1,0 +1,5 @@
+plain | An image
+image | alt *text*
+plain |  inline.
+
+image | Only an image

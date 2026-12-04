@@ -146,10 +146,43 @@ export const tabs = {
   closeSplit: 'Close the split',
   moveToLeft: 'Move to the left pane',
   moveToRight: 'Move to the right pane',
-  textColor: 'Text colour (coming in M10)',
+  textColor: 'Text colour (Alt+T)',
+  textColorNoSelection: 'Text colour (Alt+T): select some text first',
+  exportPdf: 'Export to PDF',
   leftPane: 'Left pane',
   rightPane: 'Right pane',
   divider: 'Resize the panes',
+} as const;
+
+/** Texts of the text colour palette (PLAN 4.14). */
+export const textColor = {
+  label: 'Text colour',
+  names: {
+    yellow: 'Yellow',
+    orange: 'Orange',
+    red: 'Red',
+    magenta: 'Magenta',
+    violet: 'Violet',
+    blue: 'Blue',
+    cyan: 'Cyan',
+    green: 'Green',
+  },
+  custom: 'Custom colour',
+  customPlaceholder: '#rrggbb',
+  customHint: 'Six hex digits, with or without #',
+  apply: 'Apply',
+  remove: 'Remove colour',
+  nothingColoured: 'The selection has no text that can be coloured.',
+} as const;
+
+/** Texts of printing and Export to PDF (PLAN 4.11). */
+export const printText = {
+  failed: 'The note could not be prepared for printing: ',
+  /**
+   * The box of an image whose contents have not reached this device; a missing image and one from
+   * the internet print with live preview's texts (`images`).
+   */
+  imagePending: (path: string) => `Image not on this device yet: ${path}`,
 } as const;
 
 /** Texts of the calendar and the week chip (PLAN 4.8). English month and weekday names in version 1. */

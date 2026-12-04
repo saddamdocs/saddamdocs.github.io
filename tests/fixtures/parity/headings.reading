@@ -1,0 +1,10 @@
+plain | Heading
+bold | bold
+
+plain | Heading with
+math | x
+plain |  math
+
+plain | Setext
+
+plain | Closing hashes

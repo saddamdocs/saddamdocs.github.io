@@ -1,0 +1,19 @@
+plain | Named: <span style="color:red">x</span>
+
+plain | Three digits: <span style="color:#f00">x</span>
+
+plain | Single quotes: <span style='color:#dc322f'>x</span>
+
+plain | Two properties: <span style="color:#dc322f; font-weight:bold">x</span>
+
+plain | Other property: <span style="background:#dc322f">x</span>
+
+plain | Other attribute: <span class="a" style="color:#dc322f">x</span>
+
+plain | Nested: <span style="color:#dc322f">a <span style="color:#268bd2">b</span> c</span>
+
+plain | Unclosed: <span style="color:#dc322f">x
+
+plain | Upper-case tag: <SPAN style="color:#dc322f">x</SPAN>
+
+plain | Other tags: <b>bold?</b> <i>no</i>
