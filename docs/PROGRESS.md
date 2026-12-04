@@ -17,7 +17,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M6        | Accepted by Felipe on 3 December 2026, Fedora and Windows; tagged `m6`, released as `v0.3.0`         |
 | M7        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m7`, released as `v0.3.0`         |
 | M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`         |
-| M9        | Built; F-M9-1 changes made, waiting for Felipe's look at them                                        |
+| M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`         |
 | M10, M11  | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -234,12 +234,13 @@ week chip, the move at midnight, and Alt+C.
 At the gate (Felipe, 4 December 2026): F-M9-2 to F-M9-5, F-M9-7, F-M9-8 and W-M9-1 (Windows)
 passed; F-M9-6 (the next day) skipped for now. F-M9-1 asked for changes: larger or bolder days,
 fainter neighbouring days (below PLAN 4.9's contrast, a deviation recorded in DECISIONS), striped
-rows, upright month names. Made on branch `m9-calendar-look`.
+rows, upright month names (PR #31); then the neighbouring days and the stripes lighter still. He
+accepted M9 with those changes; tagged `m9` on their merge. Released as `v0.5.0`.
 
 ## Next
 
-- M9 gate: Felipe looks at the changed Calendar again (F-M9-1, `docs/screenshots/m9/`). On
-  acceptance, tag `m9`; then M10 (math, text colour and PDF).
+- Felipe runs "Deploy stable" in the stable repository with `v0.5.0`.
+- M10 (math, text colour and PDF), when Felipe says so.
 
 ## Blockers
 

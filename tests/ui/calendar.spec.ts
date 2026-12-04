@@ -142,9 +142,17 @@ test('the layout: twelve months, their week rows, the facts and the year switche
     'color',
     await colourOf(page, '--text-faint'),
   );
+  const band = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'color-mix(in srgb, var(--panel) 50%, var(--paper))';
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  });
   await expect(page.locator('[data-month="1"] tbody tr').nth(1)).toHaveCSS(
     'background-color',
-    await colourOf(page, '--panel'),
+    band,
   );
   await expect(page.locator('[data-month="1"] h3')).toHaveCSS('font-style', 'normal');
   await expect(page.getByTestId('calendar-facts')).toHaveText(
@@ -300,6 +308,24 @@ test('the Calendar tab: restored after a reload, in either pane, never replaced 
   await expect(page.locator('[data-pane="1"] [data-testid="calendar-view"]')).toBeVisible();
   await expect(page.locator('[data-pane="0"] .cm-content')).toBeVisible();
 
+  // The workspace saves a moment after a change (WORKSPACE_SAVE_DELAY_MS); wait for the split.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const open = indexedDB.open('tamandua-next');
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(new Error('open failed'));
+        });
+        const get = db.transaction('workspace').objectStore('workspace').get('current');
+        const record = await new Promise<{ value?: { panes?: unknown[] } } | undefined>(
+          (resolve) => (get.onsuccess = () => resolve(get.result as never)),
+        );
+        db.close();
+        return record?.value?.panes?.length ?? 0;
+      }),
+    )
+    .toBe(2);
   await page.reload();
   await expect(page.getByTestId('shell')).toBeVisible();
   await expect(page.locator('[data-pane="1"] [data-testid="calendar-view"]')).toBeVisible();
