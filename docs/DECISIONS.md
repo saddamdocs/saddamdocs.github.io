@@ -1243,6 +1243,10 @@ M6: the save on `pagehide` does not always finish before the page goes.
     menu prints the window as it is; the app does not intercept it.
 17. **The print code loads on first use**: markdown-it, highlight.js (its 36 common languages) and
     the renderer are one chunk of 95.5 KB gzipped, with 1.4 KB of CSS; both are precached.
+18. **Two entries on the origins allowlist** (`scripts/check-origins.ts`, PLAN 5.9 rule 4), both in
+    the print chunk and never fetched: highlight.js's documentation links on GitHub, printed in its
+    console warnings, and the template `http://${…}` with which markdown-it and linkify-it turn a
+    `www.` address written in the note into a link's address.
 
 ### Dependencies added in M10
 
