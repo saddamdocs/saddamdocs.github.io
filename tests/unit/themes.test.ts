@@ -70,6 +70,21 @@ describe('Tamanduá Light contrast (PLAN 4.9)', () => {
   });
 });
 
+describe('the faint text of the calendar (M9 gate, a PLAN 4.9 deviation)', () => {
+  it('is lighter than muted text, and stays readable on paper and on the striped rows', () => {
+    for (const [theme, floor] of [
+      [TAMANDUA_LIGHT, 2],
+      [SOLARIZED_LIGHT, 1.5],
+    ] as const) {
+      expect(contrast(theme['text-faint'], theme.paper)).toBeLessThan(
+        contrast(theme['text-muted'], theme.paper),
+      );
+      expect(contrast(theme['text-faint'], theme.paper)).toBeGreaterThanOrEqual(floor);
+      expect(contrast(theme['text-faint'], theme.panel)).toBeGreaterThanOrEqual(floor);
+    }
+  });
+});
+
 describe('the two themes (PLAN 4.9)', () => {
   it('set the same variables, each a #RRGGBB colour', () => {
     expect(Object.keys(SOLARIZED_LIGHT).sort()).toEqual(Object.keys(TAMANDUA_LIGHT).sort());
