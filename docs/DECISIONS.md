@@ -1269,8 +1269,8 @@ and palette. Precache: 3,818 KB of 5,120 KB (188 files). Fonts: 1,276 KB of 3,07
 - **A tall inline formula changes its line's height when revealed** (PLAN 6.1 rule 3 allows this
   only for images, tables and block math). KaTeX draws `$\frac{1}{2}$` taller than a line of text;
   shrinking it to fit would make it unreadable, and keeping its height while showing the source
-  would leave a gap. Most inline formulas (`$x^2$`) fit the line and do not move it. Felipe to
-  accept or reject at the gate.
+  would leave a gap. Most inline formulas (`$x^2$`) fit the line and do not move it. Felipe
+  accepted it at the M10 gate (5 December 2026).
 
 ### Copied from Obsidian, not verified against the screenshots
 
