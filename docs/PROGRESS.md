@@ -18,7 +18,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M7        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m7`, released as `v0.3.0`         |
 | M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`         |
 | M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`         |
-| M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`                              |
+| M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
 | M11       | Not started                                                                                          |
 
 ## M0: environment, skeleton and deploy
@@ -261,12 +261,12 @@ baselines changed where the note now draws its formulas and red text. One deviat
 DECISIONS for Felipe: a tall inline formula changes its line's height when revealed (PLAN 6.1
 rule 3). Merged in PR #34. Felipe ran F-M10-1 to F-M10-7 on Fedora and W-M10-1 and W-M10-2 on
 Windows on 5 December 2026, all passed, and accepted the deviation and M10; tagged `m10` on the
-merge of the acceptance PR. Not released yet: stable stays on `v0.5.0` until Felipe asks.
+merge of the acceptance PR (#35). Released as `v0.6.0`.
 
 ## Next
 
-- M10 accepted; M11 waits for Felipe's go. Stable is on `v0.5.0`; M10 can be released as `v0.6.0`
-  when Felipe asks.
+- Felipe runs "Deploy stable" in the stable repository with `v0.6.0`.
+- M11 (polish and release), when Felipe says so.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before
