@@ -1,7 +1,8 @@
 /**
  * Golden tests of live preview's decorations (PLAN 6.1, "How to check it"): every fixture in
  * `tests/fixtures/live-preview/` against the decoration list stored beside it (inline, then block
- * decorations when there are any), plus the reveal rule on its own.
+ * decorations when there are any, then callout boxes when there are any), plus the reveal rule on
+ * its own.
  *
  * Talks to: `src/lib/editor/livePreview/`, `src/lib/editor/language.ts`, the fixtures.
  */
@@ -15,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { markdownSupport } from '../../src/lib/editor/language.ts';
 import { buildBlocks } from '../../src/lib/editor/livePreview/blocks.ts';
 import { buildInline } from '../../src/lib/editor/livePreview/buildInline.ts';
+import { findCalloutBoxes } from '../../src/lib/editor/livePreview/calloutBoxes.ts';
 import type { ImageTarget } from '../../src/lib/editor/livePreview/images.ts';
 import { isTouched } from '../../src/lib/editor/livePreview/reveal.ts';
 
@@ -115,7 +117,14 @@ describe('live preview golden files (PLAN 6.1)', () => {
         buildBlocks(state, { selection: state.selection, resolve: fakeResolve }).decorations,
       );
       const head = inline === '\n' ? '' : inline;
-      const actual = blocks === '\n' ? inline : `${head}-- blocks --\n${blocks}`;
+      const withBlocks = blocks === '\n' ? inline : `${head}-- blocks --\n${blocks}`;
+      // Callout boxes (PLAN-ADDENDUM-1 7.1), only for fixtures that have any.
+      const boxes = findCalloutBoxes(state).map(
+        (b) =>
+          `box ${at(state, b.from)}-${at(state, b.to)} .${b.className} depth ${String(b.depth)}`,
+      );
+      const actual =
+        boxes.length === 0 ? withBlocks : `${withBlocks}-- boxes --\n${boxes.join('\n')}\n`;
       const goldenPath = join(DIR, file.replace(/\.md$/, '.golden'));
       if (process.env.UPDATE_GOLDEN === '1' || !existsSync(goldenPath)) {
         writeFileSync(goldenPath, actual);

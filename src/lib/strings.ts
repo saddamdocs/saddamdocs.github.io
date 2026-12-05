@@ -195,6 +195,12 @@ export const textColor = {
   nothingColoured: 'The selection has no text that can be coloured.',
 } as const;
 
+/** Callouts (PLAN-ADDENDUM-1 7.1). */
+export const calloutText = {
+  /** The title a new callout starts with, selected so typing replaces it. */
+  placeholderTitle: 'Title',
+} as const;
+
 /** Texts of printing and Export to PDF (PLAN 4.11). */
 export const printText = {
   failed: 'The note could not be prepared for printing: ',

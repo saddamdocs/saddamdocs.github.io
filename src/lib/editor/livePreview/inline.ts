@@ -26,6 +26,7 @@ import {
 } from '@codemirror/view';
 import { blockPreview } from './blocks.ts';
 import { buildInline } from './buildInline.ts';
+import { calloutBoxes } from './calloutBoxes.ts';
 import { dragFreeze, freezeChanged, revealingSelection } from './freeze.ts';
 import { livePreviewTheme, previewHighlight } from './theme.ts';
 import { katexReady, katexReadyNotifier } from './widgets/math.ts';
@@ -94,7 +95,7 @@ const inlinePreviewPlugin = ViewPlugin.fromClass(InlinePreview, {
 });
 
 /**
- * Live preview: inline and block decorations, the drag freeze, their theme and the syntax colours
+ * Live preview: inline and block decorations, callout boxes, the drag freeze, their theme and the syntax colours
  * that go with them.
  * The plugin has the lowest precedence: in CodeMirror, lower-precedence marks make the outer DOM
  * elements and are never split by higher-precedence ones, so a list piece of a fixed width stays
@@ -106,6 +107,8 @@ export function inlinePreview(): Extension {
   return [
     dragFreeze(),
     blockPreview(),
+    // PLAN-ADDENDUM-1 7.1: each callout's lines in one box.
+    calloutBoxes(),
     Prec.lowest(inlinePreviewPlugin),
     katexReadyNotifier,
     livePreviewTheme,

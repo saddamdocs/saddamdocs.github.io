@@ -42,6 +42,29 @@ const LIST_OFFSET_EM = 1;
  */
 const TASK_GAP_EM = 0.35;
 
+/** A callout's bar, in px (PLAN-ADDENDUM-1 7.1). */
+const CALLOUT_BAR_PX = 4;
+
+/** The space between a callout's bar and its text, in em. */
+const CALLOUT_INSET_EM = 0.75;
+
+/** The space above a callout's first line and below its last, in em. */
+const CALLOUT_PADDING_EM = 0.5;
+
+/** Each family's bar, tint and title colour, from the theme variables (`settings/themes.ts`). */
+const calloutFamilies: Record<string, Record<string, string>> = Object.fromEntries(
+  (['note', 'warning', 'quote'] as const).flatMap((family): [string, Record<string, string>][] => [
+    [
+      `.cm-lp-callout-${family}`,
+      {
+        '--callout-bar': `var(--callout-${family}-bar)`,
+        '--callout-bg': `var(--callout-${family}-bg)`,
+      },
+    ],
+    [`.cm-lp-callout-title-${family}`, { color: `var(--callout-${family}-title)` }],
+  ]),
+);
+
 /** One character of the code font, in em, for widths that match a marker's characters. */
 const COLUMN = `${String(MONO_ADVANCE_EM)}em`;
 
@@ -113,6 +136,20 @@ export const livePreviewTheme = EditorView.theme({
     borderInlineStart: '3px solid var(--accent)',
     marginInlineStart: `${String(LINE_PADDING_PX)}px`,
   },
+  // Callouts (PLAN-ADDENDUM-1 7.1): a box around the callout's lines (`calloutBoxes.ts`), the
+  // width of the text column, with a 4 px bar, a translucent tint (so a selection shows through,
+  // 6.1), rounded corners, and 0.5em above and below. The text of every line starts 0.75em right
+  // of the bar: the box's padding plus the line's own.
+  '.cm-lp-callout': {
+    marginInline: `${String(LINE_PADDING_PX)}px 2px`,
+    padding: `${String(CALLOUT_PADDING_EM)}em ${String(CALLOUT_INSET_EM)}em ${String(CALLOUT_PADDING_EM)}em calc(${String(CALLOUT_INSET_EM)}em - ${String(LINE_PADDING_PX)}px)`,
+    borderInlineStart: `${String(CALLOUT_BAR_PX)}px solid var(--callout-bar)`,
+    borderRadius: '4px',
+    backgroundColor: 'var(--callout-bg)',
+  },
+  ...calloutFamilies,
+  '.cm-lp-callout-title': { fontWeight: '700' },
+  '.cm-lp-callout-marker': { color: 'var(--text-muted)' },
   // Lists: the indentation, the marker and the space after it are set in the code font, each in a
   // box of a computed width, and the line hangs by the prefix's width (`--lp-hang`), so wrapped
   // lines start under the text (PLAN 4.2). The whole item is set in by `--list-offset`.
