@@ -698,3 +698,34 @@ card; opening the file as a note is M10f's work.
       what to change.
 - [x] **F-M10a-I The tab bar's colour.** At NEXT_URL, after the update, the tab bar has the
       sidebar's colour, and the active tab still stands out (lighter, with its gold line).
+
+## M10b: the editor's look (PLAN-ADDENDUM-1)
+
+At NEXT_URL in the installed "Tamanduá (next)" window, after "A new version is ready" → Reload.
+Screenshots of what to expect are in `docs/screenshots/m10b/`.
+
+### Fedora
+
+- [ ] **F-M10b-1 Selection in code.** Open a note with a code block (or the "Kitchen sink" note).
+      With the mouse, select from the paragraph above into the middle of the code block, as in
+      `docs/reference/highlighted_block_code.png`. The selected lines inside the block are darker
+      gold; unselected parts of the block look as before. Select across some `inline code` and a
+      `==highlight==`: the selection shows on them too. Repeat in Solarized Light (Settings →
+      Appearance).
+- [ ] **F-M10b-2 Lists.** Bullets, numbers and tasks start a little further right than paragraphs
+      (about one letter width more than before), at every nesting level and inside quotes. The text
+      of a task starts close to its checkbox. A long item still wraps under its own text. Check at
+      your usual size and after Alt+= a few times (Alt+0 resets).
+- [ ] **F-M10b-3 Checked items.** Tick a task: its text turns lighter green, bold and links
+      included; an unticked item nested under it stays dark.
+- [ ] **F-M10b-4 Strike through.** Settings → Editor → "Strike through checked items": checked
+      tasks are also struck through, at once. Ctrl+P → "Save as PDF": the PDF shows them lighter and
+      struck through, nested unticked items not. Turn it off again: the line goes.
+- [ ] **F-M10b-5 On the other device.** With sync on, the setting changed on one device applies on
+      the other.
+- [ ] **F-M10b-6 Nothing else changed.** Tab bar, sidebar, dialogs and the status bar look as at
+      M10a. Typing in a long note feels as before.
+
+### Windows (at the addendum's last gate)
+
+- [ ] **W-M10b-1** F-M10b-1 to F-M10b-4 in the installed window on Windows.
