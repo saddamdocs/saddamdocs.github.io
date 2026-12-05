@@ -1440,3 +1440,49 @@ Felipe accepted M10a on 5 December 2026: the menus, the colours, the selection s
 file-opening runs on Fedora and Windows, the aligned sidebar line and the tab bar's colour
 (MANUAL_TESTS M10a, all ticked). For F-M10a-G he gave no details beyond "accepted", so the wording
 of a permission prompt, if Brave shows one, is still unrecorded; M10f's gate asks again.
+
+## Addendum 1, M10b: the editor's look
+
+### Decisions
+
+1. **A1 6.1: two translucent theme variables, used only inside notes.** `--panel-note` and
+   `--highlight-note`, as `#RRGGBBAA` (Tamanduá Light `#D4AD6340` and `#E0A43A66`, Solarized Light
+   `#C1BEAB40` and `#E0A43A66`), draw code blocks, inline code, source-mode code, rendered table
+   headers, `==highlights==` and search matches. `--panel` and `--highlight` keep their opaque
+   values for everything outside notes and for print, whose paper is white. Front matter and a
+   table's source draw no background, so nothing changes there. A UI test reproduces
+   `highlighted_block_code.png`: with the old opaque backgrounds, the selected code block's pixels
+   stay `#F2E6CF` (and the test fails); now they are the translucent panel over the selection,
+   `#EACF9E`, in both themes, and likewise for inline code and a highlight.
+2. **A1 6.2: the list offset and the task gap are CSS variables of the live-preview theme**
+   (`--list-offset: 1em`, `--task-gap: 0.35em`, on `.cm-line`, from constants in
+   `livePreview/theme.ts`), not entries of `themes.ts`, which holds colours only. Measured before the
+   change: a bullet's text 1.2em right of a paragraph's, a number's 1.8em, and 1.4em from a
+   checkbox to its text (the box was three code columns wide). Now 2.2em, 2.8em and 0.35em, at
+   16 px and 24 px, inside quotes too. A drawn checkbox's box is 1em wide and stands where a
+   bullet's box would. With the cursor on a task's markers, the raw `- [ ] ` shows in code columns,
+   so the text moves right while they are revealed, as it did before (by more now: 3.6em against
+   1.35em); lines keep their height.
+3. **A1 6.3: checked tasks.** `--text-done` (`#778680`, Solarized `#93a1a1`) on the task's own text;
+   bold and links take it (`color: inherit` inside `.cm-lp-task-done`); user colours keep theirs
+   through their own inline style; code and highlights keep their backgrounds. The setting is
+   applied as one root variable, `--done-decoration` (`line-through` or `none`), read by the editor
+   and by print. In print a checked item's own text is wrapped in `<span class="task-text done">`,
+   so its colour and strike stop at nested items (on the `li`, a strike would cross them and could
+   not be undone by a child). Print lists also move 1em in (`padding-left` 2.6em); print already
+   had a 0.35em gap after its box.
+4. **The new setting and older versions.** `strikeCheckedItems` is a new key of the synced settings
+   item, off by default. v0.6.0's `parseSettings` is this one without the key (checked with
+   `git diff v0.6.0`), and it keeps unknown keys and writes them back (the PLAN 5.5 test), so an
+   older installed version leaves the setting as it found it. A unit test covers the default and a
+   rewrite; the appearance sync test now also checks that the setting reaches the other device.
+5. **Parity of the setting.** The strike-through changes no reading: it applies exactly where
+   `task-done` applies, through the same class in both. The new parity case pins that extent
+   (styles inside, nested items outside); the UI test checks the strike in the editor and in the
+   print page.
+
+### Typing budget (PLAN 8), measured on 5 December 2026
+
+The 10,000-line note, live preview, 150 key presses per place, as on 2 December. Work p95 9.3 ms at
+the start, 9.7 ms in the middle and 11.3 ms at the end (latency p95 17.7, 18.2 and 17.5 ms):
+unchanged, within the 16 ms budget.

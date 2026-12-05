@@ -1,0 +1,5 @@
+- [x] done with **bold**, a [link](https://e.org), `code`, ==mark== and <span style="color:#dc322f">red</span>
+  - [ ] open under it
+  - plain under it
+  - [x] done under it
+- [ ] open again

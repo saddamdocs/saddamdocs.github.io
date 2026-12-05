@@ -122,7 +122,8 @@ const sourceHighlight = HighlightStyle.define([
   { tag: tags.strong, fontWeight: '700', color: 'var(--heading)' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
-  { tag: tags.monospace, fontFamily: 'var(--font-mono)', backgroundColor: 'var(--panel)' },
+  // Translucent, so the selection shows through it (PLAN-ADDENDUM-1 6.1).
+  { tag: tags.monospace, fontFamily: 'var(--font-mono)', backgroundColor: 'var(--panel-note)' },
   { tag: tags.link, textDecoration: 'underline 2px var(--accent)' },
   { tag: tags.url, color: 'var(--text-muted)' },
   {

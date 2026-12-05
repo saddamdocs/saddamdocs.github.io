@@ -3,6 +3,11 @@
  *
  * - Contrast: in Tamanduá Light, every text colour on every light background, plus `--on-dark` and
  *   `--accent` on `--dark`, and `--dark` on `--accent`, reaches WCAG AA (4.5:1).
+ * - The translucent backgrounds inside notes (PLAN-ADDENDUM-1 6.1) look like their opaque twins
+ *   over the page, within one unit per channel, in both themes; and in Tamanduá Light text keeps
+ *   its contrast on them, over the page and over the selection.
+ * - Checked tasks' `--text-done` (addendum 6.3) reaches 3:1 on the page and on the translucent
+ *   code background, a deliberate exception to 4.5:1; highlights are left out (Felipe, M10a gate).
  * - Both themes set every variable.
  * - No colour value appears in the app's code outside `themes.ts` (CLAUDE.md: colours only in
  *   themes.ts), so a theme change reaches every part of the interface; overlays and shadows are
@@ -51,6 +56,43 @@ const BACKGROUNDS: ThemeVariable[] = [
   'selection',
   'highlight',
 ];
+/** A colour as its three channels, 0 to 255. */
+function channels(hex: string): number[] {
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+}
+
+/** A `#RRGGBBAA` colour painted over an opaque `#RRGGBB` one, as `#rrggbb`. */
+function over(top: string, under: string): string {
+  const alpha = parseInt(top.slice(7, 9), 16) / 255;
+  const below = channels(under);
+  return (
+    '#' +
+    channels(top)
+      .map((c, i) =>
+        Math.round(c * alpha + (below[i] ?? 0) * (1 - alpha))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+/** The translucent backgrounds inside notes and the opaque colour each must look like. */
+const NOTE_BACKGROUNDS: [ThemeVariable, ThemeVariable][] = [
+  ['panel-note', 'panel'],
+  ['highlight-note', 'highlight'],
+];
+
+/** Text that must keep 4.5:1 while selected; the rest of `TEXTS` keeps 3:1 (addendum 6.1). */
+const STRONG_TEXTS: ThemeVariable[] = [
+  'text',
+  'heading',
+  'code-keyword',
+  'code-title',
+  'code-type',
+  'code-builtin',
+];
+
 const PAIRS: [ThemeVariable, ThemeVariable][] = [
   ...TEXTS.flatMap((fg) => BACKGROUNDS.map((bg): [ThemeVariable, ThemeVariable] => [fg, bg])),
   ['on-dark', 'dark'],
@@ -67,6 +109,41 @@ describe('Tamanduá Light contrast (PLAN 4.9)', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
     // PLAN 4.9: dark green reaches 11.7:1 on paper.
     expect(contrast(TAMANDUA_LIGHT.text, TAMANDUA_LIGHT.paper)).toBeCloseTo(11.7, 1);
+  });
+});
+
+describe('translucent backgrounds inside notes (PLAN-ADDENDUM-1 6.1)', () => {
+  it.each([
+    ['Tamanduá Light', TAMANDUA_LIGHT],
+    ['Solarized Light', SOLARIZED_LIGHT],
+  ] as const)('look like their opaque twins over the page in %s', (_, theme) => {
+    for (const [note, opaque] of NOTE_BACKGROUNDS) {
+      const seen = channels(over(theme[note], theme.paper));
+      const want = channels(theme[opaque]);
+      for (const [i, c] of seen.entries())
+        expect(Math.abs(c - (want[i] ?? 0)), `${note} channel ${String(i)}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  const pairs = TEXTS.flatMap((fg) => NOTE_BACKGROUNDS.map(([bg]) => [fg, bg] as const));
+  it.each(pairs)('--%s on --%s over the page reaches 4.5:1', (fg, bg) => {
+    const t = TAMANDUA_LIGHT;
+    expect(contrast(t[fg], over(t[bg], t.paper))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(pairs)('--%s on --%s over the selection keeps its limit', (fg, bg) => {
+    const t = TAMANDUA_LIGHT;
+    const limit = STRONG_TEXTS.includes(fg) ? 4.5 : 3;
+    expect(contrast(t[fg], over(t[bg], t.selection))).toBeGreaterThanOrEqual(limit);
+  });
+});
+
+describe('checked tasks (PLAN-ADDENDUM-1 6.3, a deliberate exception)', () => {
+  it('reach 3:1 on the page and on code inside notes, and stay lighter than body text', () => {
+    const t = TAMANDUA_LIGHT;
+    expect(contrast(t['text-done'], t.paper)).toBeCloseTo(3.6, 1);
+    expect(contrast(t['text-done'], over(t['panel-note'], t.paper))).toBeGreaterThanOrEqual(3);
+    expect(contrast(t['text-done'], t.paper)).toBeLessThan(contrast(t['text-muted'], t.paper));
   });
 });
 
@@ -103,7 +180,10 @@ describe('the two themes (PLAN 4.9)', () => {
     for (const theme of [TAMANDUA_LIGHT, SOLARIZED_LIGHT]) {
       for (const [name, value] of Object.entries(theme)) {
         if (name.endsWith('-weight')) continue;
-        expect(value, name).toMatch(/^#[0-9A-Fa-f]{6}$/);
+        // Backgrounds inside notes carry an alpha (PLAN-ADDENDUM-1 6.1).
+        expect(value, name).toMatch(
+          name.endsWith('-note') ? /^#[0-9A-Fa-f]{8}$/ : /^#[0-9A-Fa-f]{6}$/,
+        );
       }
     }
   });

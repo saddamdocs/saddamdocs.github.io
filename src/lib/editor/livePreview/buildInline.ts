@@ -278,10 +278,16 @@ function gap(c: Collector, from: number, to: number): number {
 /**
  * Gives a list line a hanging indent as wide as its prefix (indentation, marker and the space
  * after it), so wrapped lines start under the item's text (PLAN 4.2). Every piece of the prefix is
- * set in the code font, so its width in columns is its width on screen.
+ * set in the code font, so its width in columns is its width on screen; a drawn checkbox and the
+ * gap after it are added as CSS lengths.
  */
-function hang(c: Collector, lineFrom: number, columns: number): void {
-  c.line(lineFrom, 'cm-lp-list-line', `--lp-hang: ${emWidth(columns)}`);
+function hang(c: Collector, lineFrom: number, columns: number, extra = ''): void {
+  const lengths = [...(columns > 0 || extra === '' ? [emWidth(columns)] : []), extra].filter(
+    (l) => l !== '',
+  );
+  const width =
+    lengths.length === 1 && extra === '' ? (lengths[0] ?? '') : `calc(${lengths.join(' + ')})`;
+  c.line(lineFrom, 'cm-lp-list-line', `--lp-hang: ${width}`);
 }
 
 /** A list marker: the bullet or number, the task checkbox, and the hanging indent of its line. */
@@ -298,22 +304,26 @@ function listMark(c: Collector, mark: SyntaxNode): void {
     const textFrom = skipSpaces(c.state, taskMarker.to, line.to);
     const checked = c.state.sliceDoc(taskMarker.from + 1, taskMarker.from + 2) !== ' ';
     if (checked) c.mark(textFrom, task.to, 'cm-lp-task-done');
-    let columns = indent;
     if (c.touched(mark.from, taskMarker.to, 'inline')) {
+      let columns = indent;
       columns += piece(c, mark.from, mark.to, 'cm-lp-list-mark');
       columns += gap(c, mark.to, taskMarker.from);
       piece(c, taskMarker.from, taskMarker.to, 'cm-lp-list-mark');
-    } else {
-      // The bullet of a task is hidden; the checkbox takes its place.
-      c.hide(mark.from, taskMarker.from);
-      c.widget(
-        taskMarker.from,
-        taskMarker.to,
-        Decoration.replace({ widget: new CheckboxWidget(checked) }),
-      );
+      columns += taskMarker.to - taskMarker.from + gap(c, taskMarker.to, textFrom);
+      hang(c, line.from, columns);
+      return;
     }
-    columns += taskMarker.to - taskMarker.from + gap(c, taskMarker.to, textFrom);
-    hang(c, line.from, columns);
+    // The bullet of a task is hidden; the checkbox (1em) takes its place, and the space after it
+    // is `--task-gap` wide whatever its columns (PLAN-ADDENDUM-1 6.2).
+    c.hide(mark.from, taskMarker.from);
+    c.widget(
+      taskMarker.from,
+      taskMarker.to,
+      Decoration.replace({ widget: new CheckboxWidget(checked) }),
+    );
+    if (textFrom > taskMarker.to)
+      c.mark(taskMarker.to, textFrom, 'cm-lp-list-gap', 'width: var(--task-gap)');
+    hang(c, line.from, indent, textFrom > taskMarker.to ? '1em + var(--task-gap)' : '1em');
     return;
   }
   let markColumns = 1;

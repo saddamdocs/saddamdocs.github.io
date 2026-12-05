@@ -2,13 +2,14 @@
   @component
   The Settings dialog (PLAN 4.5, 4.9, 4.13, 4.15). Every choice applies at once and syncs.
   Appearance (theme, font for notes with a sample in each font, font size, line height, readable
-  line width, the week chip in the status bar); Editor (the mode of new tabs, "Always open notes in a new tab"); Files ("Show all
-  files", where pasted images go, "Confirm before deleting forever", the days in the Trash); Data
-  (export of the vault, with the warning that it is not encrypted, the date of the last export and
-  the export reminder; import of Markdown from files, a `.zip` or a folder; "Remove all data from
-  this device"); and Sync (start or connect; then the key, this device's name, the last sync, the
-  size estimate, Check passphrase, Repair sync, Forget the passphrase, Disconnect; or, while
-  paused, the passphrase to resume). M11 adds "Move to a new key" and About.
+  line width, the week chip in the status bar); Editor (the mode of new tabs, "Always open notes
+  in a new tab", "Strike through checked items"); Files ("Show all files", where pasted images go,
+  "Confirm before deleting forever", the days in the Trash); Data (export of the vault, with the
+  warning that it is not encrypted, the date of the last export and the export reminder; import of
+  Markdown from files, a `.zip` or a folder; "Remove all data from this device"); and Sync (start
+  or connect; then the key, this device's name, the last sync, the size estimate, Check
+  passphrase, Repair sync, Forget the passphrase, Disconnect; or, while paused, the passphrase to
+  resume). M11 adds "Move to a new key" and About.
 
   Talks to: `app/session.svelte.ts`, `app/boot.ts` for the sync flows, `transfer/importFiles.ts` for
   folder picks, `settings/fonts.ts` and `settings/themes.ts` for the choices, `strings.ts`.
@@ -606,6 +607,19 @@
             <span>
               {t.alwaysNewTab}
               <small>{t.alwaysNewTabHint}</small>
+            </span>
+          </label>
+          <label class="row spaced">
+            <input
+              type="checkbox"
+              checked={session.settings.strikeCheckedItems}
+              onchange={(e) =>
+                session.changeSettings({ strikeCheckedItems: e.currentTarget.checked })}
+              data-testid="strike-checked"
+            />
+            <span>
+              {t.strikeChecked}
+              <small>{t.strikeCheckedHint}</small>
             </span>
           </label>
         {:else}
