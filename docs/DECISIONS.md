@@ -1673,3 +1673,92 @@ The 10,000-line note, live preview, 150 key presses per place, with the title sh
 Accepted by Felipe on 5 December 2026: "All tests passed". F-M10d-1 to 8 on Fedora, W-M10d-1 on
 Windows, and F-M10c-8 (M10c's fix, a formula in a callout drawn once). Tagged `m10d`. Felipe then
 asked for a release: M10a to M10d go to stable as `v0.7.0`.
+
+## Addendum 1, M10e: the right-click menu and tables
+
+### Decisions
+
+1. **A1 9.1: the menu is the app's `ContextMenu`, grown.** It gained submenus (a stack of levels,
+   each beside its parent), icons, colour swatches, shortcut labels (`aria-hidden`, with
+   `aria-keyshortcuts` on the item) and ticks on the right in menus with icons. It flips left or
+   up when there is no room and is then kept 4 px inside the window; a submenu flips to the left
+   of its parent. Keys: Up, Down, Home, End; Right or Enter opens a submenu, Left or Escape closes
+   it; Escape on the first level and Tab close the menu. It closes on a press outside every level,
+   on any scroll and when the window loses the focus. The mouse opens a submenu after
+   `MENU_SUBMENU_DELAY_MS` (200 ms, `config.ts`), so a pointer crossing other entries on its way
+   to a submenu does not close it; reaching the submenu cancels a pending close. Only a real
+   pointer move takes the focus: Chromium sends pointer events when a menu appears under a resting
+   pointer, which stole the keyboard's place (seen in the UI tests). The focused entry is drawn
+   with the hover background and a thin gold line inside it, instead of the app's 2 px ring, which
+   crowded the entries. The tree, tab and Trash menus share all of this.
+2. **A1 9.1: where it opens and what it acts on** (`editor/contextMenu.ts`). A right-click with the
+   mouse (`button === 2`) opens it at the pointer, in the text and in the margins beside the text
+   column. With Shift held the handler does nothing and the browser's menu appears, the only
+   place with Brave's spelling suggestions. Shift+F10 and the Menu key open it at the cursor; a
+   `contextmenu` event from the keys within 1 s of that is ignored, so the Menu key cannot open it
+   twice. A right-click outside every selected range moves the cursor there first; inside one,
+   the selection stays, so Format acts on it.
+3. **A1 9.1: on a rendered table the cursor does not move.** Moving it into the table would show
+   the table's source under the open menu. The menu remembers the cell under the pointer (from
+   the widget's DOM, `renderedCellAt`), the table items act on that cell, and any other item first
+   puts the cursor at the cell's text and is enabled and ticked by what it would do there. In a
+   table's source, the cell under the cursor.
+4. **A1 9.1: every item is a command of the registry** (`commands/editor.ts`, 8.1), with
+   `isEnabled` and, for Paragraph and the alignments, `isChecked`. An item that does not apply is
+   disabled, not hidden; the table items alone appear only in a table, as Felipe asked. The menu's
+   entries are built once when it opens (`ui/editorMenu.ts`), so nothing rebuilds them while a
+   submenu is open.
+5. **A1 9.1: Format.** Strikethrough, Inline code and Inline math toggle: a selection inside such
+   an element, or holding exactly one, loses its markers; otherwise each line's part of it,
+   trimmed of spaces, is wrapped; an empty selection gets the two markers with the cursor between.
+   Bold and italic are the existing Ctrl+B and Ctrl+I. Clear formatting removes `**`, `*`, `_`,
+   `~~`, `==`, backticks, `$`, colour spans and coloured highlights that overlap the selection; an
+   element the selection only touches loses both markers, so none is left unpaired. Links,
+   footnotes and HTML other than these two spans are left alone. Text colour reads "Text colour…"
+   in the menu, since it opens the palette.
+6. **A1 9.1, item 6: coloured highlights.** Green, yellow and red are stored as
+   `<mark style="background:#rrggbb">` with the light colours of A1 item 6; gold stays `==text==`.
+   Only that shape is read (`parser/markSpan.ts`, the same rules as the colour span: a six-digit
+   hex colour, no other attribute or property, no nesting), by the editor and by print alike
+   (parity case `highlight-colors`). The editor and print draw each colour translucent, as A1
+   item 6 lists; any other hex colour at 40%. Choosing a colour replaces the highlight a selection
+   is in or holds, rather than nesting one in another; Remove highlight takes off both kinds.
+   `color.ts` now drives the text colour and the highlight from one function, with the colour span
+   and the highlight each treated as the other's wrapper.
+7. **A1 9.1: Paragraph.** The tick is the innermost type of the cursor's line (`> - item` is a
+   bullet, `> text` a quote); none in code, math, tables, front matter and headings 4 to 6. A type
+   is a toggle: when every selected line already has it, it is taken off. Body takes off the
+   innermost type (a list marker with its task box, or the heading's hashes) and keeps quotes,
+   since Quote is its own item. Quote adds one level (`> `, and `>` on blank lines) or, as a
+   toggle, removes one. A numbered list continues from the item above. Indentation is kept; lines
+   in code, math, tables and front matter, and blank lines (except in a quote), are left alone.
+8. **A1 9.1, 9.2: Insert.** A block (table, rule, code block, math block) replaces the cursor's line
+   when it is blank and goes on new lines after it otherwise, with a blank line before it when the
+   line above holds text and one after it when the line below does: a `---` under text would make
+   a heading. Code and math blocks wrap the selected lines when there is a selection. A new table
+   has headers "Column 1" to "Column 3" and one empty row, with "Column 1" selected. Footnote puts
+   `[^n]` at the cursor, with the next free number, and `[^n]: ` at the end of the note with the
+   cursor there. Callout is M10c's `insertCallout`, at the start of the cursor's line.
+9. **A1 9.2: table operations rewrite the whole table in one shape** (`editor/tables.ts`): outer
+   pipes and one space inside each cell, the delimiter row as `---`, `:---`, `:---:` or `---:`.
+   Cell text is kept byte for byte, escaped pipes and HTML included; so is each line's prefix of
+   quotes and indentation. Short rows are padded with empty cells and extra cells are kept. Rows
+   are split as Lezer splits them. Each operation is one change and one undo step, and puts the
+   cursor at the start of the cell it leaves in focus (the moved, added or neighbouring cell), so
+   the table's source shows after it. Sorting compares numbers when every non-empty cell of the column is a number
+   (`.` or `,` as the decimal sign), and otherwise text with `Intl.Collator(['pt', 'en'])`
+   (numeric, accents and case ignored); empty cells go last both ways and equal rows keep their
+   order. A sort takes a forced History snapshot first (reason `idle`, as in 8.2) and is
+   isolated in the undo history; if the snapshot fails, nothing is sorted and the snackbar says
+   so. Delete table takes the line break after the table, or the one before it at the end of the
+   note. The header row cannot move, be duplicated or deleted, and nothing goes above it.
+10. **Icons and types in `.ts` files.** Lucide's shapes (ISC, listed in THIRD_PARTY_LICENSES) are
+    copied into `ui/icons.ts`, with Tamanduá's own; rects and lines were turned into paths. The
+    shapes and the menu entry type moved out of `Icon.svelte` and `ContextMenu.svelte` into
+    `icons.ts` and `menu.ts`, because `tsc` cannot import a type from a `.svelte` module into a
+    `.ts` file; the components re-export them.
+
+### Deviations
+
+None. Cut, Copy, Paste, Paste as plain text, Select all and Comment are left out, and
+"Align: None" too, as Felipe decided (A1 item 4).
