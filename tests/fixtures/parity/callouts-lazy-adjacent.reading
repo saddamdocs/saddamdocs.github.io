@@ -1,0 +1,16 @@
+callout:note |
+callout-title | Lazy
+
+plain | First line lazy continuation.
+
+plain | A paragraph.
+
+callout:note |
+callout-title | Straight after it
+
+plain | Body.
+
+callout:warning |
+callout-title | Second
+
+plain | Body.

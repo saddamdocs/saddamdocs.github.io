@@ -1,0 +1,21 @@
+hide 1:0-1:2 "> "
+widget(callout-title:Warning) 1:2-1:12 "[!warning]"
+hide 2:0-2:2 "> "
+hide 4:0-4:2 "> "
+widget(callout-title:Quote) 4:2-4:10 "[!quote]"
+hide 5:0-5:2 "> "
+hide 7:0-7:2 "> "
+widget(callout-title:My-type) 7:2-7:12 "[!my-type]"
+hide 8:0-8:2 "> "
+hide 10:0-10:2 "> "
+widget(callout-title:Note) 10:2-10:9 "[!note]"
+hide 11:0-11:2 "> "
+hide 13:0-13:2 "> "
+hide 13:2-13:12 "[!danger] "
+mark 13:12-13:27 .cm-lp-callout-title cm-lp-callout-title-note "Drawn as a note"
+-- boxes --
+box 1:0-2:11 .cm-lp-callout cm-lp-callout-warning depth 0
+box 4:0-5:9 .cm-lp-callout cm-lp-callout-quote depth 0
+box 7:0-8:10 .cm-lp-callout cm-lp-callout-note depth 0
+box 10:0-11:13 .cm-lp-callout cm-lp-callout-note depth 0
+box 13:0-13:27 .cm-lp-callout cm-lp-callout-note depth 0

@@ -1,0 +1,6 @@
+hide 1:0-1:2 "> "
+hide 1:2-1:10 "[!NOTE] "
+mark 1:10-1:14 .cm-lp-callout-title cm-lp-callout-title-note "Lazy"
+hide 2:0-2:2 "> "
+-- boxes --
+box 1:0-3:18 .cm-lp-callout cm-lp-callout-note depth 0

@@ -8,7 +8,9 @@ A reading lists the note block by block, with a blank line between blocks. Each 
 `<styles> | <text>`: a run of text and its styles joined by `+` (`bold`, `italic`, `strike`,
 `highlight`, `code`, `link`, `math`, `footnote`, `image`, `color:#rrggbb`), or `plain`. Blocks drawn
 whole are one line: `math-block`, `code-block`, `front-matter`, `rule`. `task`, `task-done` and
-`footnote-def` mark a task box and a footnote definition's label. Syntax markers are dropped and
+`footnote-def` mark a task box and a footnote definition's label. `callout:<family>` (`note`,
+`warning`, `quote`) starts a callout, followed by its title as `callout-title` runs
+(PLAN-ADDENDUM-1 7.1). Syntax markers are dropped and
 white space is collapsed.
 
 To add a case: write the `.md`, run `npx vitest run --project unit parity` (a missing reading is
