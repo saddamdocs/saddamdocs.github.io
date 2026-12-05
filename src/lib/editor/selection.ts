@@ -244,6 +244,8 @@ function selectionMarkers(view: EditorView): RectangleMarker[] {
   const walk = (parent: Element): boolean => {
     for (const child of parent.children) {
       if (!(child instanceof HTMLElement) || child.classList.contains('cm-gap')) continue;
+      // The note's title is not part of the note: never drawn as selected (PLAN-ADDENDUM-1 8.6).
+      if (child.classList.contains('cm-note-title')) continue;
       const start = view.posAtDOM(child, 0);
       if (start > last) return false;
       if (child.classList.contains('cm-line')) {

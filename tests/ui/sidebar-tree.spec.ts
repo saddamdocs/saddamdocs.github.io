@@ -19,6 +19,23 @@ async function sidebarWidth(page: Page): Promise<number> {
   return page.getByTestId('sidebar').evaluate((e) => e.getBoundingClientRect().width);
 }
 
+/** The stored workspace's `sidebarVisible`, or null before it is written. */
+async function storedSidebarVisible(page: Page): Promise<boolean | null> {
+  return page.evaluate(async () => {
+    const open = indexedDB.open('tamandua-next');
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(new Error('open failed'));
+    });
+    const get = db.transaction('workspace').objectStore('workspace').get('current');
+    const record = await new Promise<{ value?: { sidebarVisible?: boolean } } | undefined>(
+      (resolve) => (get.onsuccess = () => resolve(get.result as never)),
+    );
+    db.close();
+    return record?.value?.sidebarVisible ?? null;
+  });
+}
+
 /** Drags the sidebar's edge by some px. */
 async function dragEdge(page: Page, by: number): Promise<void> {
   const handle = page.locator('.sidebar .resize');
@@ -48,7 +65,9 @@ test('the sidebar collapses to a bar and comes back at its width, also after a r
     'Show sidebar (Ctrl+\\)',
   );
   await gateShot(page, 'm10d-sidebar-collapsed', 'shell');
-  // Collapsed survives a reload; the width comes back on expanding.
+  // Collapsed survives a reload; the width comes back on expanding. The workspace is written a
+  // moment after a change (WORKSPACE_PROMPT_SAVE_MS): wait for it.
+  await expect.poll(() => storedSidebarVisible(page)).toBe(false);
   await page.reload();
   await expect(page.getByTestId('sidebar-bar')).toBeVisible();
   await page.getByTestId('sidebar-expand').click();

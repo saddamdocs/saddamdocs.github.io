@@ -256,6 +256,9 @@ test("a rename on A reaches B's tree; changes made offline upload on reconnectin
   await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
   await connect(b, key);
   await expect(treeRow(b.page, 'Antes')).toBeVisible();
+  // B has the note open: its title follows the rename too (PLAN-ADDENDUM-1 8.6).
+  await treeRow(b.page, 'Antes').click();
+  await expect(b.page.getByTestId('note-title')).toHaveValue('Antes');
 
   await treeRow(a.page, 'Antes').press('F2');
   await typeName(a.page, 'Depois');
@@ -263,6 +266,7 @@ test("a rename on A reaches B's tree; changes made offline upload on reconnectin
   // The tree follows within 30 s, and at once when the window regains focus (PLAN 4.5).
   await b.page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(treeRow(b.page, 'Depois')).toBeVisible({ timeout: 5000 });
+  await expect(b.page.getByTestId('note-title')).toHaveValue('Depois');
 
   // Offline on A: the change waits and the chip counts it; back online, it uploads.
   await a.context.setOffline(true);
@@ -574,7 +578,7 @@ test('a change synced from A is found by a search on B (PLAN 4.7, M7)', async ({
   await b.context.close();
 });
 
-test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9, M8, A1 6.3)', async ({
+test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9, M8, A1 6.3, 8.6)', async ({
   browser,
 }) => {
   const a = await newDevice(browser);
@@ -594,6 +598,7 @@ test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9,
   // An editor setting too (PLAN-ADDENDUM-1 6.3).
   await a.page.getByTestId('settings-section-editor').click();
   await a.page.getByTestId('strike-checked').check();
+  await a.page.getByTestId('show-note-title').uncheck();
   await a.page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).last().click();
   await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
 
@@ -607,6 +612,10 @@ test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9,
       getComputedStyle(document.documentElement).getPropertyValue('--done-decoration'),
     ),
   ).toBe('line-through');
+  await b.page.keyboard.press('Control+Comma');
+  await b.page.getByTestId('settings-section-editor').click();
+  await expect(b.page.getByTestId('show-note-title')).not.toBeChecked();
+  await b.page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).last().click();
 
   // A later change reaches B while it is open, with no reload.
   await a.page.keyboard.press('Alt+Equal');

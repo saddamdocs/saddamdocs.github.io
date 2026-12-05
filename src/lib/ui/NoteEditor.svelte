@@ -28,6 +28,7 @@
   import { redrawImagesOnChange, vaultImageHost } from '../editor/vaultImages.ts';
   import { countWords } from '../editor/words.ts';
   import { countCheckedTasks } from '../editor/tasks.ts';
+  import { focusNoteTitle, noteTitle, noteTitleName, setNoteTitle } from '../editor/noteTitle.ts';
   import { SNAPSHOT_IDLE_MS, WORD_COUNT_DELAY_MS } from '../config.ts';
   import { logEvent } from '../store/log.ts';
   import { status as t } from '../strings.ts';
@@ -52,6 +53,21 @@
   $effect(() => {
     const mode = tab.mode;
     if (editorView !== null) setEditorMode(editorView, mode);
+  });
+
+  /** The name the title shows: the note's, or null while "Show note title" is off (8.6). */
+  let titleName = $derived(
+    session.settings.showNoteTitle ? (session.index.get(tab.itemId)?.name ?? null) : null,
+  );
+
+  // PLAN-ADDENDUM-1 8.6: a rename (here, in the tree or on another device) or the setting reaches
+  // the title at once; the title keeps what is typed in it while it has the focus.
+  $effect(() => {
+    const name = titleName;
+    const view = editorView;
+    if (view !== null && noteTitleName(view.state) !== name) {
+      view.dispatch({ effects: setNoteTitle.of(name) });
+    }
   });
 
   $effect(() => {
@@ -137,6 +153,13 @@
         [
           imageHost.of(vaultImageHost(session.vault, itemId)),
           imagePasting((files) => session.storePastedImages(itemId, files)),
+          noteTitle(
+            {
+              rename: (name) => session.rename(itemId, name),
+              notify: (text) => session.notify(text),
+            },
+            untrack(() => titleName),
+          ),
         ],
         kept,
       );
@@ -156,8 +179,13 @@
           session.setNoteStatus(itemId, { checked: countCheckedTasks(view.state) });
       }, WORD_COUNT_DELAY_MS);
       // Only the focused pane's editor takes the focus; a note just created has its name field
-      // focused in the tree, so the focus stays there.
-      if (session.renaming === null && session.workspace.focused === paneIndex) view.focus();
+      // focused in the tree, so the focus stays there, or in its title (addendum 8.6).
+      if (session.titleFocus === itemId) {
+        session.titleFocus = null;
+        if (!focusNoteTitle(view)) view.focus();
+      } else if (session.renaming === null && session.workspace.focused === paneIndex) {
+        view.focus();
+      }
 
       // Sync writes a remote change straight to storage while no editor of the note is
       // registered (PLAN 6.3). One that landed between the read above and the registration would

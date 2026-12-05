@@ -15,10 +15,10 @@ import { tags } from '@lezer/highlight';
 import { MONO_ADVANCE_EM } from '../../settings/fonts.ts';
 
 /** Heading sizes in em, h1 to h6, as Obsidian's default theme draws them. */
-const HEADING_SIZES = [1.802, 1.602, 1.424, 1.266, 1.125, 1] as const;
+export const HEADING_SIZES = [1.802, 1.602, 1.424, 1.266, 1.125, 1] as const;
 
 /** Line height of headings, unitless: large text needs less leading than body text. */
-const HEADING_LINE_HEIGHT = 1.3;
+export const HEADING_LINE_HEIGHT = 1.3;
 
 /** Left padding of a line, in px; CodeMirror's own `.cm-line` padding. */
 const LINE_PADDING_PX = 6;
