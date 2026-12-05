@@ -9,6 +9,9 @@
  * - 6.3: checked tasks in `--text-done`, bold and links included, nested items in their own
  *   colour; "Strike through checked items" in Settings → Editor, in the editor and in print.
  *
+ * - M10b gate (Felipe): a selection covers each line's text, not the width of the column; rows and
+ *   lines still meet without gaps (`editor/selection.ts`).
+ *
  * With `SCREENSHOT_DIR` set, the tests also write the screenshots of the M10b gate there.
  *
  * Talks to: the app at `vite preview` (Playwright's `webServer`), `tests/support/`.
@@ -149,9 +152,11 @@ for (const [name, theme] of [
     await nextFrames(page);
     const codeAfter = await box(code);
     const markAfter = await box(mark);
-    const block = await coordsAt(page, middle);
+    // The space in "const b": selected text, without ink (the selection covers the text only,
+    // M10b gate, so the point must be inside it).
+    const space = await coordsAt(page, middle + 'const'.length);
     expectColour(
-      await pixel(page, (block?.left ?? 0) + 300, ((block?.top ?? 0) + (block?.bottom ?? 0)) / 2),
+      await pixel(page, (space?.left ?? 0) + 2, ((space?.top ?? 0) + (space?.bottom ?? 0)) / 2),
       over(theme['panel-note'], theme.selection),
       'selected block',
     );
@@ -279,4 +284,85 @@ test('checked items are lighter, and "Strike through checked items" strikes them
     `open rgb(${channels(TAMANDUA_LIGHT.text).join(', ')}) none`,
     `open rgb(${channels(TAMANDUA_LIGHT.text).join(', ')}) none`,
   ]);
+});
+
+const ROWS_NOTE = [
+  'A short line.',
+  'A paragraph long enough to wrap onto a second row in the column, so that its rows show how the selection follows the text of each row and not the edge of the column.',
+  '',
+  '- an item',
+  '- [ ] a task',
+  '',
+  '| A | B |',
+  '|---|---|',
+  '| 1 | 2 |',
+  '',
+  'Last.',
+].join('\n');
+
+test("a selection covers each line's text, not the width of the column (M10b gate)", async ({
+  page,
+}) => {
+  await freshNote(page);
+  await setText(page, ROWS_NOTE);
+  await setCursor(page, 0, ROWS_NOTE.length);
+  await page.locator('.cm-content').focus();
+  await nextFrames(page);
+  // CodeMirror's own selection layer, the full-width one, is hidden; its cursor layer stays.
+  expect(
+    await page.locator('.cm-selectionLayer').evaluate((e) => getComputedStyle(e).display),
+  ).toBe('none');
+  const markers = await page
+    .locator('.cm-textSelectionLayer .cm-selectionBackground')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+  // The text of each line, row by row, as the browser lays it out.
+  const lines = await page.locator('.cm-content > .cm-line').evaluateAll((els) =>
+    els.map((line) => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+      const box = line.getBoundingClientRect();
+      return {
+        top: box.top,
+        bottom: box.bottom,
+        left: Math.min(...rects.map((r) => r.left)),
+        right: Math.max(...rects.map((r) => r.right)),
+        empty: rects.length === 0,
+        em: parseFloat(getComputedStyle(line).fontSize),
+      };
+    }),
+  );
+  // Every line has its selection, and none reaches further right than its text and a line break.
+  for (const [i, line] of lines.entries()) {
+    const own = markers.filter((m) => m.top >= line.top - 0.5 && m.bottom <= line.bottom + 0.5);
+    expect(own.length, `line ${String(i)}`).toBeGreaterThan(0);
+    for (const m of own) {
+      if (line.empty) expect(m.width, `empty line ${String(i)}`).toBeLessThan(line.em * 0.5);
+      else expect(m.right, `line ${String(i)}`).toBeLessThanOrEqual(line.right + line.em * 0.31);
+    }
+  }
+  // The wrapped paragraph: two rows, each as wide as its own text, meeting without a gap.
+  const paragraph = lines[1];
+  const rows = markers.filter(
+    (m) =>
+      paragraph !== undefined && m.top >= paragraph.top - 0.5 && m.bottom <= paragraph.bottom + 0.5,
+  );
+  expect(rows).toHaveLength(2);
+  expect(Math.abs((rows[0]?.bottom ?? 0) - (rows[1]?.top ?? 0))).toBeLessThan(0.5);
+  // Consecutive lines' selections meet too, as in a native selection.
+  const sorted = [...markers].sort((a, b) => a.top - b.top);
+  for (let i = 1; i < sorted.length; i += 1)
+    expect(Math.abs((sorted[i]?.top ?? 0) - (sorted[i - 1]?.bottom ?? 0))).toBeLessThan(0.5);
+  // On screen: right of the short first line's text is the page, not the selection.
+  const short = lines[0];
+  if (short === undefined) throw new Error('no line');
+  const y = (short.top + short.bottom) / 2;
+  expectColour(await pixel(page, short.right + 40, y), channels(TAMANDUA_LIGHT.paper), 'page');
+  const gap = await coordsAt(page, 1);
+  expectColour(
+    await pixel(page, (gap?.left ?? 0) + 2, y),
+    channels(TAMANDUA_LIGHT.selection),
+    'text',
+  );
+  await gateShot(page, 'm10c-selection-rows');
 });
