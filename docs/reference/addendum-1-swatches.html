@@ -1,0 +1,208 @@
+<!doctype html>
+<!--
+  Colour swatches of plan addendum 1 (section 5.5), for Felipe to approve at the M10a gate: the
+  four callout families of addendum 7.1 and a checked task in the colour of 6.3, in both themes.
+  A static page outside the app; `scripts/screens-m10a.ts` screenshots it. Backgrounds are drawn
+  as the editor will draw them: translucent over the page, and over the selection for the selected
+  word (addendum 6.1). Each line prints its contrast ratios, computed here from the same colours.
+  The icons are stand-ins; the real ones come from the app's icon set in M10c.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Addendum 1: colour swatches</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        background: #ffffff;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .theme {
+        padding: 20px 28px 28px;
+        background: var(--paper);
+        color: var(--text);
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 18px;
+        color: var(--heading);
+      }
+      .callout {
+        margin: 0 0 14px;
+        padding: 0.5em 0.75em;
+        border-left: 4px solid var(--bar);
+        border-radius: 4px;
+        background: var(--tint);
+      }
+      .title {
+        display: flex;
+        align-items: center;
+        gap: 0.4em;
+        font-weight: 700;
+        color: var(--title);
+      }
+      .icon {
+        width: 1em;
+        text-align: center;
+      }
+      .sel {
+        background: linear-gradient(var(--tint), var(--tint)), var(--selection);
+      }
+      .ratios {
+        margin-top: 2px;
+        font-size: 12px;
+        color: #6b6b6b;
+        font-family: ui-monospace, monospace;
+      }
+      .tasks {
+        margin-top: 18px;
+      }
+      .task {
+        display: flex;
+        align-items: center;
+        gap: 0.35em;
+        padding-left: 1em;
+      }
+      .box {
+        box-sizing: border-box;
+        width: 1em;
+        height: 1em;
+        border: 1.5px solid var(--muted);
+        border-radius: 3px;
+        background: var(--paper);
+        position: relative;
+        flex: none;
+      }
+      .box.checked {
+        background: var(--dark);
+        border-color: var(--dark);
+      }
+      .box.checked::after {
+        content: '';
+        position: absolute;
+        left: 0.3em;
+        top: 0.1em;
+        width: 0.22em;
+        height: 0.45em;
+        border: solid var(--on-dark);
+        border-width: 0 0.12em 0.12em 0;
+        transform: rotate(45deg);
+      }
+      .link {
+        text-decoration: underline 2px #e0a43a;
+        text-underline-offset: 3px;
+      }
+      .done {
+        color: var(--done);
+      }
+      .struck {
+        text-decoration: line-through;
+      }
+      .note {
+        margin: 14px 0 0;
+        font-size: 12px;
+        color: #6b6b6b;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section
+        class="theme"
+        data-theme="Tamanduá Light"
+        style="
+          --paper: #fcf9f3;
+          --text: #1f3a34;
+          --heading: #1f3a34;
+          --muted: #4b605a;
+          --dark: #1f3a34;
+          --on-dark: #f2e6cf;
+          --selection: #f2dbb2;
+          --done: #778680;
+        "
+      ></section>
+      <section
+        class="theme"
+        data-theme="Solarized Light"
+        style="
+          --paper: #fdf6e3;
+          --text: #657b83;
+          --heading: #586e75;
+          --muted: #93a1a1;
+          --dark: #073642;
+          --on-dark: #fdf6e3;
+          --selection: #f3d9a8;
+          --done: #93a1a1;
+        "
+      ></section>
+    </main>
+    <script>
+      // The families of addendum 7.1: [name, icon, bar, title, tint colour, tint alpha].
+      const FAMILIES = {
+        'Tamanduá Light': [
+          ['Note', '✎', '#1f3a34', '#1f3a34', '#1f3a34', 0.07],
+          ['Warning', '⚠', '#e0a43a', '#7b5a20', '#e0a43a', 0.16],
+          ['Danger', 'ϟ', '#a23b2a', '#a23b2a', '#a23b2a', 0.08],
+          ['Quote', '❝', '#cfc0a3', '#4b605a', '#cfc0a3', 0.3],
+        ],
+        'Solarized Light': [
+          ['Note', '✎', '#268bd2', '#268bd2', '#268bd2', 0.1],
+          ['Warning', '⚠', '#b58900', '#b58900', '#b58900', 0.1],
+          ['Danger', 'ϟ', '#dc322f', '#dc322f', '#dc322f', 0.1],
+          ['Quote', '❝', '#93a1a1', '#93a1a1', '#93a1a1', 0.1],
+        ],
+      };
+      const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      const over = (c, a, base) => c.map((v, i) => v * a + base[i] * (1 - a));
+      const lum = (c) => {
+        const [r, g, b] = c.map((v) => {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (a, b) => {
+        const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+        return ((x + 0.05) / (y + 0.05)).toFixed(1) + ':1';
+      };
+      const rgba = (h, a) => `rgb(${rgb(h).join(' ')} / ${a})`;
+
+      for (const section of document.querySelectorAll('.theme')) {
+        const name = section.dataset.theme;
+        const css = getComputedStyle(section);
+        const v = (n) => css.getPropertyValue(n).trim();
+        const paper = rgb(v('--paper'));
+        const sel = rgb(v('--selection'));
+        let html = `<h1>${name}</h1>`;
+        for (const [family, icon, bar, title, tint, alpha] of FAMILIES[name]) {
+          const bg = over(rgb(tint), alpha, paper);
+          const bgSel = over(rgb(tint), alpha, sel);
+          html += `
+            <div class="callout" style="--bar:${bar};--title:${title};--tint:${rgba(tint, alpha)}">
+              <div class="title"><span class="icon">${icon}</span>${family}</div>
+              <div>Body text of a ${family.toLowerCase()} callout, with one <span class="sel">selected</span> word.</div>
+              <div class="ratios">title ${ratio(rgb(title), bg)} · body ${ratio(rgb(v('--text')), bg)} · selected: title ${ratio(rgb(title), bgSel)}, body ${ratio(rgb(v('--text')), bgSel)}</div>
+            </div>`;
+        }
+        const done = rgb(v('--done'));
+        html += `
+          <div class="tasks">
+            <div class="task"><span class="box"></span><span>A task to do</span></div>
+            <div class="task"><span class="box checked"></span><span class="done">A task done, with <strong>bold</strong> and a <span class="link">link</span></span></div>
+            <div class="task"><span class="box checked"></span><span class="done struck">A task done, with "Strike through checked items" on</span></div>
+            <div class="ratios">checked text on the page ${ratio(done, paper)}</div>
+          </div>`;
+        if (name === 'Tamanduá Light') {
+          html += `<p class="note">Icons are stand-ins. The selected word shows the selection under the callout's translucent tint, as the editor draws it.</p>`;
+        }
+        section.innerHTML = html;
+      }
+    </script>
+  </body>
+</html>
