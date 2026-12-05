@@ -1,0 +1,13 @@
+callout:note |
+callout-title | The title for the callout box
+
+plain | Callouts can have custom titles and
+bold | formatting
+plain | .
+
+plain | and lists
+
+callout:note |
+callout-title | Note
+
+plain | Lower case, no title.

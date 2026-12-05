@@ -1,0 +1,14 @@
+hide 1:0-1:2 "> "
+hide 1:2-1:11 "[!NOTE]+ "
+mark 1:11-1:15 .cm-lp-callout-title cm-lp-callout-title-note "Open"
+hide 2:0-2:2 "> "
+hide 4:0-4:2 "> "
+hide 4:2-4:14 "[!WARNING]- "
+mark 4:14-4:20 .cm-lp-callout-title cm-lp-callout-title-warning "Closed"
+hide 5:0-5:2 "> "
+hide 7:0-7:2 "> "
+widget(callout-title:Quote) 7:2-7:10 "[!quote]"
+-- boxes --
+box 1:0-2:7 .cm-lp-callout cm-lp-callout-note depth 0
+box 4:0-5:8 .cm-lp-callout cm-lp-callout-warning depth 0
+box 7:0-7:10 .cm-lp-callout cm-lp-callout-quote depth 0

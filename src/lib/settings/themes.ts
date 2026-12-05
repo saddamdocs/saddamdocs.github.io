@@ -32,6 +32,15 @@ export type ThemeVariable =
   | 'highlight'
   | 'panel-note'
   | 'highlight-note'
+  | 'callout-note-bar'
+  | 'callout-note-title'
+  | 'callout-note-bg'
+  | 'callout-warning-bar'
+  | 'callout-warning-title'
+  | 'callout-warning-bg'
+  | 'callout-quote-bar'
+  | 'callout-quote-title'
+  | 'callout-quote-bg'
   | 'danger'
   | 'code-keyword'
   | 'code-string'
@@ -42,7 +51,7 @@ export type ThemeVariable =
 /**
  * A complete theme: one colour per variable, as `#RRGGBB`, and the weight of keywords in code
  * (PLAN 4.9, "Code colours": bold in Tamanduá Light only). The backgrounds drawn inside notes,
- * `panel-note` and `highlight-note`, are `#RRGGBBAA`: translucent, so the selection, which
+ * `panel-note`, `highlight-note` and the callouts' `-bg`, are `#RRGGBBAA`: translucent, so the selection, which
  * CodeMirror draws behind the text, shows through them (PLAN-ADDENDUM-1 6.1). Over `--paper` each
  * looks like its opaque twin (`panel`, `highlight`) within one unit per channel.
  */
@@ -101,6 +110,22 @@ export const TAMANDUA_LIGHT: Theme = {
   'panel-note': '#D4AD6340',
   /** `==highlighted==` text and search matches inside notes: the gold `#E0A43A` at 40%. */
   'highlight-note': '#E0A43A66',
+  /**
+   * Callouts (PLAN-ADDENDUM-1 7.1, DECISIONS A1 item 5): a bar, a bold title and a translucent
+   * tint per family. Note takes Solarized's blue, the title darkened to `#1A6699` (Felipe's choice
+   * at the M10a gate); its tint is the blue at 10%, `#E7EEF0` over paper.
+   */
+  'callout-note-bar': '#268BD2',
+  'callout-note-title': '#1A6699',
+  'callout-note-bg': '#268BD21A',
+  /** Warning: the gold bar, `accent-text` title, the gold at 16% (`#F8EBD5` over paper). */
+  'callout-warning-bar': '#E0A43A',
+  'callout-warning-title': '#7B5A20',
+  'callout-warning-bg': '#E0A43A29',
+  /** Quote: the `border` cream bar, the muted title, the cream at 30% (`#EEE8DB` over paper). */
+  'callout-quote-bar': '#CFC0A3',
+  'callout-quote-title': '#4B605A',
+  'callout-quote-bg': '#CFC0A34D',
   /** Errors, failed saves, formulas KaTeX cannot parse. */
   danger: '#A23B2A',
   /** Keywords and tags in code: bold `--heading` (PLAN 4.9, "Code colours"). */
@@ -158,6 +183,16 @@ export const SOLARIZED_LIGHT: Theme = {
   'panel-note': '#C1BEAB40',
   /** `highlight` inside notes: the shared gold at 40% over base3. */
   'highlight-note': '#E0A43A66',
+  /** Callouts: blue, yellow and base1 for bar and title, each at 10% for the tint. */
+  'callout-note-bar': '#268bd2',
+  'callout-note-title': '#268bd2',
+  'callout-note-bg': '#268BD21A',
+  'callout-warning-bar': '#b58900',
+  'callout-warning-title': '#b58900',
+  'callout-warning-bg': '#B589001A',
+  'callout-quote-bar': '#93a1a1',
+  'callout-quote-title': '#93a1a1',
+  'callout-quote-bg': '#93A1A11A',
   /** Errors, shared. */
   danger: '#A23B2A',
   /** Code colours (PLAN 4.9): keywords green. */

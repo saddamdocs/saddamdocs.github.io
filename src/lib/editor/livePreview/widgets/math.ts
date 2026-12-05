@@ -17,6 +17,7 @@
 import { StateEffect } from '@codemirror/state';
 import { ViewPlugin, WidgetType, type EditorView } from '@codemirror/view';
 import { katexIfLoaded, loadKatex, onKatexLoaded, renderMath } from '../../../math/katex.ts';
+import { releaseSideScroll, sideScroll } from './sideScroll.ts';
 
 /** Tells the decoration providers that KaTeX has loaded, so formulas can be drawn. */
 export const katexReady = StateEffect.define<null>();
@@ -66,6 +67,18 @@ export class MathWidget extends WidgetType {
 
   /** The formula, or its source while KaTeX loads or when KaTeX cannot read it. */
   toDOM(): HTMLElement {
+    const el = this.draw();
+    // PLAN-ADDENDUM-1 7.3: a block formula wider than the column scrolls in its own box.
+    return this.display ? sideScroll(el, `${this.ready ? '1' : '0'}${this.source}`) : el;
+  }
+
+  /** Stops watching a block formula's box. */
+  override destroy(dom: HTMLElement): void {
+    if (this.display) releaseSideScroll(dom);
+  }
+
+  /** The formula's own element. */
+  private draw(): HTMLElement {
     const el = document.createElement(this.display ? 'div' : 'span');
     el.className = this.display ? 'cm-lp-math cm-lp-math-block' : 'cm-lp-math';
     const katex = katexIfLoaded();

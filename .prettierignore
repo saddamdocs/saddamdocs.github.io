@@ -12,3 +12,5 @@ test-results/
 playwright-report/
 coverage/
 tests/fixtures/
+# Notes to paste into the app for a manual check, kept as Obsidian writes them.
+docs/samples/

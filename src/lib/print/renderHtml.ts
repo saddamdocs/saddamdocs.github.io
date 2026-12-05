@@ -13,6 +13,8 @@
  *   (`parser/footnote.ts`), printed where they stand, as the editor shows them.
  * - Task items `- [ ]` and `- [x]` (GFM, as `@lezer/markdown` reads them).
  * - Front matter at the top, printed as a dim monospace block (`parser/frontMatter.ts`).
+ * - Callouts (PLAN-ADDENDUM-1 7.1): a box with its title. Here the header is read by the editor's
+ *   own function, `livePreview/callouts.ts`, which is pure; a copy would only be a second reading.
  *
  * No markdown-it plugin is used: each rule here is a line-for-line copy of the editor's algorithm,
  * which keeps the two in step more surely than checking a plugin's own rules (DECISIONS, M10).
@@ -24,7 +26,8 @@
  * markup that comes from the note is what these rules build. Images are not loaded here: each is a
  * placeholder naming its path, which `print.ts` fills from the vault.
  *
- * Talks to: `markdown-it`, `highlight.js` (code colours), `math/katex.ts`. Loaded on demand with
+ * Talks to: `markdown-it`, `highlight.js` (code colours), `math/katex.ts`, `livePreview/callouts.ts`.
+ * Loaded on demand with
  * `print.ts` (PLAN 8).
  */
 
@@ -37,6 +40,7 @@ import type {
   Token,
 } from 'markdown-it';
 import hljs from 'highlight.js/lib/common';
+import { parseCalloutHeader } from '../editor/livePreview/callouts.ts';
 import { renderMath, type Katex } from '../math/katex.ts';
 
 /** The `$` character. */
@@ -317,6 +321,83 @@ function paragraphMarkers(state: StateCore): void {
   });
 }
 
+/** Whether inline tokens hold no text: none at all, or only white space. */
+function isBlank(tokens: readonly Token[]): boolean {
+  return tokens.every((t) => t.type === 'text' && t.content.trim() === '');
+}
+
+/**
+ * Callouts (PLAN-ADDENDUM-1 7.1): a quote whose first paragraph starts on its first line with
+ * `[!type]`, read by the editor's own `parseCalloutHeader`, becomes
+ * `<div class="callout callout-note">`, its first line the title (`<div class="callout-title">`,
+ * the type's name when none is written) and the rest of the quote the body. It runs after the
+ * inline rules and before `text_join`, so an escaped `\[!NOTE]` (a `text_special` token) stays
+ * text, as in the editor. Nested quotes are read the same way.
+ */
+function callouts(state: StateCore): void {
+  const tokens = state.tokens;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const open = tokens[i];
+    const paragraph = tokens[i + 1];
+    const inline = tokens[i + 2];
+    if (open?.type !== 'blockquote_open' || paragraph?.type !== 'paragraph_open') continue;
+    if (inline?.type !== 'inline' || paragraph.map?.[0] !== open.map?.[0]) continue;
+    const children = inline.children ?? [];
+    const first = children[0];
+    const header = first?.type === 'text' ? parseCalloutHeader(first.content) : null;
+    if (first === undefined || header === null) continue;
+    // The quote's close, at the same depth.
+    let depth = 0;
+    let closeAt = -1;
+    for (let j = i; j < tokens.length && closeAt < 0; j += 1) {
+      const type = tokens[j]?.type;
+      if (type === 'blockquote_open') depth += 1;
+      if (type === 'blockquote_close' && (depth -= 1) === 0) closeAt = j;
+    }
+    const close = tokens[closeAt];
+    if (close === undefined) continue;
+    // The title: the first line's tokens after `[!type]`; the body: the paragraph's other lines.
+    const lineEnd = children.findIndex((t) => t.type === 'softbreak' || t.type === 'hardbreak');
+    const titleTokens = children.slice(1, lineEnd < 0 ? children.length : lineEnd);
+    const rest = first.content.slice(header.markerEnd).trimStart();
+    if (rest !== '') {
+      const text = new state.Token('text', '', 0);
+      text.content = rest;
+      titleTokens.unshift(text);
+    }
+    const lastTitle = titleTokens.at(-1);
+    if (lastTitle?.type === 'text') lastTitle.content = lastTitle.content.trimEnd();
+    if (isBlank(titleTokens)) {
+      const text = new state.Token('text', '', 0);
+      text.content = header.shownTitle;
+      titleTokens.splice(0, titleTokens.length, text);
+    }
+    const body = lineEnd < 0 ? [] : children.slice(lineEnd + 1);
+
+    open.type = 'callout_open';
+    open.tag = 'div';
+    open.attrSet('class', `callout callout-${header.family}`);
+    open.meta = { family: header.family };
+    close.type = 'callout_close';
+    close.tag = 'div';
+    const titleOpen = new state.Token('callout_title_open', 'div', 1);
+    titleOpen.attrSet('class', 'callout-title');
+    titleOpen.block = true;
+    const titleInline = new state.Token('inline', '', 0);
+    titleInline.children = titleTokens;
+    const titleClose = new state.Token('callout_title_close', 'div', -1);
+    titleClose.block = true;
+    const title = [titleOpen, titleInline, titleClose];
+    if (isBlank(body)) {
+      // A title alone: the first paragraph goes (its open, inline and close).
+      tokens.splice(i + 1, 3, ...title);
+    } else {
+      inline.children = body;
+      tokens.splice(i + 1, 0, ...title);
+    }
+  }
+}
+
 /** Escapes text for HTML. */
 function escapeHtml(text: string): string {
   return text
@@ -417,6 +498,7 @@ export function createMarkdown(katex: Katex | null): Markdown {
     );
   }
   md.core.ruler.before('inline', 'paragraph_markers', paragraphMarkers);
+  md.core.ruler.before('text_join', 'callouts', callouts);
 
   const rules = md.renderer.rules;
   rules.math_inline = (tokens, i) => mathHtml(katex, tokens[i] as Token, false);

@@ -1,0 +1,6 @@
+hide 3:0-3:2 "> "
+line 3 .cm-lp-quote
+hide 3:2-3:3 "\\"
+hide 5:0-5:2 "> "
+line 5 .cm-lp-codeblock cm-lp-codeblock-first cm-lp-codeblock-last
+line 5 .cm-lp-quote

@@ -14,7 +14,8 @@
  *   next frame, up to one frame interval (16.7 ms at 60 Hz) even with no work at all, so it cannot
  *   tell a slow editor from the display's clock; it is reported, not checked.
  *
- * `PERF_MODE=source` measures source mode; `PERF_TRACE=1` keeps each place's Chromium trace in
+ * `PERF_CALLOUTS=1` uses the variant with 510 callouts (PLAN-ADDENDUM-1 7.1). `PERF_MODE=source`
+ * measures source mode; `PERF_TRACE=1` keeps each place's Chromium trace in
  * `test-results/` for the DevTools Performance panel. Results go to `test-results/typing.json`. Run with `npm run test:perf`; not part of CI. Felipe's
  * laptop is the reference machine (PLAN 8); this measures the machine it runs on.
  */
@@ -118,7 +119,10 @@ test('keystroke to paint in the 10,000-line note, live preview on', async ({ pag
   await startLocal(page);
   await newNote(page, 'Large');
   await page.locator('.cm-content').click();
-  const text = largeNote(Number(process.env.PERF_LINES ?? '10000'));
+  const text = largeNote(
+    Number(process.env.PERF_LINES ?? '10000'),
+    process.env.PERF_CALLOUTS === '1',
+  );
   await setText(page, text, 0);
   await expect(page.getByTestId('save-state')).toHaveText('Saved');
   // Open it again, as a note is opened: a note over LARGE_NOTE_CHARS then opens as plain text.

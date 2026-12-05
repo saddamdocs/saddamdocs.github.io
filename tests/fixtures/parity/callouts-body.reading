@@ -1,0 +1,19 @@
+callout:note |
+callout-title | Mixed body
+
+plain | a list
+
+task |
+plain |  a task
+
+code-block | const a = 1;
+
+math-block | x^2
+
+plain | A
+
+plain | B
+
+plain | 1
+
+plain | 2

@@ -4,7 +4,8 @@
  * around it; the golden tests call it directly, without a DOM.
  *
  * Handles: headings, bold, italic, strikethrough, highlight, inline code, links and bare URLs,
- * bullet and numbered lists with their hanging indent, tasks, quotes, code-block lines and fences,
+ * bullet and numbered lists with their hanging indent, tasks, quotes, callout titles (their boxes
+ * come from `calloutBoxes.ts`), code-block lines and fences,
  * horizontal rules, escapes, footnotes, raw HTML, the colour span (PLAN 4.14), front matter,
  * code-block labels, inline math
  * (a KaTeX widget, PLAN 4.10) and the source lines of a table or a block formula being edited.
@@ -34,6 +35,8 @@ import { CodeLabelWidget } from './widgets/codeLabel.ts';
 import { MathWidget, mathReady } from './widgets/math.ts';
 import { colorOfTag } from './parser/colorSpan.ts';
 import { blockMathReplaced } from './blocks.ts';
+import { detectCallout, type Callout } from './callouts.ts';
+import { CalloutTitleWidget } from './widgets/calloutTitle.ts';
 import { codeLabel } from '../codeLanguages.ts';
 import { linkDefinitions, normalizeLabel } from '../linkOpening.ts';
 
@@ -360,12 +363,62 @@ function listContinuation(c: Collector, item: SyntaxNode): void {
   }
 }
 
-/** Quotes: a bar on every line; `>` hidden unless the cursor is on that line. */
+/** Nodes that can hold a quote, for the search of callouts inside a quote. */
+const QUOTE_HOLDERS = new Set(['Blockquote', 'BulletList', 'OrderedList', 'ListItem']);
+
+/** The line numbers of the callouts inside a node, its own descendants only. */
+function calloutLinesInside(c: Collector, node: SyntaxNode): [number, number][] {
+  const out: [number, number][] = [];
+  const walk = (parent: SyntaxNode): void => {
+    for (let child = parent.firstChild; child !== null; child = child.nextSibling) {
+      if (!QUOTE_HOLDERS.has(child.name)) continue;
+      const callout = detectCallout(child, c.state.doc);
+      if (callout === null) walk(child);
+      else
+        out.push([c.state.doc.lineAt(callout.from).number, c.state.doc.lineAt(callout.to).number]);
+    }
+  };
+  walk(node);
+  return out;
+}
+
+/**
+ * Quotes: a bar on every line; `>` hidden unless the cursor is on that line. A callout is drawn as
+ * a box (`calloutBoxes.ts`) with its title line from `calloutTitle`; a quote's bar leaves out the
+ * lines of a callout inside it, and a quote inside a callout draws its own bar in the box.
+ */
 function blockquote(c: Collector, node: SyntaxNode): void {
-  // A nested quote's lines already carry the class from the outer one.
-  if (node.parent?.name !== 'Blockquote') {
-    for (const line of c.linesOf(node.from, node.to)) c.line(line.from, 'cm-lp-quote');
+  const callout = detectCallout(node, c.state.doc);
+  if (callout !== null) {
+    calloutTitle(c, callout);
+    return;
   }
+  // A nested quote's lines carry the class from the outer one too; the collector keeps one.
+  const inner = calloutLinesInside(c, node);
+  for (const line of c.linesOf(node.from, node.to)) {
+    if (inner.some(([first, last]) => line.number >= first && line.number <= last)) continue;
+    c.line(line.from, 'cm-lp-quote');
+  }
+}
+
+/**
+ * A callout's first line (PLAN-ADDENDUM-1 7.1): the title in bold, in its family's colour. Off
+ * the cursor's line `[!type]` and its fold sign are hidden, and with no title written the type's
+ * name stands in their place; on it, the raw `> [!type]` shows, muted.
+ */
+function calloutTitle(c: Collector, callout: Callout): void {
+  const line = c.state.doc.lineAt(callout.markerFrom);
+  const family = callout.header.family;
+  const titleClass = `cm-lp-callout-title cm-lp-callout-title-${family}`;
+  if (c.touched(line.from, line.to, 'line')) {
+    c.mark(line.from, callout.markerTo, 'cm-lp-callout-marker');
+  } else if (callout.titleFrom === callout.titleTo) {
+    const widget = new CalloutTitleWidget(callout.header.shownTitle, titleClass);
+    c.widget(callout.markerFrom, line.to, Decoration.replace({ widget }));
+  } else {
+    c.hide(callout.markerFrom, callout.titleFrom);
+  }
+  c.mark(callout.titleFrom, callout.titleTo, titleClass);
 }
 
 /** A `>` marker and the space after it. */
@@ -386,6 +439,8 @@ function codeBlock(c: Collector, node: SyntaxNode): void {
     if (line.number === lastLine) cls += ' cm-lp-codeblock-last';
     c.line(line.from, cls);
   }
+  // Inside a quote or a callout, each line's `>` hides as on any quoted line.
+  for (const mark of node.getChildren('QuoteMark')) quoteMark(c, mark);
   if (node.name !== 'FencedCode' || c.touched(node.from, node.to, 'block')) return;
   const marks = node.getChildren('CodeMark');
   const open = marks[0];

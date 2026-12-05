@@ -1,0 +1,11 @@
+callout:note |
+callout-title | Outer
+
+plain | Outer text.
+
+callout:warning |
+callout-title | Inner
+
+plain | Inner text.
+
+plain | Outer again.

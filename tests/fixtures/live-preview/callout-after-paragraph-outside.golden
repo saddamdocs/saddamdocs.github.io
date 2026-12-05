@@ -1,0 +1,11 @@
+hide 2:0-2:2 "> "
+hide 2:2-2:10 "[!NOTE] "
+mark 2:10-2:27 .cm-lp-callout-title cm-lp-callout-title-note "Straight after it"
+hide 3:0-3:2 "> "
+hide 5:0-5:2 "> "
+hide 5:2-5:13 "[!WARNING] "
+mark 5:13-5:19 .cm-lp-callout-title cm-lp-callout-title-warning "Second"
+hide 6:0-6:2 "> "
+-- boxes --
+box 2:0-3:7 .cm-lp-callout cm-lp-callout-note depth 0
+box 5:0-6:7 .cm-lp-callout cm-lp-callout-warning depth 0
