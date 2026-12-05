@@ -36,17 +36,26 @@ function escapeRegExp(text: string): string {
 }
 
 /**
- * Types a name into the tree's rename field and presses Enter.
+ * Types a name into the field that is open for it and presses Enter: the tree's rename field, or
+ * a new note's title above its text (PLAN-ADDENDUM-1 8.6, "New notes").
  *
  * @param page - The page.
  * @param name - The new name.
- * @returns Resolves when the field closed.
+ * @returns Resolves when the field closed, or the title let go of the focus.
  */
 export async function typeName(page: Page, name: string): Promise<void> {
   const input = page.locator('input.rename');
-  await input.fill(name);
-  await input.press('Enter');
-  await expect(input).toHaveCount(0);
+  const title = page.locator('[data-testid="note-title"]:focus');
+  await expect(input.or(title)).toHaveCount(1);
+  if ((await input.count()) > 0) {
+    await input.fill(name);
+    await input.press('Enter');
+    await expect(input).toHaveCount(0);
+    return;
+  }
+  await title.fill(name);
+  await title.press('Enter');
+  await expect(page.locator('[data-testid="note-title"]:focus')).toHaveCount(0);
 }
 
 /**

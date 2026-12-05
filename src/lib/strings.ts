@@ -193,6 +193,11 @@ export const tabs = {
   divider: 'Resize the panes',
 } as const;
 
+/** Texts of the note's title above its text (PLAN-ADDENDUM-1 8.6). */
+export const noteTitleText = {
+  label: 'Note title',
+} as const;
+
 /** Texts of the text colour palette (PLAN 4.14). */
 export const textColor = {
   label: 'Text colour',
@@ -438,6 +443,9 @@ export const settingsText = {
     'A click on a note opens a new tab; Ctrl+click then opens it in the current tab.',
   strikeChecked: 'Strike through checked items',
   strikeCheckedHint: 'Checked tasks are already lighter; this also draws a line through them.',
+  showNoteTitle: 'Show note title',
+  showNoteTitleHint:
+    'The note’s name above its text, where it can be renamed, and at the top of the PDF.',
   confirmDelete: 'Confirm before deleting forever',
   confirmDeleteHint: 'Asks before "Delete forever" and "Empty Trash".',
   trashSection: 'Trash',

@@ -546,11 +546,14 @@ export function createMarkdown(katex: Katex | null): Markdown {
  *
  * @param text - The note's text.
  * @param katex - KaTeX, loaded; null prints formulas as their source.
- * @returns The page's HTML: front matter, then the note. Never throws on any text.
+ * @param title - The note's name, printed first as a level-1 heading while "Show note title" is
+ *   on (PLAN-ADDENDUM-1 8.6); null prints none.
+ * @returns The page's HTML: the title, front matter, then the note. Never throws on any text.
  */
-export function renderNote(text: string, katex: Katex | null): string {
+export function renderNote(text: string, katex: Katex | null, title: string | null = null): string {
   const { frontMatter, body } = splitFrontMatter(text);
+  const heading = title === null ? '' : `<h1 class="note-title">${escapeHtml(title)}</h1>\n`;
   const head =
     frontMatter === null ? '' : `<pre class="front-matter">${escapeHtml(frontMatter)}</pre>\n`;
-  return head + createMarkdown(katex).render(body);
+  return heading + head + createMarkdown(katex).render(body);
 }

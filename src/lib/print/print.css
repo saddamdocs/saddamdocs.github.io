@@ -74,6 +74,11 @@
   font-size: 1.802em;
 }
 
+/* The note's name, first on the page (PLAN-ADDENDUM-1 8.6). */
+.print-root h1.note-title {
+  margin-top: 0;
+}
+
 .print-root h2 {
   font-size: 1.602em;
 }

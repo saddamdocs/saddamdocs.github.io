@@ -622,6 +622,18 @@
               <small>{t.strikeCheckedHint}</small>
             </span>
           </label>
+          <label class="row spaced">
+            <input
+              type="checkbox"
+              checked={session.settings.showNoteTitle}
+              onchange={(e) => session.changeSettings({ showNoteTitle: e.currentTarget.checked })}
+              data-testid="show-note-title"
+            />
+            <span>
+              {t.showNoteTitle}
+              <small>{t.showNoteTitleHint}</small>
+            </span>
+          </label>
         {:else}
           <h3>{t.exportTitle}</h3>
           <p class="warning">{t.exportWarning}</p>

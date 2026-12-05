@@ -198,6 +198,11 @@ export class Session {
   searchFocus = $state(0);
   /** The item whose name is being edited in the tree, or null. */
   renaming: string | null = $state(null);
+  /**
+   * A new note whose name is typed in its title, above its text, when its editor opens
+   * (PLAN-ADDENDUM-1 8.6); null otherwise.
+   */
+  titleFocus: string | null = $state(null);
   /** The tab being dragged, or null; while set, the panes show where it can be dropped. */
   draggingTab: string | null = $state(null);
   /** The quick switcher is open (PLAN 4.6, Ctrl+O). */
@@ -372,7 +377,9 @@ export class Session {
   }
 
   /**
-   * Creates a note in the target folder, opens it, and starts editing its name (PLAN 4.3).
+   * Creates a note in the target folder, opens it, and starts editing its name (PLAN 4.3): in its
+   * title, with "Untitled" selected, while "Show note title" is on (PLAN-ADDENDUM-1 8.6); in the
+   * tree otherwise.
    *
    * @param parent - A folder id; the selection decides when omitted.
    * @param newTab - Open it in a new tab of the focused pane (the tab bar's new-note button).
@@ -383,6 +390,12 @@ export class Session {
     if (note === null) return;
     let ws = folder === '' ? this.workspace : setExpanded(this.workspace, folder, true);
     ws = openNote(ws, note.id, { mode: this.settings.newTabMode, newTab });
+    if (this.settings.showNoteTitle) {
+      // The name is typed in the title; a collapsed sidebar stays collapsed (addendum 8.3).
+      this.setWorkspace(ws);
+      this.titleFocus = note.id;
+      return;
+    }
     // The name is typed in the tree (Alt+N works with the sidebar collapsed too).
     ws = { ...ws, sidebarVisible: true };
     this.setWorkspace(ws);
@@ -1567,6 +1580,7 @@ export class Session {
       const { printNote } = await import('../print/print.ts');
       await printNote({
         name: item.name,
+        showTitle: this.settings.showNoteTitle,
         text,
         resolve: (path) => images.resolve(path),
         read: (id) => images.read(id),

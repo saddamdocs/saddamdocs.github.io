@@ -36,6 +36,8 @@ export const PRINTING_CLASS = 'printing';
 export interface PrintSource {
   /** The note's name: the document title, so the PDF's name. */
   readonly name: string;
+  /** Print the name first, as a level-1 heading ("Show note title", PLAN-ADDENDUM-1 8.6). */
+  readonly showTitle: boolean;
   /** The note's text. */
   readonly text: string;
   /** Looks an image path up from the note's folder (as the editor does, PLAN 4.3). */
@@ -146,7 +148,7 @@ export async function printNote(source: PrintSource, win: Window = window): Prom
   try {
     const katex = await katexFor(source.text);
     // The renderer runs with `html: false`: the note's own HTML is text here (PLAN 4.14).
-    root.innerHTML = renderNote(source.text, katex);
+    root.innerHTML = renderNote(source.text, katex, source.showTitle ? source.name : null);
     doc.body.append(root);
     const filled = await fillImages(root, source);
     urls = filled.urls;
