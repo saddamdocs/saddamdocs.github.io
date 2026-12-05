@@ -1667,3 +1667,9 @@ None.
 
 The 10,000-line note, live preview, 150 key presses per place, with the title shown. Work p95:
 10.8 ms at the start, 9.8 ms in the middle, 10.9 ms at the end, within the 16 ms budget.
+
+### Gate
+
+Accepted by Felipe on 5 December 2026: "All tests passed". F-M10d-1 to 8 on Fedora, W-M10d-1 on
+Windows, and F-M10c-8 (M10c's fix, a formula in a callout drawn once). Tagged `m10d`. Felipe then
+asked for a release: M10a to M10d go to stable as `v0.7.0`.
