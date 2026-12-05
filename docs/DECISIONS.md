@@ -1570,3 +1570,16 @@ The 10,000-line note, live preview, 150 key presses per place. Work p95: 9.3 ms 
 12.4 ms. Both are within the 16 ms budget. An earlier version that walked the whole tree for the
 boxes on every key press measured 16.9 ms in the middle of the callout note; item 2's update around
 the edit replaced it.
+
+### Gate
+
+Felipe on 5 December 2026: every check passed, on Fedora and on Windows (MANUAL_TESTS M10c), except
+one: "Chemistry inside a Callout prints both the rendered chemical formula and the
+`$$\ce{2H2 + O2 -> 2H2O}$$`. Outside the Callout it works as intended." It was the editor, not the
+PDF: since M10, a block formula after a quote's `>` keeps its source line, with the formula drawn
+below, so that a plain quote's bar goes on along that line. In a callout the box is a block wrapper
+that goes on around block widgets, as it already did around a table, so there the formula now
+replaces its lines when the cursor is away, like a formula at the start of a line
+(`blockMathReplaced` in `livePreview/blocks.ts`). Plain quotes and list items are unchanged. Golden
+cases and a UI test, which fails without the fix; F-M10c-8 is Felipe's check of it, at the M10d
+gate. Tagged `m10c` after the fix, as Felipe asked: "After fix, proceed to milestone M10d".

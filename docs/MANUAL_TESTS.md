@@ -738,34 +738,38 @@ expect are in `docs/screenshots/m10c/`.
 
 ### Fedora
 
-- [ ] **F-M10c-1 Selection.** Select several lines with the mouse, including a short line, a long
+- [x] **F-M10c-1 Selection.** Select several lines with the mouse, including a short line, a long
       wrapped paragraph and an empty line. The gold covers each line's text and stops where the text
       stops, with a thin strip at each line's end; an empty line shows only the strip. Rows meet
       with no gap. Check in both themes (Settings → Appearance), and in a code block and a list.
-- [ ] **F-M10c-2 Callouts.** The Note callout is a blue box with a 4 px bar, its bold blue title,
+- [x] **F-M10c-2 Callouts.** The Note callout is a blue box with a 4 px bar, its bold blue title,
       and inside it a list, a task, a code block and a formula. Warning is yellow with the title
       "Warning"; Quote is beige. The `[!tip]-` callout is a Note titled "A tip from Obsidian". The
       inner Warning sits inside the outer Note. The plain quote at the end keeps its bar.
-- [ ] **F-M10c-3 Editing a callout.** Click into a title: `> [!NOTE]` shows in grey before it, and
+- [x] **F-M10c-3 Editing a callout.** Click into a title: `> [!NOTE]` shows in grey before it, and
       the box does not move. Edit the title. Press Enter at the end of a body line: the new line
       starts with `> ` inside the box. Select inside a callout: the selection shows on the tint.
-- [ ] **F-M10c-4 Chemistry.** In the Chemistry section: H₂O, SO₄²⁻ and the reaction are drawn with
+- [x] **F-M10c-4 Chemistry.** In the Chemistry section: H₂O, SO₄²⁻ and the reaction are drawn with
       subscripts, charges and arrows, and kJ/mol upright; `A <=> B` has the two half arrows. The
       broken `$\ce{H2O$` shows its source in red. Turn off the network, reload, and open the note
       again: the formulas are still drawn.
-- [ ] **F-M10c-5 Wide table and formula.** The table keeps readable columns and ends with a soft
+- [x] **F-M10c-5 Wide table and formula.** The table keeps readable columns and ends with a soft
       shadow on the right. Shift+wheel over it, or swipe sideways on the touchpad: it scrolls, and a
       shadow appears on the left. The note itself never scrolls sideways. Click elsewhere in the
       note: the table stays where you scrolled it. Click into the table: its source shows, wrapped
       in the column. Click out: the table is back where it was. The wide formula scrolls the same
       way.
-- [ ] **F-M10c-6 PDF.** Ctrl+P → "Save as PDF". The callouts are boxes with their bars, tints and
+- [x] **F-M10c-6 PDF.** Ctrl+P → "Save as PDF". The callouts are boxes with their bars, tints and
       titles, nested in the same way; the chemistry is drawn; every column of the wide table is on
       the page, the text wrapped in its cells.
-- [ ] **F-M10c-7 In Obsidian.** Open the same note in Obsidian (export the vault, or copy the
+- [x] **F-M10c-7 In Obsidian.** Open the same note in Obsidian (export the vault, or copy the
       Markdown): the callouts are callouts there too. (Whether Obsidian draws `\ce` depends on its
       own math setup; that part is for information only.)
+- [ ] **F-M10c-8 A formula in a callout (the gate's fix, checked at the M10d gate).** In the sample
+      note's first callout, the reaction is drawn once, with no `$$\ce{…}$$` line above it. Click
+      into it: the source shows, the formula stays drawn below it, and the box does not move. A
+      formula in a plain quote still shows its source above the formula, as since M10.
 
 ### Windows (at the addendum's last gate)
 
-- [ ] **W-M10c-1** F-M10c-1, F-M10c-2, F-M10c-5 and F-M10c-6 in the installed window on Windows.
+- [x] **W-M10c-1** F-M10c-1, F-M10c-2, F-M10c-5 and F-M10c-6 in the installed window on Windows.
