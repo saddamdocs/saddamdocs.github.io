@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Tamanduá – Markdown note (small sizes)</title>
+  <!-- page with folded corner, drawn on a 32 px grid so it stays crisp at 16–32 px -->
+  <path d="M4.5 1.5 H21 L27.5 8 V30.5 H4.5 Z" fill="#F2E6CF" stroke="#1F3A34" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M21 1.5 V8 H27.5 Z" fill="#CFC0A3" stroke="#1F3A34" stroke-width="1" stroke-linejoin="round"/>
+  <!-- the black "vest" stripes seen from the front, rising up each shoulder -->
+  <path d="M5 17.5 L12 30 L9 30 L5 22.5 Z" fill="#1F3A34"/>
+  <path d="M27 17.5 L20 30 L23 30 L27 22.5 Z" fill="#1F3A34"/>
+  <!-- small round ears -->
+  <circle cx="11.2" cy="9.6" r="1.8" fill="#1F3A34"/>
+  <circle cx="20.8" cy="9.6" r="1.8" fill="#1F3A34"/>
+  <!-- head seen from the front: brow narrowing into the long tubular snout -->
+  <path d="M10 12.4 C10 8.8 22 8.8 22 12.4 C22 15.4 18.2 17.4 17.3 26 L14.7 26 C13.8 17.4 10 15.4 10 12.4 Z" fill="#1F3A34"/>
+  <!-- eyes -->
+  <circle cx="13.2" cy="12.6" r="1.2" fill="#F2E6CF"/>
+  <circle cx="18.8" cy="12.6" r="1.2" fill="#F2E6CF"/>
+  <!-- tongue out -->
+  <path d="M16 25.5 V27.6 Q16 29.4 18 28.9" fill="none" stroke="#D4604F" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

@@ -98,7 +98,7 @@ The next channel has no notes yet, so it opens on the welcome screen.
 - [x] **F-M1-9 Look.** Compare the window with the screenshots in `docs/screenshots/m1/` and with Obsidian's proportions (tree spacing, tab bar, status bar, text column). Approve the welcome
       screen, the empty shell and the tree, or say what to change (PLAN 7, M1 gate). **Felipe said:** proposed change is on the Plan file M1 gate table.
       Done: notes flush with the folders' chevrons, and a cogwheel for Settings (DECISIONS, M1).
-- [x] **F-M1-10 Sharpness.** At your 150% scaling on the 4K screen, the interface text (Inter) and the note text are sharp, and the window title reads "<note> — Tamanduá (next)".
+- [x] **F-M1-10 Sharpness.** At your 150% scaling on the 4K screen, the interface text (Inter) and the note text are sharp, and the window title reads "`<note> — Tamanduá (next)`".
 
 ## M2: saving, history, and plain Markdown in and out
 
@@ -617,16 +617,16 @@ and text are never logged.
 
 ### Approvals (Fedora, from the repository; no app needed)
 
-- [ ] **F-M10a-A The menus.** Read `docs/reference/addendum-1.md`: every item of your three menu
+- [x] **F-M10a-A The menus.** Read `docs/reference/addendum-1.md`: every item of your three menu
       screenshots with its verdict, and seven questions at the end. Approve the lists, or say what
       to change, and answer the questions.
-- [ ] **F-M10a-B The colours.** Look at `docs/screenshots/m10a/m10a-swatches.png`: the four
+- [x] **F-M10a-B The colours.** Look at `docs/screenshots/m10a/m10a-swatches.png`: the four
       callout families and the checked items, in both themes. Approve, or say what to change, and
       answer the highlight question in DECISIONS (A1, item 3).
-- [ ] **F-M10a-C The selection.** Compare `docs/screenshots/m10a/m10a-spike-before-tamandua.png`
+- [x] **F-M10a-C The selection.** Compare `docs/screenshots/m10a/m10a-spike-before-tamandua.png`
       with `…-after-tamandua.png` (and the Solarized pair): after, the selection shows inside the
       code block, the inline code and the highlight, and nothing else looks different.
-- [ ] **F-M10a-D Nothing else changed.** At NEXT_URL, in the installed window, use the app for a
+- [x] **F-M10a-D Nothing else changed.** At NEXT_URL, in the installed window, use the app for a
       minute (open notes, type, switch tabs): it behaves as v0.6.0, and no card appears unless a
       file was opened with the app.
 
@@ -649,7 +649,7 @@ size and "text read", or the reason it could not be read.
 
 #### Fedora (Files, Brave)
 
-- [ ] **F-M10a-1 "Open With" lists the app.** Close every Tamanduá (next) window. In Files,
+- [x] **F-M10a-1 "Open With" lists the app.** Close every Tamanduá (next) window. In Files,
       right-click `teste-tamandua.md` → "Open With…". Is "Tamanduá (next)" in the list? If it is
       not, run this in a terminal and paste the output; it shows whether Brave registered the file
       type: `grep -l "Tamanduá (next)" ~/.local/share/applications/*.desktop | xargs -r grep -H "MimeType"`
@@ -674,3 +674,20 @@ size and "text read", or the reason it could not be read.
 
 Results to send back, for each system: listed or not; the prompt (wording, choices); whether the
 text was read; whether the open window received the file or a second window opened.
+
+**Felipe's results, 5 December 2026:** listed, and the text read, on both systems
+(`docs/reference/open_md.png`, `open_md_windows.png`; DECISIONS A1 item 2). The probe only shows a
+card; opening the file as a note is M10f's work.
+
+### After the gate answers (Fedora)
+
+- [ ] **F-M10a-E The Note colour.** Look at `docs/screenshots/m10a/m10a-swatches.png` again: three
+      families, no icons, Note in blue in both themes. In Tamanduá Light, choose the first Note
+      (title in `#268bd2`, 3.1:1) or the second ("proposal: darker title", `#1A6699`, 5.2:1).
+- [ ] **F-M10a-F The two lines meet.** At NEXT_URL, after the update, the line under the sidebar's
+      buttons and the line under the tab bar are one straight line, as in your
+      `docs/reference/misalignment.png` but without the step.
+- [ ] **F-M10a-G A file while the app is open on a note.** Open the app on a note, then open
+      `segundo.md` with it. Does a card "Files opened with Tamanduá (next)" appear at the top right,
+      over the note? Was there a permission prompt at any point, and what did it say? (Fedora is
+      enough; Windows waits for the last gate.)
