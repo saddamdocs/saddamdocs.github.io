@@ -576,35 +576,35 @@ if the vault does not have the kitchen-sink note. `docs/screenshots/m10/` shows 
 
 ### Fedora
 
-- [ ] **F-M10-1 Formulas.** In a new note type `The area is $\pi r^2$.` and, on its own lines,
+- [x] **F-M10-1 Formulas.** In a new note type `The area is $\pi r^2$.` and, on its own lines,
       `$$`, `\int_0^1 x\,dx`, `$$`. Moving the cursor away draws both; moving it into one shows its
       source, and the block's source shows with the formula still drawn under it. Type
       `It costs $5 and $10.`: it stays text. Type `$\frac{1$`: it shows in red, and hovering it
       shows KaTeX's message.
-- [ ] **F-M10-2 Formulas offline.** With the network off, reload and open the kitchen-sink note:
+- [x] **F-M10-2 Formulas offline.** With the network off, reload and open the kitchen-sink note:
       its formulas draw (KaTeX and its fonts are precached).
-- [ ] **F-M10-3 Text colour.** Select a few words: the colour button at the right of the tab bar
+- [x] **F-M10-3 Text colour.** Select a few words: the colour button at the right of the tab bar
       lights up. Pick red: the words turn red and the tags hide; put the cursor in them and the tags
       show. Select them again and press Alt+T: the palette opens with yellow ringed; the arrows move,
       Enter applies, Escape closes back into the note. Try the custom field with `268bd2`, then
       "Remove colour". Ctrl+Z undoes a colour in one step. The colour reaches the other profile.
-- [ ] **F-M10-4 Colour across lines.** Select from a heading over two list items and colour them:
+- [x] **F-M10-4 Colour across lines.** Select from a heading over two list items and colour them:
       each line is coloured on its own, the `#` and `-` outside the colour.
-- [ ] **F-M10-5 The PDF.** Open the kitchen-sink note, press Ctrl+P: Brave's print dialog opens with
+- [x] **F-M10-5 The PDF.** Open the kitchen-sink note, press Ctrl+P: Brave's print dialog opens with
       only the note in it, never the app. Pick "Save as PDF": the file is named "Kitchen sink"; it is
       A4, with the front matter dim at the top, the headings, the coloured code block, the task boxes,
       the drawn formulas, the table whole, both images, the missing image named, "Red text" in red,
       `<b>raw HTML</b>` as text, and the footnote. Cancel or save: the app looks as before and the
       tab's title is back.
-- [ ] **F-M10-6 Export from the tab menu.** In Solarized Light, right-click a note's tab, "Export to
+- [x] **F-M10-6 Export from the tab menu.** In Solarized Light, right-click a note's tab, "Export to
       PDF": the same dialog, the page in Tamanduá Light's colours. Type in a note and press Ctrl+P at
       once: the PDF has what you just typed.
-- [ ] **F-M10-7 Installed window.** In the installed window: Alt+T opens the palette and Ctrl+P the
+- [x] **F-M10-7 Installed window.** In the installed window: Alt+T opens the palette and Ctrl+P the
       print dialog with the note, as in the tab.
 
 ### Windows (run at the M11 gate, with the other checks added since M6)
 
-- [ ] **W-M10-1 The PDF on Windows.** F-M10-5 in Brave on Windows: the PDF matches the Fedora one,
+- [x] **W-M10-1 The PDF on Windows.** F-M10-5 in Brave on Windows: the PDF matches the Fedora one,
       fonts and formulas included.
-- [ ] **W-M10-2 Alt+T on Windows.** Alt+T opens the palette with a Portuguese layout, in a Brave tab
+- [x] **W-M10-2 Alt+T on Windows.** Alt+T opens the palette with a Portuguese layout, in a Brave tab
       and in the installed window; AltGr+T still types whatever your layout puts there.
