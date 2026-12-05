@@ -1277,3 +1277,36 @@ and palette. Precache: 3,818 KB of 5,120 KB (188 files). Fonts: 1,276 KB of 3,07
 - A `$` that opens or closes a formula only next to a non-space, so prices stay text (PLAN 4.10).
 - The colour span's shape, which Obsidian displays as coloured text (PLAN 4.14).
 - Export to PDF through the system's print dialog, with the note's name as the title.
+
+## Addendum 1, M10a: references and spikes
+
+Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3).
+
+### Decisions
+
+1. **A1 spike 5.2: backgrounds inside notes are translucent; no layer is needed.** On the scratch
+   branch `spike-m10a-backgrounds` (commit 6c5fd0b, pushed for the record, never to be merged),
+   code blocks, inline code and source-mode code took a new variable, `--panel-note`, and
+   `--highlight` became translucent: in Tamanduá Light `#D4AD63` at 25% and the gold `#E0A43A` at
+   40%; in Solarized Light `#C1BEAB` at 25% (which gives its `#eee8d5` over `#fdf6e3`) and the
+   gold at 40% (its `#F1D59F`). A selection from a paragraph with a highlight and inline code into
+   the middle of a code block, in the kitchen-sink note, then shows everywhere, in both themes
+   (`docs/screenshots/m10a/m10a-spike-{before,after}-{tamandua,solarized}.png`). Pixels sampled
+   from the screenshots:
+
+   | Where                                     | Before (opaque)              | After (translucent)                                   |
+   | ----------------------------------------- | ---------------------------- | ----------------------------------------------------- |
+   | Tamanduá Light, code block, not selected  | `#f2e6cf`                    | `#f2e5cf` (one unit off, from the 8-bit alpha `0x40`) |
+   | Tamanduá Light, code block, selected      | `#f2e6cf` (selection hidden) | `#eacf9e`                                             |
+   | Tamanduá Light, inline code, selected     | `#f2e6cf` (selection hidden) | `#eacf9e`                                             |
+   | Tamanduá Light, highlight, selected       | `#f1d7a9` (selection hidden) | `#ebc582`                                             |
+   | Solarized Light, code block, not selected | `#eee8d5`                    | `#ede8d5`                                             |
+   | Solarized Light, code block, selected     | `#eee8d5` (selection hidden) | `#e6d2a9`                                             |
+
+   Unselected backgrounds stay within one unit per channel of today's colours, as addendum 6.1
+   asks, so the method of 6.1 stands and no background needs CodeMirror's `layer` (which
+   `@codemirror/view` 6.43.15 exports, with `above: false` for layers below the text). The cause
+   is confirmed in the same version: `drawSelection` draws its layer with `above: false`, and an
+   opaque line or mark background inside `.cm-content` paints over it. Solarized's selected code
+   looks greyer than Tamanduá's (`#e6d2a9`), because its tint is grey; M10b may pick a warmer
+   tint with the same composite if Felipe prefers.
