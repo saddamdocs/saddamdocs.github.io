@@ -3,7 +3,8 @@
   The root of the app: takes the one-window lock (PLAN 5.10), starts up (PLAN 4.1, 4.16), and shows
   the screen that fits: the welcome screen, the shell, "open in another window", "saved by a newer
   version", or a storage error. Also owns the update prompt (PLAN 4.16) and, on the next channel
-  only, the spike B and D probe at `?probe`.
+  only, the spike B and D probe at `?probe` and the file-opening probe of PLAN-ADDENDUM-1 5.3
+  (`probe/LaunchProbe.svelte`), which shows what arrives when a `.md` file is opened with the app.
 
   Talks to: `instance/lock.ts`, `app/boot.ts`, `app/notices.svelte.ts`, `updates.ts`,
   `channel.ts`, `strings.ts`, and the screens in `lib/ui/`.
@@ -195,6 +196,13 @@
 {/if}
 
 <Snackbar {notices} />
+
+{#if IS_NEXT_BUILD}
+  <!-- Spike A1 5.3: loaded on the next channel only, and left out of stable builds. -->
+  {#await import('./lib/probe/LaunchProbe.svelte') then launch}
+    <launch.default inProbePage={showProbe} />
+  {/await}
+{/if}
 
 <style>
   .detail {

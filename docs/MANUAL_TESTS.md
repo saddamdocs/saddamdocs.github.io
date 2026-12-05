@@ -608,3 +608,69 @@ if the vault does not have the kitchen-sink note. `docs/screenshots/m10/` shows 
       fonts and formulas included.
 - [x] **W-M10-2 Alt+T on Windows.** Alt+T opens the palette with a Portuguese layout, in a Brave tab
       and in the installed window; AltGr+T still types whatever your layout puts there.
+
+## M10a: references and spikes (PLAN-ADDENDUM-1)
+
+Nothing in the app changes at M10a, apart from what the next app does when it opens a `.md` file.
+That is a probe: it shows what arrives in a card at the top right and imports nothing. File names
+and text are never logged.
+
+### Approvals (Fedora, from the repository; no app needed)
+
+- [ ] **F-M10a-A The menus.** Read `docs/reference/addendum-1.md`: every item of your three menu
+      screenshots with its verdict, and seven questions at the end. Approve the lists, or say what
+      to change, and answer the questions.
+- [ ] **F-M10a-B The colours.** Look at `docs/screenshots/m10a/m10a-swatches.png`: the four
+      callout families and the checked items, in both themes. Approve, or say what to change, and
+      answer the highlight question in DECISIONS (A1, item 3).
+- [ ] **F-M10a-C The selection.** Compare `docs/screenshots/m10a/m10a-spike-before-tamandua.png`
+      with `…-after-tamandua.png` (and the Solarized pair): after, the selection shows inside the
+      code block, the inline code and the highlight, and nothing else looks different.
+- [ ] **F-M10a-D Nothing else changed.** At NEXT_URL, in the installed window, use the app for a
+      minute (open notes, type, switch tabs): it behaves as v0.6.0, and no card appears unless a
+      file was opened with the app.
+
+### Opening a .md file with the app (spike A1 5.3)
+
+Prepare once on each system:
+
+- **Get the new manifest.** The installed app reads its manifest only from time to time, so
+  reinstall it. In the installed "Tamanduá (next)" window: the menu (⋮) → "Uninstall Tamanduá
+  (next)…". **Leave "Also clear data" unticked**, so the test vault stays. Then open NEXT_URL in a
+  Brave tab, take "A new version is ready" → Reload if it shows, and install again (the install
+  icon in the address bar, or Brave's menu → "Save and share" → "Install page as app").
+- **Two test files.** Make `teste-tamandua.md` holding `# Olá` and a line of text, and a second
+  one, `segundo.md`, in your Documents folder. On Windows, save from Notepad with "Save as type:
+  All files", so the name does not end in `.txt`.
+
+For each check, note what the card says, and the exact wording of any prompt. The card says when
+the file arrived, whether the window was opened for it or was already open, and for each file its
+size and "text read", or the reason it could not be read.
+
+#### Fedora (Files, Brave)
+
+- [ ] **F-M10a-1 "Open With" lists the app.** Close every Tamanduá (next) window. In Files,
+      right-click `teste-tamandua.md` → "Open With…". Is "Tamanduá (next)" in the list? If it is
+      not, run this in a terminal and paste the output; it shows whether Brave registered the file
+      type: `grep -l "Tamanduá (next)" ~/.local/share/applications/*.desktop | xargs -r grep -H "MimeType"`
+- [ ] **F-M10a-2 With the app closed.** Choose "Tamanduá (next)". Note the permission prompt: its
+      wording and its choices (allow, block, "remember"). Allow. Note whether a window opens, what
+      the card says, and that the text was read.
+- [ ] **F-M10a-3 With the app open.** Leave that window open, on your notes (press Back if it shows
+      the probe page). Open `segundo.md` the same way. Does the open window show the card ("This
+      window was already open"), or does a second window open ("This window was opened for the
+      file")? Was there a prompt this time?
+- [ ] **F-M10a-4 Two files at once.** Select both files in Files and open them together with the
+      app. One card with two files, or two windows?
+
+#### Windows (Explorer, Brave)
+
+- [ ] **W-M10a-1 "Open with" lists the app.** Close every Tamanduá (next) window. In Explorer,
+      right-click `teste-tamandua.md` → "Open with" → "Choose another app". Is "Tamanduá (next)" in
+      the list? Do not tick "Always use this app".
+- [ ] **W-M10a-2 With the app closed.** As F-M10a-2.
+- [ ] **W-M10a-3 With the app open.** As F-M10a-3.
+- [ ] **W-M10a-4 Two files at once.** As F-M10a-4.
+
+Results to send back, for each system: listed or not; the prompt (wording, choices); whether the
+text was read; whether the open window received the file or a second window opened.
