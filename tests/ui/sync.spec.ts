@@ -619,9 +619,18 @@ test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9,
 
   // A later change reaches B while it is open, with no reload.
   await a.page.keyboard.press('Alt+Equal');
-  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
-  await b.page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect.poll(() => fontSize(b.page), { timeout: 10_000 }).toBe('20px');
+  await expect.poll(() => fontSize(a.page)).toBe('20px');
+  // A uploads a moment later, and its chip can still say Synced before the change is queued, so
+  // B is brought to the front on each look: a settings change from the stream alone waits 20 s.
+  await expect
+    .poll(
+      async () => {
+        await b.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        return fontSize(b.page);
+      },
+      { timeout: 10_000, intervals: [500] },
+    )
+    .toBe('20px');
   await a.context.close();
   await b.context.close();
 });
