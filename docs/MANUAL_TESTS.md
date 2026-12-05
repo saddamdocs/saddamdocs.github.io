@@ -688,13 +688,13 @@ card; opening the file as a note is M10f's work.
 - [x] **F-M10a-F The two lines meet.** At NEXT_URL, after the update, the line under the sidebar's
       buttons and the line under the tab bar are one straight line, as in your
       `docs/reference/misalignment.png` but without the step.
-- [ ] **F-M10a-G A file while the app is open on a note.** Open the installed app on any note.
+- [x] **F-M10a-G A file while the app is open on a note.** Open the installed app on any note.
       Then, in Files, right-click any `.md` file (for example the `teste-tamandua.md` you used
       before) → "Open With…" → "Tamanduá (next)". Does a card "Files opened with Tamanduá (next)"
       appear at the top right, over the note, or does nothing seem to happen? Was there a
       permission prompt at any point, and what did it say? (Fedora is enough.)
-- [ ] **F-M10a-H The highlight colours.** In `docs/screenshots/m10a/m10a-swatches.png`, the four
+- [x] **F-M10a-H The highlight colours.** In `docs/screenshots/m10a/m10a-swatches.png`, the four
       highlights at the bottom: gold (the plain `==text==`), green, yellow and red. Approve, or say
       what to change.
-- [ ] **F-M10a-I The tab bar's colour.** At NEXT_URL, after the update, the tab bar has the
+- [x] **F-M10a-I The tab bar's colour.** At NEXT_URL, after the update, the tab bar has the
       sidebar's colour, and the active tab still stands out (lighter, with its gold line).
