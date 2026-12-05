@@ -32,6 +32,8 @@ export interface Settings {
   showAllFiles: boolean;
   /** Mode of new tabs (PLAN 4.13). */
   newTabMode: 'preview' | 'source';
+  /** Checked tasks are also struck through, in the editor and in print (PLAN-ADDENDUM-1 6.3). */
+  strikeCheckedItems: boolean;
   /** Where pasted images go (PLAN 4.2, 4.13). */
   pastedImagesTo: 'note-folder' | 'attachments';
   /** The week chip in the status bar (PLAN 4.13). */
@@ -53,6 +55,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   confirmDeleteForever: true,
   showAllFiles: false,
   newTabMode: 'preview',
+  strikeCheckedItems: false,
   pastedImagesTo: 'note-folder',
   weekChip: true,
   trashDays: 30,
@@ -121,6 +124,7 @@ export function parseSettings(text: string | null): StoredSettings {
     confirmDeleteForever: bool(raw.confirmDeleteForever, d.confirmDeleteForever),
     showAllFiles: bool(raw.showAllFiles, d.showAllFiles),
     newTabMode: oneOf(raw.newTabMode, ['preview', 'source'], d.newTabMode),
+    strikeCheckedItems: bool(raw.strikeCheckedItems, d.strikeCheckedItems),
     pastedImagesTo: oneOf(raw.pastedImagesTo, ['note-folder', 'attachments'], d.pastedImagesTo),
     weekChip: bool(raw.weekChip, d.weekChip),
     trashDays: inRange(raw.trashDays, RANGES.trashDays, d.trashDays),

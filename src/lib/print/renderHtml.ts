@@ -307,6 +307,9 @@ function paragraphMarkers(state: StateCore): void {
     if (item?.type === 'list_item_open' && task !== null) {
       const done = task[1] !== ' ';
       paragraph.meta = { ...paragraph.meta, task: done };
+      // The close closes the span that holds the item's own text (PLAN-ADDENDUM-1 6.3).
+      const close = state.tokens[i + 1];
+      if (close?.type === 'paragraph_close') close.meta = { ...close.meta, task: done };
       // On the item, not the paragraph, whose tags a tight list hides.
       item.attrJoin('class', done ? 'task-item task-done' : 'task-item');
       token.content = token.content.slice(3);
@@ -426,7 +429,8 @@ export function createMarkdown(katex: Katex | null): Markdown {
     const meta = token.meta as { footnote?: string; task?: boolean } | null;
     let prefix = '';
     if (meta?.task !== undefined) {
-      prefix = `<span class="task-box${meta.task ? ' checked' : ''}"></span>`;
+      // The item's own text in a span, so a checked item's colour and strike stop at nested items.
+      prefix = `<span class="task-box${meta.task ? ' checked' : ''}"></span><span class="task-text${meta.task ? ' done' : ''}">`;
     } else if (meta?.footnote !== undefined) {
       token.attrJoin('class', 'footnote-def');
       prefix = `<sup class="footnote-label">${escapeHtml(meta.footnote)}</sup> `;
@@ -435,6 +439,15 @@ export function createMarkdown(katex: Katex | null): Markdown {
       paragraphOpen?.(tokens, i, options, env, self) ?? self.renderToken(tokens, i, options);
     // In a tight list the paragraph's tags are hidden; the box still shows.
     return token.hidden ? prefix : `${open}${prefix}`;
+  };
+  const paragraphClose = rules.paragraph_close;
+  rules.paragraph_close = (tokens, i, options, env, self) => {
+    const token = tokens[i] as Token;
+    const task = (token.meta as { task?: boolean } | null)?.task;
+    const close =
+      paragraphClose?.(tokens, i, options, env, self) ?? self.renderToken(tokens, i, options);
+    const suffix = task === undefined ? '' : '</span>';
+    return token.hidden ? suffix : `${suffix}${close}`;
   };
   // Images are placeholders that name their path; `print.ts` fills them from the vault.
   rules.image = (tokens, i, options, env, self) => {

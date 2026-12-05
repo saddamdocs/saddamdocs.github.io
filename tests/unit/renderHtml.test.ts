@@ -70,9 +70,22 @@ describe('renderNote', () => {
 
   it('draws task boxes and marks done items', () => {
     const html = renderNote('- [ ] a\n- [x] b', null);
-    expect(html).toContain('<li class="task-item"><span class="task-box"></span> a</li>');
     expect(html).toContain(
-      '<li class="task-item task-done"><span class="task-box checked"></span> b</li>',
+      '<li class="task-item"><span class="task-box"></span><span class="task-text"> a</span></li>',
+    );
+    expect(html).toContain(
+      '<li class="task-item task-done"><span class="task-box checked"></span><span class="task-text done"> b</span></li>',
+    );
+  });
+
+  it('keeps a checked item’s own text apart from its nested items (PLAN-ADDENDUM-1 6.3)', () => {
+    const html = renderNote('- [x] done **bold**\n  - [ ] open\n  - plain\n- [x] last\n', null);
+    expect(html).toContain('<span class="task-text done"> done <strong>bold</strong></span>\n<ul>');
+    expect(html).toContain('<span class="task-text"> open</span>');
+    expect(html).toContain('<li>plain</li>');
+    // A loose list keeps its paragraphs; the span sits inside.
+    expect(renderNote('- [x] a\n\n- [ ] b\n', null)).toContain(
+      '<p><span class="task-box checked"></span><span class="task-text done"> a</span></p>',
     );
   });
 
