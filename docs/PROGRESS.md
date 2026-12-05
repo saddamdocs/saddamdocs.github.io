@@ -4,26 +4,26 @@ Updated at the end of every session (PLAN 10, "Process").
 
 ## Status
 
-| Milestone | State                                                                                                |
-| --------- | ---------------------------------------------------------------------------------------------------- |
-| M0        | Accepted by Felipe on 20 November 2026; tagged `m0`                                                  |
-| M1        | Accepted by Felipe on 24 November 2026, with the tree indent and gear changes; tagged `m1`           |
-| M2        | Accepted by Felipe on 25 November 2026, with the tree layout of his Obsidian screenshot; tagged `m2` |
-| M3a       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                  |
-| M3b       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                  |
-| M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`        |
-| M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December              |
-| M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`     |
-| M6        | Accepted by Felipe on 3 December 2026, Fedora and Windows; tagged `m6`, released as `v0.3.0`         |
-| M7        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m7`, released as `v0.3.0`         |
-| M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`         |
-| M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`         |
-| M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
-| M10a      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10a`                             |
-| M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`                                                 |
-| M10c      | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`               |
-| M10d      | At the gate                                                                                          |
-| M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
+| Milestone | State                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------ |
+| M0        | Accepted by Felipe on 20 November 2026; tagged `m0`                                                          |
+| M1        | Accepted by Felipe on 24 November 2026, with the tree indent and gear changes; tagged `m1`                   |
+| M2        | Accepted by Felipe on 25 November 2026, with the tree layout of his Obsidian screenshot; tagged `m2`         |
+| M3a       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3a`                          |
+| M3b       | Accepted by Felipe on 1 December 2026, all eight Fedora checks passed; tagged `m3b`                          |
+| M3c       | Accepted by Felipe on 2 December 2026, Fedora and Windows; tagged `m3c`, released as `v0.1.0`                |
+| M4        | Accepted by Felipe on 2 December 2026; tagged `m4`. F-M4-5 (lists) passed on 3 December                      |
+| M5        | Accepted by Felipe on 3 December 2026, all nine checks passed; tagged `m5`, released as `v0.2.0`             |
+| M6        | Accepted by Felipe on 3 December 2026, Fedora and Windows; tagged `m6`, released as `v0.3.0`                 |
+| M7        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m7`, released as `v0.3.0`                 |
+| M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`                 |
+| M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`                 |
+| M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`                |
+| M10a      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10a`, released as `v0.7.0`               |
+| M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`, released as `v0.7.0`                                   |
+| M10c      | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`, released as `v0.7.0` |
+| M10d      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0`               |
+| M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                              |
 
 ## M0: environment, skeleton and deploy
 
@@ -397,11 +397,11 @@ in MANUAL_TESTS M10d, with F-M10c-8.
 
 ## Next
 
-- Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
-- M10d at the gate (Felipe, 5 December 2026: "After fix, proceed to milestone M10d"): sidebar,
-  tree, tabs and the note title (PLAN-ADDENDUM-1 section 8). Waiting for Felipe's checks in
-  MANUAL_TESTS M10d and F-M10c-8, the check of M10c's gate fix. Then M10e and M10f, each when
-  Felipe says so; then the addendum is folded into PLAN.md and M11 follows.
+- Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026); `v0.7.0` (M10a to M10d) is
+  released and waits for Felipe to deploy it to stable and run the release checklist.
+- M10d accepted on 5 December 2026 (all checks, F-M10c-8 included). Next is M10e, the right-click menu and tables
+  (PLAN-ADDENDUM-1 section 9), when Felipe says so; then M10f; then the addendum is folded into
+  PLAN.md and M11 follows.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before

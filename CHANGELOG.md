@@ -3,6 +3,37 @@
 Every release of the stable channel, newest first. Each entry gives the schema version of PLAN 5.3:
 an older release is safe to put back only if its schema version is the same as the current one.
 
+## 0.7.0 (M10a to M10d: the editor's look, callouts, chemistry, sidebar and tabs)
+
+Schema version: 1, as in 0.6.0 and every release before it, so all are safe to put back. No change
+to the database rules. The two new settings below are kept unchanged by 0.6.0. If 0.6.0 is put back
+while the sidebar is collapsed, the sidebar is hidden instead; Ctrl+\ brings it back.
+
+- The note's title: the note's name shows above its text, as large as a level-1 heading. Click it
+  to rename the note; a refused name shows its reason under it, and Escape cancels. A new note
+  opens with "Untitled" selected in its title. The PDF starts with the title. Settings → Editor →
+  "Show note title" turns it off.
+- Callouts: Obsidian's `> [!note]`, `> [!warning]`, `> [!quote]` and the like are drawn as boxes
+  with a coloured bar and a bold title, nested ones too, on screen and in the PDF. There are three
+  kinds, Note, Warning and Quote; any other type is drawn as a Note with its own name as title.
+- Chemistry: `\ce{2H2 + O2 -> 2H2O}` inside a formula is drawn as a reaction, offline too.
+- Wide tables and formulas scroll sideways in their own box instead of widening the note. In the
+  PDF a wide table fits the page. Table cells wrap between words.
+- "Delete checked items", a button at the right end of the tab bar, removes the ticked tasks of
+  the note. A ticked task with an unticked one under it stays. History keeps the text from before,
+  and Undo, in the notice or with Ctrl+Z, brings everything back in one step.
+- Checked tasks turn a lighter green. Settings → Editor → "Strike through checked items" also draws
+  a line through them, in the PDF too. Lists sit a little further in, with the text closer to its
+  checkbox.
+- A selection now shows over code blocks, inline code and highlights, and covers each line's text
+  instead of the whole width.
+- The sidebar collapses to a narrow bar with its button or Ctrl+\, and comes back at the width it
+  had. It stays collapsed after a reload.
+- The tree's names are a little smaller, and a row's highlight starts at the item's indentation.
+- Many tabs: tabs shrink, then the row scrolls (the mouse wheel works too), the active tab always
+  stays in view, and a ⌄ list shows all tabs when not all fit.
+- In Tamanduá Light the tab bar has the sidebar's colour.
+
 ## 0.6.0 (M10: math, text colour and PDF)
 
 Schema version: 1, as in 0.5.0 and every release before it, so all are safe to put back. No change
