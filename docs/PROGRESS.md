@@ -19,7 +19,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`         |
 | M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`         |
 | M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
-| M11       | Not started                                                                                          |
+| M10a      | In progress: references and spikes (PLAN-ADDENDUM-1)                                                 |
+| M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
 
@@ -263,10 +264,26 @@ rule 3). Merged in PR #34. Felipe ran F-M10-1 to F-M10-7 on Fedora and W-M10-1 a
 Windows on 5 December 2026, all passed, and accepted the deviation and M10; tagged `m10` on the
 merge of the acceptance PR (#35). Released as `v0.6.0`.
 
+## M10a: references and spikes (PLAN-ADDENDUM-1, section 5)
+
+Branch `m10a-references`. Nothing visible changes on next but the probe page and the next app's
+file handler.
+
+| #   | Task                                                                                                    | State |
+| --- | ------------------------------------------------------------------------------------------------------- | ----- |
+| 1   | The addendum and its four reference images in the repository; this task list                            | done  |
+| 2   | `docs/reference/addendum-1.md`: the four images, every menu item with a verdict (5.1)                   | to do |
+| 3   | Spike: backgrounds under a selection, on a scratch branch; screenshots; DECISIONS (5.2)                 | to do |
+| 4   | Spike: `file_handlers` in the next manifest, the `launchQueue` probe, a UI test; steps for Felipe (5.3) | to do |
+| 5   | Facts about the current code, below (5.4)                                                               | to do |
+| 6   | Colour swatches page and its screenshot (5.5)                                                           | to do |
+| 7   | Docs (DECISIONS, MANUAL_TESTS, ARCHITECTURE) and gate                                                   | to do |
+
 ## Next
 
-- Felipe runs "Deploy stable" in the stable repository with `v0.6.0`.
-- M11 (polish and release), when Felipe says so.
+- Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
+- M10a (PLAN-ADDENDUM-1), then M10b to M10f, each when Felipe says so; then the addendum is folded
+  into PLAN.md and M11 follows.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before
