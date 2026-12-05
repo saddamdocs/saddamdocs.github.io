@@ -94,6 +94,7 @@ const CONTAINERS = new Set([
   'Strikethrough',
   'Highlight',
   'ColorSpan',
+  'MarkSpan',
 ]);
 
 /** Blocks of text that hold inline syntax; the walk enters one only when it contains `![`. */
