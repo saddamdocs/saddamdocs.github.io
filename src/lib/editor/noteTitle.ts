@@ -243,6 +243,11 @@ const titleTheme = EditorView.theme({
     outline: 'none',
     boxShadow: 'none',
   },
+  // CodeMirror gives a focused element in the content the system's Highlight, with !important;
+  // the title's selection takes the app's colour, as everywhere else.
+  '.cm-content .cm-note-title-field:focus::selection': {
+    backgroundColor: 'var(--selection) !important',
+  },
   '.cm-note-title-error': {
     marginTop: '2px',
     color: 'var(--danger)',
