@@ -7,7 +7,8 @@
  * A reading lists, block by block, the runs of text and their styles: `bold`, `italic`, `strike`,
  * `highlight`, `code`, `link`, `math`, `color:#rrggbb`, `footnote`, `image`, or `plain`; and the
  * blocks drawn whole: `math-block`, `code-block`, `front-matter`, `rule`, and the markers
- * `task`, `task-done` and `footnote-def`. Markers are dropped, white space is collapsed, and blocks
+ * `task`, `task-done` and `footnote-def`, and a callout's `callout:<family>` with its
+ * `callout-title` (PLAN-ADDENDUM-1 7.1). Markers are dropped, white space is collapsed, and blocks
  * are separated by a blank line. See `tests/fixtures/parity/README.md`.
  *
  * Talks to: `src/lib/editor/livePreview/parser/`, `src/lib/print/renderHtml.ts`,
@@ -20,6 +21,8 @@ import type { SyntaxNode } from '@lezer/common';
 import type { Token } from 'markdown-it';
 import { describe, expect, it } from 'vitest';
 import { normalizeLabel } from '../../src/lib/editor/linkOpening.ts';
+import { Text } from '@codemirror/state';
+import { detectCallout } from '../../src/lib/editor/livePreview/callouts.ts';
 import { colorOfTag } from '../../src/lib/editor/livePreview/parser/colorSpan.ts';
 import { tamanduaParser } from '../../src/lib/editor/livePreview/parser/index.ts';
 import { blockMathTex } from '../../src/lib/editor/livePreview/parser/math.ts';
@@ -83,7 +86,7 @@ class Reading {
               ? r.text.trim()
               : r.text,
         }))
-        .filter((r) => r.text !== '' || /^(task|task-done|rule)$/.test(r.styles))
+        .filter((r) => r.text !== '' || /^(task|task-done|rule|callout:[a-z]+)$/.test(r.styles))
         .map((r) => `${r.styles} | ${r.text}`.trimEnd());
       if (lines.length > 0) out.push(lines.join('\n'));
     }
@@ -132,6 +135,7 @@ const MARKS = new Set([
 function editorReading(text: string): string {
   const tree = tamanduaParser.parse(text);
   const slice = (from: number, to: number): string => text.slice(from, to);
+  const doc = Text.of(text.split('\n'));
   const defined = new Set<string>();
   tree.iterate({
     enter: (ref) => {
@@ -218,6 +222,28 @@ function editorReading(text: string): string {
 
   const block = (node: SyntaxNode): void => {
     const name = node.name;
+    const callout = name === 'Blockquote' ? detectCallout(node, doc) : null;
+    if (callout !== null) {
+      // PLAN-ADDENDUM-1 7.1: the family, the title (the type's name when none is written), then
+      // the body: the first paragraph's other lines and the quote's other blocks.
+      reading.block();
+      reading.run([`callout:${callout.header.family}`], '');
+      let child = node.firstChild;
+      while (child !== null && child.name === 'QuoteMark') child = child.nextSibling;
+      if (child === null) return;
+      if (callout.titleFrom < callout.titleTo) {
+        inline(child, callout.titleFrom, callout.titleTo, ['callout-title']);
+      } else {
+        reading.run(['callout-title'], callout.header.shownTitle);
+      }
+      const lineEnd = text.indexOf('\n', callout.markerFrom);
+      if (lineEnd >= 0 && lineEnd < child.to) {
+        reading.block();
+        inline(child, lineEnd, child.to, []);
+      }
+      for (let next = child.nextSibling; next !== null; next = next.nextSibling) block(next);
+      return;
+    }
     if (CONTAINERS.has(name)) {
       for (let child = node.firstChild; child !== null; child = child.nextSibling) block(child);
     } else if (name === 'FrontMatter') {
@@ -264,8 +290,8 @@ function printReading(text: string): string {
   const { frontMatter, body } = splitFrontMatter(text);
   const reading = new Reading();
   if (frontMatter !== null) reading.whole('front-matter', frontMatter);
-  const inline = (children: readonly Token[]): void => {
-    const styles: string[] = [];
+  const inline = (children: readonly Token[], base: readonly string[] = []): void => {
+    const styles: string[] = [...base];
     for (const token of children) {
       const type = token.type;
       const open = /^(.*)_open$/.exec(type)?.[1];
@@ -283,8 +309,19 @@ function printReading(text: string): string {
       else throw new Error(`unread token ${type}`);
     }
   };
+  let inTitle = false;
   for (const token of createMarkdown(null).parse(body, {})) {
     switch (token.type) {
+      case 'callout_open':
+        reading.block();
+        reading.run([`callout:${String((token.meta as { family: string }).family)}`], '');
+        break;
+      case 'callout_title_open':
+        inTitle = true;
+        break;
+      case 'callout_title_close':
+        inTitle = false;
+        break;
       case 'paragraph_open':
       case 'heading_open':
       case 'th_open':
@@ -296,7 +333,7 @@ function printReading(text: string): string {
         break;
       }
       case 'inline':
-        inline(token.children ?? []);
+        inline(token.children ?? [], inTitle ? ['callout-title'] : []);
         break;
       case 'fence':
       case 'code_block':

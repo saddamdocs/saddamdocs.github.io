@@ -9,7 +9,7 @@
  * Parser: `editor/language.ts` (CommonMark, GFM and Tamanduá's extensions, PLAN 6.1).
  *
  * Talks to: CodeMirror packages, `editor/language.ts`, `editor/typing.ts`, `livePreview/inline.ts`,
- * `editor/find.ts`.
+ * `editor/find.ts`, `editor/selection.ts` (the selection drawn over the text only).
  * The UI passes callbacks for changes, blur, position and the mode switch.
  */
 
@@ -30,6 +30,7 @@ import { findInNote } from './find.ts';
 import { markdownReadOnly, markdownSupport } from './language.ts';
 import { inlinePreview } from './livePreview/inline.ts';
 import { linkOpening } from './linkOpening.ts';
+import { textSelection } from './selection.ts';
 import { LARGE_NOTE_CHARS } from '../config.ts';
 import { typingBehaviour } from './typing.ts';
 
@@ -187,6 +188,8 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
   return [
     history(),
     drawSelection(),
+    // The selection covers each line's text, not the whole width (Felipe, M10b gate).
+    textSelection(),
     EditorView.lineWrapping,
     EditorState.allowMultipleSelections.of(true),
     typingBehaviour(),

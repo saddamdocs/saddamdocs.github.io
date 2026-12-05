@@ -1,0 +1,12 @@
+callout:note |
+callout-title | Open
+
+plain | Plus.
+
+callout:warning |
+callout-title | Closed
+
+plain | Minus.
+
+callout:quote |
+callout-title | Quote

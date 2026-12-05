@@ -21,6 +21,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
 | M10a      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10a`                             |
 | M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`                                                 |
+| M10c      | Built; at the gate, waiting for Felipe's checks                                                      |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
@@ -359,12 +360,28 @@ Branch `m10b-editor-look`.
 At the gate: screenshots in `docs/screenshots/m10b/`; DECISIONS "Addendum 1, M10b"; Felipe's checks
 in MANUAL_TESTS M10b.
 
+## M10c: new things inside notes (PLAN-ADDENDUM-1, section 7)
+
+Branch `m10c-callouts`.
+
+| #   | Task                                                                                        | State |
+| --- | ------------------------------------------------------------------------------------------- | ----- |
+| 1   | The selection covers each line's text, not the column's width (Felipe, M10b gate)           | done  |
+| 2   | Callouts: detection, boxes, titles, three families, print, parity, `insertCallout` (7.1)    | done  |
+| 3   | Callout golden and parity cases; the not-supported golden; typing budget with 510 callouts  | done  |
+| 4   | Chemistry: mhchem with KaTeX, one lazy chunk; golden, parity, unit and UI tests (7.2)       | done  |
+| 5   | Wide tables and block formulas scroll sideways in their own box; print fits the table (7.3) | done  |
+| 6   | Docs, screenshots, sample note and gate                                                     | done  |
+
+At the gate: screenshots in `docs/screenshots/m10c/`; the sample note `docs/samples/M10c sample.md`;
+DECISIONS "Addendum 1, M10c"; Felipe's checks in MANUAL_TESTS M10c.
+
 ## Next
 
 - Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
-- M10c in progress (Felipe, 5 December 2026: "move to M10c"). It starts with his one change to
-  M10b: a selection covers each line's text, not the whole width of the line. Then M10d to M10f,
-  each when Felipe says so; then the addendum is folded into PLAN.md and M11 follows.
+- M10c at its gate (5 December 2026): Felipe's checks F-M10c-1 to 7. Then M10d (sidebar, tree,
+  tabs and the note title), M10e and M10f, each when Felipe says so; then the addendum is folded
+  into PLAN.md and M11 follows.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before

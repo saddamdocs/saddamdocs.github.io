@@ -1493,3 +1493,80 @@ Accepted by Felipe on 5 December 2026: "All tests passed", on Fedora and in the 
 Windows (MANUAL_TESTS M10b, all ticked), and tagged `m10b`. One change asked for at the gate: "Don't
 make the selected area occupy the whole width of the line, only the part with content." It is the
 first task of M10c (DECISIONS "Addendum 1, M10c").
+
+## Addendum 1, M10c: new things inside notes
+
+### Decisions
+
+1. **The selection covers each line's text (Felipe at the M10b gate).** CodeMirror's own selection
+   layer draws whole-width bands between the first and last line; it is hidden (`display: none` on
+   `.cm-selectionLayer`, its cursor layer kept) and `editor/selection.ts` draws a layer of its own
+   with the same class on each rectangle (`cm-selectionBackground`), so every theme rule still
+   applies. For each visible line, the selected part's rectangles are grouped into rows; each row
+   reaches from the line's start, or the selection's, to the end of its text, plus a strip 0.3em
+   wide where the selection crosses the line break, which is also all an empty line shows. Rows
+   that follow each other meet with no gap. Block widgets (a table, a formula, an image) keep their
+   whole box. Redrawn on a document, selection or viewport change only: about 0.2 ms more per
+   redraw in the 10,000-line note.
+2. **A1 7.1: callout boxes are CodeMirror block wrappers, not line decorations.** Section 7.1 asks
+   for line decorations with padding and rounded corners on the first and last line; a block
+   wrapper (`@codemirror/view` 6.43, `EditorView.blockWrappers`) puts every line of the callout and
+   every block widget among them in one `<div class="cm-lp-callout cm-lp-callout-note">`, so a
+   table or a formula inside sits inside the box, and a nested callout is a box inside the box,
+   with no arithmetic on padding. The wrapper ends at the end of the callout's last line:
+   CodeMirror 6.43 keeps a wrapper open for a block that starts at its `to` (its documentation
+   says otherwise), so an end one character later would take in the next line. The boxes live in
+   a state field that, after an edit, looks again only at the top-level blocks around the edited
+   lines, one line more on each side; a unit test checks it against a full build over eleven
+   edits, splits and joins included.
+3. **One reader for the callout header, shared by the editor and print.** `parseCalloutHeader`
+   (`livePreview/callouts.ts`) reads `[!type]`, a `+` or `-`, and the title from the first line's
+   text; `detectCallout` applies it to the syntax tree, and the print's markdown-it rule applies it
+   to the first text token of a quote's first paragraph. Other syntax is copied into print as
+   separate rules (PLAN 4.10); sharing this one keeps the two from drifting, and the parity cases
+   compare the result. An escaped `\[!NOTE]` reaches the print rule as a `text_special` token, so
+   it stays a quote, as in the editor.
+4. **What a callout shows.** As decided at the M10a gate (A1 item 5): three families, no icon. Off
+   the cursor's line the `> [!type]` is hidden and the title row is the bold title alone, the
+   type's name when none is written; on the cursor's line `> [!NOTE]` shows in muted text and the
+   title stays bold in its colour, so the row keeps its height and the box does not move. A
+   callout with only a title is its title row. The `>` before each line of a code block inside a
+   quote is now hidden off the cursor's line, as on other quoted lines; before, it always showed.
+5. **Quote bars stop at callouts.** A plain quote's bar is drawn on its own lines and not on the
+   lines of a callout inside it, which draw their box instead. A lazy line after a callout belongs
+   to it, as CommonMark and Obsidian read it.
+6. **`insertCallout(state, family)`** (`editor/insertCallout.ts`) is ready for M10e's menu, tested
+   but not yet reachable: the type is written in capitals, as Obsidian inserts it, and "Title" is
+   selected. A selection that ends at the start of a line leaves that line out, as line commands
+   do. Enter continues a callout with `> ` from its title and from its body, through the existing
+   quote rule.
+7. **A1 7.2: mhchem.** `math/katexChemistry.ts` imports `katex` and `katex/contrib/mhchem` (the
+   installed 0.19.1 exports that path; the extension imports `../katex.mjs`, the same file `katex`
+   resolves to) and is what `katex.ts` loads, so KaTeX and mhchem arrive in one lazy chunk,
+   precached. A unit test checks that the module is `katex` itself and that plain `katex` knows
+   `\ce` once it has loaded. mhchem adds 33.7 KB to the chunk, 8.4 KB gzipped; the first screen
+   stays at 227.6 KB of 300.
+8. **A1 7.3: one frame for wide tables and formulas.** `widgets/sideScroll.ts` puts the box that
+   scrolls (`overflow-x: auto`, which it already had) in a frame whose `::before` and `::after` are
+   14 px shadows, shown by a class when columns are hidden on that side; a scroll listener and a
+   `ResizeObserver` keep the classes right. The position is remembered by the table's or formula's
+   content (up to 100 boxes), and put back when CodeMirror builds the widget again after the cursor
+   showed a table's source. Table cells now wrap only between words: the editor's own wrapping
+   (`overflow-wrap: anywhere`) broke words in the middle and squeezed a wide table into narrow
+   columns, so nothing ever scrolled. In print, a table is at most the page's width and a word too
+   long for its cell breaks.
+
+### Deviations
+
+- **Line decorations** (7.1, "Live preview"): a block wrapper instead; same look and behaviour,
+  item 2.
+- **Shared header reader** (7.1, "Print" names a markdown-it rule; PLAN 4.10 copies rules): the rule
+  is a markdown-it rule, but it calls the editor's pure reader, item 3.
+
+### Typing budget (PLAN 8), measured on 5 December 2026
+
+The 10,000-line note, live preview, 150 key presses per place. Work p95: 9.3 ms at the start,
+9.6 ms in the middle, 11.5 ms at the end. With 510 callouts (`PERF_CALLOUTS=1`): 10.0, 11.3 and
+12.4 ms. Both are within the 16 ms budget. An earlier version that walked the whole tree for the
+boxes on every key press measured 16.9 ms in the middle of the callout note; item 2's update around
+the edit replaced it.

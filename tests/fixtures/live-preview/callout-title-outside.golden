@@ -1,0 +1,9 @@
+hide 1:0-1:2 "> "
+hide 1:2-1:10 "[!NOTE] "
+mark 1:10-1:39 .cm-lp-callout-title cm-lp-callout-title-note "The title for the callout box"
+hide 2:0-2:2 "> "
+mark 2:38-2:52 .cm-lp-strong "**formatting**"
+hide 2:38-2:40 "**"
+hide 2:50-2:52 "**"
+-- boxes --
+box 1:0-2:53 .cm-lp-callout cm-lp-callout-note depth 0

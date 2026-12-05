@@ -134,6 +134,10 @@ describe('Enter (PLAN 4.2)', () => {
   it('moves an empty nested item out one level', () => {
     expect(run(continueMarkup, '- one\n\t- ‸')).toBe('- one\n- ‸');
   });
+  it('continues a callout from its title line and from its body (PLAN-ADDENDUM-1 7.1)', () => {
+    expect(run(continueMarkup, '> [!NOTE] Title‸')).toBe('> [!NOTE] Title\n> ‸');
+    expect(run(continueMarkup, '> [!NOTE] Title\n> Body‸')).toBe('> [!NOTE] Title\n> Body\n> ‸');
+  });
   it('leaves a quote on an empty quote line', () => {
     expect(run(continueMarkup, '> said\n> ‸')).toBe('> said\n‸');
   });

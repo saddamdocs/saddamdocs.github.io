@@ -13,7 +13,10 @@
  * A failed load (offline before the precache finished) is reported once; the next formula tries
  * again.
  *
- * Talks to: `katex` (loaded on demand), `config.ts`.
+ * Chemistry (PLAN-ADDENDUM-1 7.2): what loads is `katexChemistry.ts`, KaTeX with its mhchem
+ * extension, so `\ce{…}` and `\pu{…}` work wherever formulas do. KaTeX's options are unchanged.
+ *
+ * Talks to: `katexChemistry.ts` (KaTeX and mhchem, loaded on demand), `config.ts`.
  */
 
 import type { KatexOptions } from 'katex';
@@ -78,7 +81,8 @@ export function katexIfLoaded(): Katex | null {
 export function loadKatex(): Promise<Katex> {
   if (loaded !== null) return Promise.resolve(loaded);
   if (loading !== null) return loading;
-  loading = Promise.all([import('katex'), import('katex/dist/katex.min.css')])
+  // KaTeX with mhchem's `\ce` and `\pu` (PLAN-ADDENDUM-1 7.2), in one chunk.
+  loading = Promise.all([import('./katexChemistry.ts'), import('katex/dist/katex.min.css')])
     .then(([module]) => {
       loaded = module.default;
       for (const listener of [...listeners]) listener();

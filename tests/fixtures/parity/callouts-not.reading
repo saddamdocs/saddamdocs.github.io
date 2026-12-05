@@ -1,0 +1,5 @@
+plain | [!NOTE] Not in a quote
+
+plain | [!NOTE] Escaped
+
+code-block | [!NOTE] Indented code

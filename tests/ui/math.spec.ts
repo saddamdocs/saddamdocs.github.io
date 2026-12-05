@@ -2,7 +2,8 @@
  * M10 UI tests for math in live preview (PLAN 4.10): KaTeX draws inline and block formulas once it
  * has loaded, the cursor reveals a formula's source, a formula KaTeX cannot read shows its source
  * in red with the error as a tooltip, and prices and code never become math. The parsing rules
- * themselves are covered by the goldens and the parity list.
+ * themselves are covered by the goldens and the parity list. Chemistry (`\ce`, `\pu`, mhchem) is
+ * drawn too (PLAN-ADDENDUM-1 7.2).
  *
  * Talks to: the app at `vite preview` (Playwright's `webServer`), `tests/support/`.
  */
@@ -65,4 +66,31 @@ test('prices, escaped dollars and code stay text', async ({ page }) => {
   await expect(page.locator('.cm-content .cm-lp-math')).toHaveCount(0);
   await expect(page.locator('.cm-content .cm-lp-math-error')).toHaveCount(0);
   await expect(page.locator('.cm-content')).toContainText('It costs $5 and $10.');
+});
+
+test('chemistry: \\ce and \\pu are drawn, and a broken one shows in red (PLAN-ADDENDUM-1 7.2)', async ({
+  page,
+}) => {
+  const text =
+    'Water $\\ce{H2O}$, sulfate $\\ce{SO4^2-}$, $\\ce{2H2 + O2 -> 2H2O}$ and $\\pu{123 kJ/mol}$.\n\n' +
+    'Broken $\\ce{H2O$ here.\n\n$$\\ce{A <=> B}$$\n\nEnd';
+  await setText(page, text, text.length);
+  const inline = page.locator(
+    '.cm-content .cm-lp-math:not(.cm-lp-math-block):not(.cm-lp-math-error)',
+  );
+  await expect(inline).toHaveCount(4);
+  for (const formula of await inline.all()) await expect(formula.locator('.katex')).toBeVisible();
+  // Subscripts and charges, as KaTeX's MathML keeps them.
+  await expect(inline.first().locator('msub')).toHaveCount(1);
+  await expect(inline.nth(1).locator('msup')).toHaveCount(1);
+  await expect(page.locator('.cm-content .cm-lp-math-block .katex-display')).toBeVisible();
+  const error = page.locator('.cm-content .cm-lp-math-error');
+  await expect(error).toHaveText('$\\ce{H2O$');
+  if (process.env.SCREENSHOT_DIR !== undefined) {
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('.cm-content').screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/m10c-chemistry.png`,
+      style: '[data-testid="snackbar"] { display: none !important; }',
+    });
+  }
 });

@@ -1,0 +1,19 @@
+callout:warning |
+callout-title | A warning
+
+plain | Text.
+
+callout:quote |
+callout-title | Quote
+
+plain | Quoted.
+
+callout:note |
+callout-title | My-type
+
+plain | Unknown type.
+
+callout:note |
+callout-title | Danger is a note
+
+plain | Text.
