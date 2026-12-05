@@ -54,9 +54,9 @@ export type ThemeId = 'tamandua-light' | 'solarized-light';
 export const TAMANDUA_LIGHT: Theme = {
   /** Editor, dialogs, the active tab. The icon's cream with 75% white. */
   paper: '#FCF9F3',
-  /** Sidebar, Trash view. Cream with 45% white. */
+  /** Sidebar, tab bars, Trash view. Cream with 45% white. */
   sidebar: '#F8F1E5',
-  /** Tab bar, status bar, code blocks, inline code. The icon's cream; also the manifest theme colour. */
+  /** Status bar, code blocks, inline code. The icon's cream; also the manifest theme colour. */
   panel: '#F2E6CF',
   /** Hovered and selected rows in the tree and in menus. The icon's light cream. */
   hover: '#E9DCC3',

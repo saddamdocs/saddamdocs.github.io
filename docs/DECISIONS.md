@@ -1384,24 +1384,52 @@ Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3).
      print's icon are dropped.
    - **Note in Tamanduá Light takes Solarized's scheme:** bar, title and tint in blue `#268bd2`,
      the tint at 10%, which composites to `#E7EEF0` over the page. Body text stays `--text`. The
-     swatches show it (`docs/screenshots/m10a/m10a-swatches.png`). **Open:** that title reaches
-     3.1:1 on its tint and 2.5:1 selected, against 5.3:1 and 4.5:1 in 7.1. The swatches also
-     show a proposal, the same box with a darker blue title `#1A6699` (5.2:1, 4.1:1 selected).
-     Felipe chooses at the gate.
+     swatches show it (`docs/screenshots/m10a/m10a-swatches.png`). That title would reach only
+     3.1:1 on its tint and 2.5:1 selected, against 5.3:1 and 4.5:1 in 7.1, so the swatches also
+     showed a darker blue title; **Felipe chose it:** the title is
+     `#1A6699` (5.2:1, 4.1:1 selected), while the bar and the tint keep `#268bd2`. Solarized Light
+     keeps `#268bd2` for all three.
    - Warning and Quote keep the values of 7.1.
 
-6. **A1 9.1: Highlight ▸ chooses the highlight's colour (Felipe's answer 2). Open.** Markdown's
-   `==text==` has one colour, gold. To store other colours, a proposal for Felipe to approve,
-   following the text colour of PLAN 4.14: one more fixed HTML pattern,
-   `<mark style="background:#rrggbb">text</mark>`, recognised in exactly that shape, drawn by a
-   decoration, validated the same way, printed by a markdown-it rule, and shown by Obsidian as a
-   coloured highlight. The submenu then holds Gold (the plain `==text==`), a few light colours,
-   and Remove highlight. Drawn translucent like every background in a note (6.1), so selections
-   show through. Built in M10e with the menu; nothing is built until Felipe approves the pattern
-   and the colours.
+6. **A1 9.1: Highlight ▸ chooses the highlight's colour (Felipe's answer 2).** Markdown's
+   `==text==` has one colour, gold. Felipe added green, yellow and red, in Tamanduá's style. They
+   are stored like the text colour of PLAN 4.14: one more fixed HTML pattern,
+   `<mark style="background:#rrggbb">text</mark>`, recognised in exactly that shape (six-digit hex,
+   the same validation), drawn by a decoration, printed by a markdown-it rule, and shown by
+   Obsidian as a coloured highlight. The submenu holds Gold (writes `==text==`), Green, Yellow, Red
+   and Remove highlight; applying one replaces any other highlight on the selection. The stored
+   value is the colour as it looks over Tamanduá Light's page; the editor draws the translucent
+   form below (6.1), so selections show through:
+
+   | Colour | Translucent form | Stored (over the page) | Body text | Muted | Body, selected |
+   | ------ | ---------------- | ---------------------- | --------- | ----- | -------------- |
+   | Gold   | `#E0A43A` at 40% | `==text==`, `#F1D7A9`  | 8.8:1     | 4.8:1 | 7.5:1          |
+   | Green  | `#6B9A5B` at 25% | `#D8E1CD`              | 9.1:1     | 5.0:1 | 7.4:1          |
+   | Yellow | `#E8C93A` at 40% | `#F4E6A9`              | 9.8:1     | 5.4:1 | 8.4:1          |
+   | Red    | `#D06A50` at 22% | `#F2DACF`              | 9.1:1     | 5.0:1 | 7.4:1          |
+
+   Every text colour of the contrast test keeps 4.5:1 on all four (lowest: gold text on green,
+   4.7:1). A `<mark>` holding another six-digit colour, written elsewhere, is drawn in that colour
+   at 40%. Built in M10e with the menu. Swatches: `docs/screenshots/m10a/m10a-swatches.png`.
 
 7. **The line under the sidebar's buttons meets the tab bar's** (Felipe's `misalignment.png`).
    The row of buttons was 43 px high with its line and the tab bar 41 px. The row is now at least
    40 px plus its line, with the buttons centred, the tab bar's height. A narrow sidebar
    (180 px) still wraps the buttons onto a second row; M10d's collapse button (8.3) changes that
    row anyway. A UI test compares the two lines.
+
+8. **The tab bar takes the sidebar's colour** (Felipe, at the gate), `--sidebar` instead of PLAN
+   4.9's `--panel`: `#F8F1E5` in Tamanduá Light; Solarized Light's two are the same. The active
+   tab keeps `--paper` and its gold line. The status bar, code and the manifest's `theme_color`
+   (the installed window's title bar) keep `--panel`.
+
+9. **Translucency stays** (addendum 6.1). Felipe asked whether it slows the app; the answer at the
+   gate: the browser blends these colours when it paints, at no measurable cost, and the other
+   fixes (a separate layer, or restyling selected text) do more work on every change. M10b's
+   typing budget measures it. Felipe: keep it.
+
+10. **M10f is built** (Felipe, at the gate): spike 5.3 passed on Fedora and Windows. "Opened files"
+    is an ordinary folder inside the vault, synced like any other, which Felipe may rename, move
+    or empty. The `.md` files' icon in the manifest's `file_handlers` comes from
+    `docs/reference/tamandua-file-note-small.svg` (Felipe's choice), rendered to PNG by
+    `npm run icons` if Brave needs PNG; whether Fedora and Windows show it is checked in M10f.
