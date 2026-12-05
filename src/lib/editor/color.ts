@@ -1,7 +1,10 @@
 /**
  * The text colour tool (PLAN 4.14): the changes that colour the selected text, change its colour,
- * or remove it. Pure: it reads the editor state and its syntax tree and returns changes; the
- * palette (`ui/ColorPalette.svelte`) and the session dispatch them.
+ * or remove it; and, by the same rules, Format ▸ Highlight ▸ (PLAN-ADDENDUM-1 9.1, DECISIONS A1
+ * item 6), which highlights it in gold (`==text==`) or in another colour
+ * (`<mark style="background:#rrggbb">text</mark>`), changes that colour, or removes it. Pure: it
+ * reads the editor state and its syntax tree and returns changes; the palette
+ * (`ui/ColorPalette.svelte`), the menu's commands and the session dispatch them.
  *
  * The rules:
  * - The stored form is exactly `<span style="color:#rrggbb">text</span>`, lower case.
@@ -18,6 +21,10 @@
  *   bold, italic, struck, highlighted or linked text without lying inside its text grows to cover
  *   that element whole too.
  *
+ * Highlights follow the same rules with highlights in the place of colour spans: never nested, a new
+ * colour replaces the old, and a part never starts or ends with white space, which `==` would not
+ * read as a highlight.
+ *
  * The selection is not set: CodeMirror maps it through the changes, and a non-empty range shrinks
  * inward, so it ends on the coloured text without the tags.
  *
@@ -29,7 +36,7 @@ import type { ChangeSpec, EditorState } from '@codemirror/state';
 import type { SyntaxNode, Tree } from '@lezer/common';
 
 /** A range of the document. */
-interface Part {
+export interface Part {
   from: number;
   to: number;
 }
@@ -48,7 +55,7 @@ const NO_INLINE = new Set([
 ]);
 
 /** Inline nodes a part never cuts through: it grows to cover them whole. */
-const ATOMIC = new Set([
+const ATOMIC_BASE = [
   'InlineCode',
   'InlineMath',
   'Autolink',
@@ -59,19 +66,45 @@ const ATOMIC = new Set([
   'Entity',
   'Image',
   'FootnoteReference',
-  'ColorSpan',
-]);
+];
 
 /**
  * Inline elements with text inside, by the marker node around that text: a part may lie inside
  * the text; one that cuts across the element grows to cover it.
  */
-const WRAPPERS: Readonly<Record<string, string>> = {
+const WRAPPERS_BASE: Readonly<Record<string, string>> = {
   Emphasis: 'EmphasisMark',
   StrongEmphasis: 'EmphasisMark',
   Strikethrough: 'StrikethroughMark',
-  Highlight: 'HighlightMark',
   Link: 'LinkMark',
+};
+
+/** What a kind of span (colour or highlight) wraps, grows over and unwraps. */
+interface SpanKind {
+  /** Nodes a part grows to cover whole: the kind's own spans among them. */
+  readonly atomic: ReadonlySet<string>;
+  /** Elements a part may lie inside, by their marker node. */
+  readonly wrappers: Readonly<Record<string, string>>;
+  /** The kind's own spans, by the node of their two tags or markers, unwrapped inside a part. */
+  readonly own: Readonly<Record<string, string>>;
+  /** Whether a part is trimmed of white space at both ends. */
+  readonly trim: boolean;
+}
+
+/** The colour span (PLAN 4.14). */
+const COLOR_KIND: SpanKind = {
+  atomic: new Set([...ATOMIC_BASE, 'ColorSpan']),
+  wrappers: { ...WRAPPERS_BASE, Highlight: 'HighlightMark', MarkSpan: 'MarkTag' },
+  own: { ColorSpan: 'ColorTag' },
+  trim: false,
+};
+
+/** The highlight, gold or coloured (PLAN-ADDENDUM-1 9.1). */
+const HIGHLIGHT_KIND: SpanKind = {
+  atomic: new Set([...ATOMIC_BASE, 'Highlight', 'MarkSpan']),
+  wrappers: { ...WRAPPERS_BASE, ColorSpan: 'ColorTag' },
+  own: { Highlight: 'HighlightMark', MarkSpan: 'MarkTag' },
+  trim: true,
 };
 
 /**
@@ -123,8 +156,22 @@ function tableAt(tree: Tree, pos: number): SyntaxNode | null {
   return null;
 }
 
-/** The part of one line of a selection range that may be coloured, or null. */
-function linePart(
+/**
+ * The part of one line of a selection range that may hold inline formatting: after the line's
+ * block markers, within the range, never in a block without inline text, and within one cell of a
+ * table. Format ▸ uses it too (`editor/format.ts`).
+ *
+ * @param state - The editor state.
+ * @param tree - Its syntax tree.
+ * @param line - The line.
+ * @param line.from - Its start.
+ * @param line.to - Its end.
+ * @param line.text - Its text.
+ * @param from - The range's start.
+ * @param to - The range's end.
+ * @returns The part, or null when nothing on the line may be formatted.
+ */
+export function linePart(
   state: EditorState,
   tree: Tree,
   line: { from: number; to: number; text: string },
@@ -152,12 +199,20 @@ function wrapperText(node: SyntaxNode, markName: string): Part | null {
   return { from: open.to, to: close.from };
 }
 
+/** A part shrunk past the white space at both of its ends. */
+function trimmed(state: EditorState, part: Part): Part {
+  const text = state.sliceDoc(part.from, part.to);
+  const lead = text.length - text.trimStart().length;
+  const trail = text.length - text.trimEnd().length;
+  return { from: part.from + lead, to: part.to - trail };
+}
+
 /**
  * Grows a part until it cuts through no inline element it should not (see the module comment).
  *
  * @returns The grown part.
  */
-function grow(tree: Tree, start: Part): Part {
+function grow(tree: Tree, kind: SpanKind, start: Part): Part {
   const part = { ...start };
   for (let changed = true; changed;) {
     changed = false;
@@ -169,8 +224,8 @@ function grow(tree: Tree, start: Part): Part {
         // Only an element that a boundary cuts, or that holds the whole part.
         const cut = (from < part.from && to > part.from) || (from < part.to && to > part.to);
         if (!cut) return undefined;
-        let cover = ATOMIC.has(name);
-        const markName = WRAPPERS[name];
+        let cover = kind.atomic.has(name);
+        const markName = kind.wrappers[name];
         if (!cover && markName !== undefined) {
           const text = wrapperText(ref.node, markName);
           cover = text === null || part.from < text.from || part.to > text.to;
@@ -188,34 +243,38 @@ function grow(tree: Tree, start: Part): Part {
   return part;
 }
 
-/** The colour spans whose range lies within a part, as their tag ranges. */
-function spanTags(tree: Tree, part: Part): Part[] {
+/** The kind's own spans whose range lies within a part, as the ranges of their tags or markers. */
+function spanTags(tree: Tree, kind: SpanKind, part: Part): Part[] {
   const tags: Part[] = [];
   tree.iterate({
     from: part.from,
     to: part.to,
     enter: (ref) => {
-      if (ref.name !== 'ColorSpan') return undefined;
+      const tagName = kind.own[ref.name];
+      if (tagName === undefined) return undefined;
       if (ref.from >= part.from && ref.to <= part.to) {
-        for (const tag of ref.node.getChildren('ColorTag'))
-          tags.push({ from: tag.from, to: tag.to });
+        for (const tag of ref.node.getChildren(tagName)) tags.push({ from: tag.from, to: tag.to });
       }
-      return false;
+      return undefined;
     },
   });
   return tags;
 }
 
 /**
- * The changes that colour the selection, change its colour, or remove it (PLAN 4.14).
+ * The changes that wrap the selection's parts in a span of a kind, after unwrapping the spans of
+ * that kind inside them, or that only unwrap them.
  *
- * @param state - The editor state; its syntax tree must cover the selection (the editor parses
- *   the visible text, and a selection is visible, or nearly).
- * @param color - The colour as `#rrggbb`, or null to remove the colour.
- * @returns The changes, or null when there is nothing to change (an empty selection, only lines
- *   that cannot be coloured, or "Remove colour" on text that has none).
+ * @param state - The editor state.
+ * @param kind - Colour or highlight.
+ * @param wrap - The opening and closing text, or null to unwrap only.
+ * @returns The changes, or null when there is nothing to change.
  */
-export function colorChanges(state: EditorState, color: string | null): ChangeSpec[] | null {
+function spanChanges(
+  state: EditorState,
+  kind: SpanKind,
+  wrap: { open: string; close: string } | null,
+): ChangeSpec[] | null {
   const tree = syntaxTree(state);
   const parts: Part[] = [];
   for (const range of state.selection.ranges) {
@@ -223,8 +282,8 @@ export function colorChanges(state: EditorState, color: string | null): ChangeSp
     const first = state.doc.lineAt(range.from).number;
     const last = state.doc.lineAt(range.to).number;
     for (let n = first; n <= last; n += 1) {
-      const part = linePart(state, tree, state.doc.line(n), range.from, range.to);
-      if (part !== null) parts.push(grow(tree, part));
+      const line = linePart(state, tree, state.doc.line(n), range.from, range.to);
+      if (line !== null) parts.push(grow(tree, kind, kind.trim ? trimmed(state, line) : line));
     }
   }
   // Several cursors, or a span over a soft line break, can give parts that meet: join them, so no
@@ -241,11 +300,63 @@ export function colorChanges(state: EditorState, color: string | null): ChangeSp
   }
   const changes: ChangeSpec[] = [];
   for (const part of merged) {
-    const tags = spanTags(tree, part);
-    if (color === null && tags.length === 0) continue;
-    if (color !== null) changes.push({ from: part.from, insert: openTag(color) });
+    const tags = spanTags(tree, kind, part);
+    if (wrap === null && tags.length === 0) continue;
+    if (wrap !== null) changes.push({ from: part.from, insert: wrap.open });
     for (const tag of tags) changes.push({ from: tag.from, to: tag.to });
-    if (color !== null) changes.push({ from: part.to, insert: CLOSE_TAG });
+    if (wrap !== null) changes.push({ from: part.to, insert: wrap.close });
   }
   return changes.length === 0 ? null : changes;
+}
+
+/**
+ * The changes that colour the selection, change its colour, or remove it (PLAN 4.14).
+ *
+ * @param state - The editor state; its syntax tree must cover the selection (the editor parses
+ *   the visible text, and a selection is visible, or nearly).
+ * @param color - The colour as `#rrggbb`, or null to remove the colour.
+ * @returns The changes, or null when there is nothing to change (an empty selection, only lines
+ *   that cannot be coloured, or "Remove colour" on text that has none).
+ */
+export function colorChanges(state: EditorState, color: string | null): ChangeSpec[] | null {
+  return spanChanges(
+    state,
+    COLOR_KIND,
+    color === null ? null : { open: openTag(color), close: CLOSE_TAG },
+  );
+}
+
+/**
+ * The opening tag of a coloured highlight (DECISIONS A1 item 6).
+ *
+ * @param color - A colour as `#rrggbb`, in any case.
+ * @returns The tag, with the colour in lower case.
+ */
+export function markOpenTag(color: string): string {
+  return `<mark style="background:${color.toLowerCase()}">`;
+}
+
+/** The closing tag of a coloured highlight. */
+export const MARK_CLOSE_TAG = '</mark>';
+
+/** Markdown's own highlight marker, gold. */
+const GOLD_MARKER = '==';
+
+/**
+ * The changes of Format ▸ Highlight ▸ (PLAN-ADDENDUM-1 9.1, DECISIONS A1 item 6): highlight the
+ * selection in a colour, replacing any highlight on it, or remove its highlights.
+ *
+ * @param state - The editor state.
+ * @param color - The word `gold` for `==text==`, a colour as `#rrggbb` for `<mark>`, or null to
+ *   remove.
+ * @returns The changes, or null when there is nothing to change.
+ */
+export function highlightChanges(state: EditorState, color: string | null): ChangeSpec[] | null {
+  const wrap =
+    color === null
+      ? null
+      : color === 'gold'
+        ? { open: GOLD_MARKER, close: GOLD_MARKER }
+        : { open: markOpenTag(color), close: MARK_CLOSE_TAG };
+  return spanChanges(state, HIGHLIGHT_KIND, wrap);
 }

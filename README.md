@@ -11,6 +11,10 @@ Firebase Realtime Database.
 | stable  | https://tamanduanotes.github.io | Real notes, from a release |
 | next    | https://saddamdocs.github.io    | Testing; follows `main`    |
 
+In a note, a right-click opens Tamanduá's menu (Format, Paragraph, Insert, and the table's rows,
+columns and sorting inside a table); Shift+F10 or the Menu key opens it at the cursor. For Brave's
+own menu, with its spelling suggestions, hold Shift while you right-click.
+
 The full README (first use, devices, the sync key and passphrase, backups, export and import, the
 recovery tool, Brave settings, shortcuts) is written in milestone M11.
 

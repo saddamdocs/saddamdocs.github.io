@@ -31,7 +31,8 @@ import { planExport, readExport } from '../transfer/exportZip.ts';
 import { planImport, type ImportReport, type SourceFile } from '../transfer/importFiles.ts';
 import { zip, unzip } from '../transfer/zip.ts';
 import { exportName, normalizeName, validateName } from '../vault/names.ts';
-import { EditorSelection } from '@codemirror/state';
+import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state';
+import type { MenuTarget } from '../editor/contextMenu.ts';
 import { EditorView } from '@codemirror/view';
 import { applyRemoteText } from '../editor/setup.ts';
 import { openFind, openReplace } from '../editor/find.ts';
@@ -212,6 +213,12 @@ export class Session {
    * keyboard (then its focused swatch shows a focus ring at once); null when closed.
    */
   colorPalette: { readonly pane: number; readonly keyboard: boolean } | null = $state(null);
+  /**
+   * The right-click menu open in a note (PLAN-ADDENDUM-1 9.1): its pane, and where it opened and
+   * what it acts on (`editor/contextMenu.ts`); null when closed.
+   */
+  editorMenu: (MenuTarget & { readonly pane: number; readonly itemId: string }) | null =
+    $state(null);
   /** A match to select once its note's editor is ready (a click on a search result). */
   private pendingReveal: { itemId: string; from: number; to: number } | null = null;
 
@@ -1645,6 +1652,75 @@ export class Session {
     } else if (color !== null) {
       this.notify(textColorText.nothingColoured);
     }
+    view.focus();
+  }
+
+  /**
+   * Opens the right-click menu in a note (PLAN-ADDENDUM-1 9.1); its pane becomes the focused one.
+   *
+   * @param itemId - The note.
+   * @param pane - The pane its editor is in.
+   * @param target - Where it opens and what it acts on.
+   */
+  openEditorMenu(itemId: string, pane: number, target: MenuTarget): void {
+    this.colorPalette = null;
+    if (pane !== this.workspace.focused) this.focusPane(pane);
+    this.editorMenu = { ...target, pane, itemId };
+  }
+
+  /**
+   * Closes the right-click menu in a note.
+   *
+   * @param refocus - Put the keyboard focus back in the note (Escape, a press elsewhere).
+   */
+  closeEditorMenu(refocus = true): void {
+    const menu = this.editorMenu;
+    this.editorMenu = null;
+    if (refocus && menu !== null) this.editors.get(menu.itemId)?.view.focus();
+  }
+
+  /**
+   * The editor of the note a pane shows, for the commands of the right-click menu.
+   *
+   * @param pane - The pane's index.
+   * @returns The editor, or undefined when the pane shows no open note.
+   */
+  paneEditorView(pane: number): EditorView | undefined {
+    const id = this.paneNote(pane);
+    return id === null ? undefined : this.editors.get(id)?.view;
+  }
+
+  /**
+   * A bulk edit of a pane's note (PLAN-ADDENDUM-1 section 3: sorting a table): a History snapshot
+   * of the note first, whatever the 10-minute rule, then the edit as one undo step of its own.
+   * When the snapshot cannot be written nothing changes, as for "Delete checked items".
+   *
+   * @param pane - The pane's index.
+   * @param make - Makes the edit from the note's state at the time it is applied, or null.
+   */
+  async bulkEdit(
+    pane: number,
+    make: (state: EditorState) => TransactionSpec | null,
+  ): Promise<void> {
+    const id = this.paneNote(pane);
+    const view = id === null ? undefined : this.editors.get(id)?.view;
+    if (id === null || view === undefined || make(view.state) === null) return;
+    try {
+      await this.vault.snapshot(id, view.state.doc.toString(), 'idle', true);
+    } catch (error) {
+      void logEvent(
+        this.vault.db,
+        'error',
+        'snapshot-failed',
+        error instanceof Error ? error.name : 'Error',
+      );
+      this.notify(tabText.snapshotFailedEdit);
+      return;
+    }
+    // The note may have changed while the snapshot was written: make the edit on what is there now.
+    const spec = make(view.state);
+    if (spec === null) return;
+    view.dispatch(spec, { annotations: isolateHistory.of('full') });
     view.focus();
   }
 

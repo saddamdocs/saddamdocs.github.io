@@ -9,6 +9,8 @@
  *   (`parser/math.ts`), drawn by KaTeX with the editor's options (`math/katex.ts`).
  * - The colour span (PLAN 4.14): the same exact shape, validated the same way
  *   (`parser/colorSpan.ts`); the colour reaches the page only as a checked `#rrggbb`.
+ * - The coloured highlight (PLAN-ADDENDUM-1 9.1): `<mark style="background:#rrggbb">`, by the same
+ *   rules (`parser/markSpan.ts`), printed in its stored colour, as the PDF's paper is white.
  * - Footnotes: a reference `[^label]` anywhere, a definition paragraph `[^label]: text`
  *   (`parser/footnote.ts`), printed where they stand, as the editor shows them.
  * - Task items `- [ ]` and `- [x]` (GFM, as `@lezer/markdown` reads them).
@@ -64,6 +66,12 @@ const COLOR_OPEN = /<span style="\s*color\s*:\s*#([0-9a-fA-F]{6})\s*;?\s*">/y;
 const COLOR_CLOSE = '</span>';
 /** Any opening span tag, to detect nesting. */
 const ANY_SPAN_OPEN = /<span[\s>]/i;
+/** The coloured highlight's opening tag (`parser/markSpan.ts`), anchored at the parse position. */
+const MARK_OPEN = /<mark style="\s*background\s*:\s*#([0-9a-fA-F]{6})\s*;?\s*">/y;
+/** The coloured highlight's closing tag. */
+const MARK_CLOSE = '</mark>';
+/** Any opening mark tag, to detect nesting. */
+const ANY_MARK_OPEN = /<mark[\s>]/i;
 /** A footnote reference at the start of a string (`parser/footnote.ts`). */
 const FOOTNOTE_REFERENCE = /^\[\^([^\s[\]^]+)\]/;
 /** A footnote definition at the start of a paragraph. */
@@ -267,6 +275,37 @@ function colorSpan(state: StateInline, silent: boolean): boolean {
     state.push('color_close', 'span', -1);
   }
   state.pos = pos + close + COLOR_CLOSE.length;
+  return true;
+}
+
+/** The coloured highlight, by the rules of `parser/markSpan.ts`. */
+function markSpan(state: StateInline, silent: boolean): boolean {
+  const pos = state.pos;
+  if (state.src.charCodeAt(pos) !== LESS_THAN) return false;
+  const text = state.src.slice(pos, state.posMax);
+  MARK_OPEN.lastIndex = 0;
+  const open = MARK_OPEN.exec(text);
+  if (open === null) return false;
+  // Nested inside another mark: an unclosed `<mark` earlier in this inline text.
+  const before = state.src.slice(0, pos);
+  if (before.lastIndexOf('<mark') > before.lastIndexOf(MARK_CLOSE)) return false;
+  const close = text.indexOf(MARK_CLOSE, open[0].length);
+  if (close < 0) return false;
+  // A mark inside this one: both are refused.
+  if (ANY_MARK_OPEN.test(text.slice(open[0].length, close))) return false;
+  if (!silent) {
+    const background = `#${(open[1] ?? '').toLowerCase()}`;
+    const token = state.push('mark_span_open', 'mark', 1);
+    token.attrSet('style', `background:${background}`);
+    token.meta = { background };
+    const max = state.posMax;
+    state.pos = pos + open[0].length;
+    state.posMax = pos + close;
+    state.md.inline.tokenize(state);
+    state.posMax = max;
+    state.push('mark_span_close', 'mark', -1);
+  }
+  state.pos = pos + close + MARK_CLOSE.length;
   return true;
 }
 
@@ -479,6 +518,7 @@ export function createMarkdown(katex: Katex | null): Markdown {
   md.inline.ruler.after('strikethrough', 'highlight', highlight);
   md.inline.ruler2.after('strikethrough', 'highlight', highlightPostProcess);
   md.inline.ruler.before('autolink', 'color_span', colorSpan);
+  md.inline.ruler.before('autolink', 'mark_span', markSpan);
   md.inline.ruler.before('link', 'footnote_ref', footnoteReference);
   md.block.ruler.before('fence', 'math_block', blockMath, {
     alt: ['paragraph', 'reference', 'blockquote', 'list'],

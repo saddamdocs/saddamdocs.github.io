@@ -825,3 +825,44 @@ gate too.
 ### Windows (at the addendum's last gate)
 
 - [x] **W-M10d-1** F-M10d-2, F-M10d-4 and F-M10d-5 in the installed window on Windows.
+
+## M10e: the right-click menu and tables (PLAN-ADDENDUM-1)
+
+At NEXT_URL in the installed "Tamanduá (next)" window, after "A new version is ready" → Reload.
+Screenshots of what to expect are in `docs/screenshots/m10e/`; compare them with your own
+`Right_click_menu.png`, `Table_menu_1.png` and `Table_menu_2.png`.
+
+### Fedora
+
+- [ ] **F-M10e-1 The menu.** Right-click in a note's text: Tamanduá's menu opens (Format, Paragraph,
+      Insert, Delete checked items), not Brave's. Hover over Format: its submenu opens beside it,
+      with icons and the shortcuts Ctrl+B, Ctrl+I and Alt+T. Right-click near the window's right and
+      bottom edges: the menu and its submenus stay inside the window. Scroll the note or click
+      elsewhere: the menu closes.
+- [ ] **F-M10e-2 Spelling.** Type a misspelt word and hold Shift while you right-click it: Brave's
+      own menu appears, with its spelling suggestions.
+- [ ] **F-M10e-3 The keyboard.** Put the cursor in a word and press Shift+F10 (and the Menu key, if
+      your keyboard has one): the menu opens at the cursor. Down, Right, Left, Enter and Escape move
+      through it; Escape closes it and the cursor is where it was.
+- [ ] **F-M10e-4 Format.** Select a word and right-click it: the selection stays. Try Bold,
+      Strikethrough, Inline code, Inline math, then Clear formatting on a sentence that has several:
+      the markers go. Format ▸ Highlight ▸ Green, Yellow and Red: the word gets a soft background,
+      the same in light and dark themes; Gold is the usual `==` highlight; Remove highlight takes it
+      off. Ctrl+P: the PDF shows the same colours. Each change is undone by one Ctrl+Z.
+- [ ] **F-M10e-5 Paragraph.** Right-click a heading: Paragraph ▸ has a tick on its level. Turn a few
+      selected lines into a bullet list, a numbered list, tasks, a quote and back to body text.
+- [ ] **F-M10e-6 Insert.** Insert a link, a footnote, a table, a Note callout, a rule, a code block
+      and a math block, each in the middle of a paragraph and on an empty line: each goes on its
+      own lines and nothing runs into the text around it.
+- [ ] **F-M10e-7 Tables.** Right-click a cell of a drawn table: the table stays drawn and the menu
+      shows Row, Column, the two sorts and Delete table. Try every Row and Column item; the column's
+      alignment has a tick; items that cannot apply (moving the header, moving the last column
+      right) are grey. Put the cursor in the table's source and do the same with Shift+F10.
+- [ ] **F-M10e-8 Sorting.** Sort a column of names with accents (Água, ação, casa) and one of
+      numbers with commas (10, 2, -1,5): the order is the one you would expect, with empty cells
+      last. Ctrl+Z restores the order in one step, and History (right-click the tab) has the text
+      from before the sort.
+
+### Windows (at the addendum's last gate)
+
+- [ ] **W-M10e-1** F-M10e-1, F-M10e-2 and F-M10e-7 in the installed window on Windows.

@@ -21,6 +21,7 @@ from the production dependencies and the bundled fonts (PLAN 9); until then it i
 | punycode.js (used by markdown-it)                                                                                                                                                                               | 2.3.1                 | MIT          | https://github.com/mathiasbynens/punycode.js |
 | entities (used by markdown-it)                                                                                                                                                                                  | 8.1.0                 | BSD-2-Clause | https://github.com/fb55/entities             |
 | highlight.js (core and its common languages)                                                                                                                                                                    | 11.12.0               | BSD-3-Clause | https://github.com/highlightjs/highlight.js  |
+| Lucide icons: the shapes of the menus' icons, copied into `src/lib/ui/icons.ts` (some derive from Feather, MIT)                                                                                                 | 1.88.0                | ISC          | https://github.com/lucide-icons/lucide       |
 
 ## Fonts
 

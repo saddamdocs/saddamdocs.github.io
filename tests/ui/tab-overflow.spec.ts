@@ -85,8 +85,9 @@ test('the wheel scrolls the row, and "All tabs" activates a hidden tab (8.5)', a
   await page.getByTestId('all-tabs').click();
   const list = page.getByTestId('context-menu');
   await expect(list.getByRole('menuitemradio')).toHaveCount(COUNT);
+  // The tick and the name are separate elements of the entry (M10e's ContextMenu).
   await expect(list.getByRole('menuitemradio', { checked: true })).toHaveText(
-    `✓Note number ${String(COUNT)}`,
+    new RegExp(`^✓\\s*Note number ${String(COUNT)}\\s*$`),
   );
   // Up and Down move, Enter chooses.
   await expect(list.getByRole('menuitemradio', { checked: true })).toBeFocused();

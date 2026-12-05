@@ -23,6 +23,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`, released as `v0.7.0`                                   |
 | M10c      | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`, released as `v0.7.0` |
 | M10d      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0`               |
+| M10e      | At the gate, waiting for Felipe                                                                              |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                              |
 
 ## M0: environment, skeleton and deploy
@@ -395,18 +396,29 @@ Branch `m10d-sidebar-tabs`.
 At the gate: screenshots in `docs/screenshots/m10d/`; DECISIONS "Addendum 1, M10d"; Felipe's checks
 in MANUAL_TESTS M10d, with F-M10c-8.
 
+## M10e: the right-click menu and tables (PLAN-ADDENDUM-1, section 9)
+
+Branch `m10e-menus-tables`.
+
+| #   | Task                                                                                         | State |
+| --- | -------------------------------------------------------------------------------------------- | ----- |
+| 1   | `editor/tables.ts`: parse, rewrite and every operation of 9.2 (pure, unit tests)             | done  |
+| 2   | `editor/format.ts`: Format, Paragraph and Insert transforms (pure, unit tests)               | done  |
+| 3   | Coloured highlights: `<mark style="background:…">` in editor, table widget, print and parity | done  |
+| 4   | `ContextMenu`: submenus, icons, shortcuts, ticks, keys, flipping, closing on scroll          | done  |
+| 5   | The menu in notes: commands in the registry, right-click, Shift+F10, Menu key, table cell    | done  |
+| 6   | Sort with a History snapshot first; Lucide icons and THIRD_PARTY_LICENSES                    | done  |
+| 7   | UI tests (`editor-menu.spec.ts`, `table-menu.spec.ts`), screenshots, docs and gate           | done  |
+
+At the gate: screenshots in `docs/screenshots/m10e/`; DECISIONS "Addendum 1, M10e"; Felipe's checks
+in MANUAL_TESTS M10e.
+
 ## Next
 
 - Stable is on `v0.7.0` (M10a to M10d), deployed by Felipe on 5 December 2026.
-- Next is M10e, the right-click menu and tables (PLAN-ADDENDUM-1 section 9), when Felipe says so;
-  then M10f (opening `.md` files); then the addendum is folded into PLAN.md (addendum section 12)
-  and M11 follows.
-- For M10e: Felipe's answers to the menu questions are at the end of
-  `docs/reference/addendum-1.md` and in DECISIONS A1. The commands it calls already exist: the
-  registry in `src/lib/commands/registry.ts` (M10d), `insertCallout` in `editor/insertCallout.ts`
-  (M10c), `deleteCheckedTasks` in `editor/tasks.ts` (M10d), text colour (M10). The highlight
-  colours (gold as `==text==`; green, yellow and red as `<mark style="background:#rrggbb">`) are
-  decided in DECISIONS A1 and built in M10e.
+- M10e is at its gate, waiting for Felipe (MANUAL_TESTS M10e). Then M10f (opening `.md` files),
+  when Felipe says so; then the addendum is folded into PLAN.md (addendum section 12) and M11
+  follows.
 - For M10f: ask Felipe again whether Brave showed a permission prompt when a `.md` file reached an
   open window, and its wording (F-M10a-G was accepted without it).
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report

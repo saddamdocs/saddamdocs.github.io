@@ -29,6 +29,7 @@
   import { countWords } from '../editor/words.ts';
   import { countCheckedTasks } from '../editor/tasks.ts';
   import { focusNoteTitle, noteTitle, noteTitleName, setNoteTitle } from '../editor/noteTitle.ts';
+  import { editorContextMenu } from '../editor/contextMenu.ts';
   import { SNAPSHOT_IDLE_MS, WORD_COUNT_DELAY_MS } from '../config.ts';
   import { logEvent } from '../store/log.ts';
   import { status as t } from '../strings.ts';
@@ -153,6 +154,8 @@
         [
           imageHost.of(vaultImageHost(session.vault, itemId)),
           imagePasting((files) => session.storePastedImages(itemId, files)),
+          // PLAN-ADDENDUM-1 9.1: Tamanduá's right-click menu; Shift+right-click keeps the browser's.
+          editorContextMenu((target) => session.openEditorMenu(itemId, paneIndex, target)),
           noteTitle(
             {
               rename: (name) => session.rename(itemId, name),
