@@ -159,11 +159,16 @@
     font-family: var(--font-ui);
     user-select: none;
   }
+  /* One row of buttons is exactly as tall as the tab bar (40 px and its 1 px line, TabBar.svelte),
+     so the two lines under them meet (Felipe, M10a gate). A narrow sidebar wraps to more rows. */
   .buttons {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
     gap: 2px;
-    padding: 6px 8px;
+    min-height: 40px;
+    padding: 0 8px;
     border-bottom: 1px solid var(--border);
   }
   .tool {
