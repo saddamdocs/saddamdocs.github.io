@@ -267,6 +267,18 @@ function selectedLineNumbers(state: EditorState): number[] {
   return [...numbers].sort((a, b) => a - b);
 }
 
+/**
+ * Whether Paragraph ▸ can act on the selection: at least one selected line lies outside code,
+ * math, tables and front matter.
+ *
+ * @param state - The editor state.
+ * @returns True when its items are enabled.
+ */
+export function paragraphApplies(state: EditorState): boolean {
+  const tree = syntaxTree(state);
+  return selectedLineNumbers(state).some((n) => !inNonParagraph(tree, state.doc.line(n)));
+}
+
 /** The number a numbered item at `lineNumber` continues from: the item above's, or 0. */
 function numberAbove(state: EditorState, lineNumber: number, prefix: string): number {
   if (lineNumber <= 1) return 0;

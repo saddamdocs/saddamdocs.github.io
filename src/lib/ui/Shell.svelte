@@ -20,6 +20,7 @@
   } from '../strings.ts';
   import Banner from './Banner.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
+  import EditorMenu from './EditorMenu.svelte';
   import ImportSummary from './ImportSummary.svelte';
   import QuickSwitcher from './QuickSwitcher.svelte';
   import SettingsDialog from './SettingsDialog.svelte';
@@ -145,6 +146,7 @@
 </div>
 
 <ConfirmDialog {session} />
+<EditorMenu {session} />
 <SettingsDialog {session} />
 <ImportSummary {session} />
 <QuickSwitcher {session} />
