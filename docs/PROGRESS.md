@@ -397,17 +397,36 @@ in MANUAL_TESTS M10d, with F-M10c-8.
 
 ## Next
 
-- Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026); `v0.7.0` (M10a to M10d) is
-  released and waits for Felipe to deploy it to stable and run the release checklist.
-- M10d accepted on 5 December 2026 (all checks, F-M10c-8 included). Next is M10e, the right-click menu and tables
-  (PLAN-ADDENDUM-1 section 9), when Felipe says so; then M10f; then the addendum is folded into
-  PLAN.md and M11 follows.
+- Stable is on `v0.7.0` (M10a to M10d), deployed by Felipe on 5 December 2026.
+- Next is M10e, the right-click menu and tables (PLAN-ADDENDUM-1 section 9), when Felipe says so;
+  then M10f (opening `.md` files); then the addendum is folded into PLAN.md (addendum section 12)
+  and M11 follows.
+- For M10e: Felipe's answers to the menu questions are at the end of
+  `docs/reference/addendum-1.md` and in DECISIONS A1. The commands it calls already exist: the
+  registry in `src/lib/commands/registry.ts` (M10d), `insertCallout` in `editor/insertCallout.ts`
+  (M10c), `deleteCheckedTasks` in `editor/tasks.ts` (M10d), text colour (M10). The highlight
+  colours (gold as `==text==`; green, yellow and red as `<mark style="background:#rrggbb">`) are
+  decided in DECISIONS A1 and built in M10e.
+- For M10f: ask Felipe again whether Brave showed a permission prompt when a `.md` file reached an
+  open window, and its wording (F-M10a-G was accepted without it).
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report
   if a problem shows.
-- Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before
-  running single Playwright files locally (a `dist/` from `build:stable` uses other storage names);
-  a UI test that reloads right after a change waits for the save in IndexedDB first; a test that
-  sets the browser's clock gives its times in UTC, never in the test runner's own time zone.
+- Notes for the next session:
+  - Run `npm run build:next` and `build:emulator` before running single Playwright files locally (a
+    `dist/` from `build:stable` uses other storage names).
+  - A UI test that reloads right after a change waits for the save in IndexedDB first.
+  - A test that sets the browser's clock gives its times in UTC, never in the test runner's own
+    time zone.
+  - A test that stubs `window.print` dispatches `afterprint` itself, or the next print waits.
+  - A settings change reaches another device from the stream only after 20 s; a sync test polls
+    the other device with a focus event on each try.
+  - An edit dispatched by a button (not typing) that must be its own undo step carries
+    `isolateHistory.of('full')`: CodeMirror joins a `delete` event to an adjacent edit made within
+    500 ms.
+  - CodeMirror gives a focused element inside `.cm-content` the system's selection colour with
+    `!important`; a field inside a widget overrides it with a more specific rule.
+- Branches: merged branches were deleted on 5 December 2026. `spike-m10a-backgrounds` stays, never
+  to be merged (DECISIONS A1 cites it).
 
 ## Blockers
 
