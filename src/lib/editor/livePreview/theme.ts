@@ -42,6 +42,9 @@ const LIST_OFFSET_EM = 1;
  */
 const TASK_GAP_EM = 0.35;
 
+/** The width of the shadow at the edge of a box that scrolls sideways, in px (addendum 7.3). */
+const SCROLL_SHADOW_PX = 14;
+
 /** A callout's bar, in px (PLAN-ADDENDUM-1 7.1). */
 const CALLOUT_BAR_PX = 4;
 
@@ -271,12 +274,40 @@ export const livePreviewTheme = EditorView.theme({
   // Rendered tables (PLAN 4.2): header, rows and alignment, in the text's font.
   '.cm-lp-table-wrap': { overflowX: 'auto', paddingBlock: '4px' },
   '.cm-lp-table': { borderCollapse: 'collapse', lineHeight: 'var(--line-height)' },
+  // Cells wrap between words only (the editor's own wrapping would break words anywhere and
+  // squeeze a wide table into narrow columns); a table wider than the column scrolls instead
+  // (PLAN-ADDENDUM-1 7.3).
   '.cm-lp-table th, .cm-lp-table td': {
     border: '1px solid var(--border)',
     padding: '4px 10px',
     textAlign: 'left',
     verticalAlign: 'top',
+    overflowWrap: 'normal',
+    wordBreak: 'normal',
   },
+  // A box that scrolls sideways (`widgets/sideScroll.ts`): a soft shadow at an edge where columns
+  // are hidden.
+  '.cm-lp-scroll-frame': { position: 'relative' },
+  '.cm-lp-scroll-frame::before, .cm-lp-scroll-frame::after': {
+    content: '""',
+    position: 'absolute',
+    insetBlock: '0',
+    width: `${String(SCROLL_SHADOW_PX)}px`,
+    pointerEvents: 'none',
+    opacity: '0',
+    transition: 'opacity 0.15s',
+  },
+  '.cm-lp-scroll-frame::before': {
+    insetInlineStart: '0',
+    background:
+      'linear-gradient(to right, color-mix(in srgb, var(--dark) 16%, transparent), transparent)',
+  },
+  '.cm-lp-scroll-frame::after': {
+    insetInlineEnd: '0',
+    background:
+      'linear-gradient(to left, color-mix(in srgb, var(--dark) 16%, transparent), transparent)',
+  },
+  '.cm-lp-more-left::before, .cm-lp-more-right::after': { opacity: '1' },
   '.cm-lp-table th': {
     fontWeight: '700',
     color: 'var(--heading)',

@@ -231,8 +231,13 @@
   font-style: italic;
 }
 
-/* Tables: rows are kept whole across pages. */
+/*
+ * Tables: rows are kept whole across pages. A table never grows past the page: its columns share
+ * the page's width, cells wrap their text, and a word too long for its cell breaks, so every
+ * column is printed (PLAN-ADDENDUM-1 7.3).
+ */
 .print-root table {
+  max-width: 100%;
   border-collapse: collapse;
 }
 
@@ -244,6 +249,7 @@
   padding: 4px 10px;
   border: 1px solid var(--border);
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 .print-root th {
