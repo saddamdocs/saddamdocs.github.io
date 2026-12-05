@@ -6,7 +6,8 @@ case both ways and compares each with the reading.
 
 A reading lists the note block by block, with a blank line between blocks. Each line is
 `<styles> | <text>`: a run of text and its styles joined by `+` (`bold`, `italic`, `strike`,
-`highlight`, `code`, `link`, `math`, `footnote`, `image`, `color:#rrggbb`), or `plain`. Blocks drawn
+`highlight`, `code`, `link`, `math`, `footnote`, `image`, `color:#rrggbb`, `mark:#rrggbb` for a
+coloured highlight), or `plain`. Blocks drawn
 whole are one line: `math-block`, `code-block`, `front-matter`, `rule`. `task`, `task-done` and
 `footnote-def` mark a task box and a footnote definition's label. `callout:<family>` (`note`,
 `warning`, `quote`) starts a callout, followed by its title as `callout-title` runs

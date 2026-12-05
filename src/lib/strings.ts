@@ -225,6 +225,12 @@ export const calloutText = {
   placeholderTitle: 'Title',
 } as const;
 
+/** Tables (PLAN-ADDENDUM-1 9.2). */
+export const tableText = {
+  /** The header cells of a table made by Insert ▸ Table. */
+  column: (n: number): string => `Column ${String(n)}`,
+} as const;
+
 /** Texts of printing and Export to PDF (PLAN 4.11). */
 export const printText = {
   failed: 'The note could not be prepared for printing: ',

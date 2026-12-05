@@ -6,7 +6,8 @@
  * Handles: headings, bold, italic, strikethrough, highlight, inline code, links and bare URLs,
  * bullet and numbered lists with their hanging indent, tasks, quotes, callout titles (their boxes
  * come from `calloutBoxes.ts`), code-block lines and fences,
- * horizontal rules, escapes, footnotes, raw HTML, the colour span (PLAN 4.14), front matter,
+ * horizontal rules, escapes, footnotes, raw HTML, the colour span (PLAN 4.14), the coloured
+ * highlight (PLAN-ADDENDUM-1 9.1), front matter,
  * code-block labels, inline math
  * (a KaTeX widget, PLAN 4.10) and the source lines of a table or a block formula being edited.
  * Images, rendered tables and drawn block formulas come from `blocks.ts`.
@@ -34,6 +35,8 @@ import { CheckboxWidget } from './widgets/checkbox.ts';
 import { CodeLabelWidget } from './widgets/codeLabel.ts';
 import { MathWidget, mathReady } from './widgets/math.ts';
 import { colorOfTag } from './parser/colorSpan.ts';
+import { backgroundOfTag } from './parser/markSpan.ts';
+import { highlightDrawColor } from '../../settings/themes.ts';
 import { blockMathReplaced } from './blocks.ts';
 import { detectCallout, type Callout } from './callouts.ts';
 import { CalloutTitleWidget } from './widgets/calloutTitle.ts';
@@ -501,6 +504,24 @@ function colorSpan(c: Collector, node: SyntaxNode): void {
 }
 
 /**
+ * The coloured highlight (PLAN-ADDENDUM-1 9.1, DECISIONS A1 item 6): the text on its background,
+ * drawn translucent so a selection shows through (6.1), the tags hidden while untouched. The colour
+ * comes only from the parser's validated six-digit hex value.
+ */
+function markSpan(c: Collector, node: SyntaxNode): void {
+  const tags = node.getChildren('MarkTag');
+  const open = tags[0];
+  const close = tags[1];
+  if (open === undefined || close === undefined) return;
+  const color = backgroundOfTag(c.state.sliceDoc(open.from, open.to));
+  if (color === null) return;
+  c.mark(open.to, close.from, 'cm-lp-mark', `background-color: ${highlightDrawColor(color)}`);
+  if (c.touched(node.from, node.to, 'inline')) return;
+  c.hide(open.from, open.to);
+  c.hide(close.from, close.to);
+}
+
+/**
  * Inline math (PLAN 4.2, 4.10): drawn by KaTeX in place of its source while untouched. A formula
  * that runs over a line break stays source: a view plugin may not replace a line break
  * (CodeMirror), and only block math may change the layout (PLAN 4.2 rule 3).
@@ -599,6 +620,9 @@ function visit(c: Collector, ref: SyntaxNodeRef): boolean | undefined {
       return false;
     case 'ColorSpan':
       colorSpan(c, ref.node);
+      break;
+    case 'MarkSpan':
+      markSpan(c, ref.node);
       break;
     case 'InlineMath':
       inlineMath(c, ref.node);

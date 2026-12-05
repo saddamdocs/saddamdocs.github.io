@@ -1,0 +1,30 @@
+plain | Gold:
+highlight | gold
+plain |  words.
+
+plain | Green:
+mark:#d8e1cd | green
+plain |  words.
+
+plain | Spaces and a semicolon:
+mark:#f4e6a9 | yellow
+plain | .
+
+plain | Styles inside:
+mark:#f2dacf | red
+bold+mark:#f2dacf | bold
+mark:#f2dacf |  and
+mark:#f2dacf+math | x
+plain | .
+
+plain | With colour inside:
+color:#dc322f+mark:#d8e1cd | red text
+plain | .
+
+plain | Rejected, named: <mark style="background:red">x</mark>
+
+plain | Rejected, nested: <mark style="background:#d8e1cd">a <mark style="background:#f2dacf">b</mark> c</mark>
+
+plain | Rejected, unclosed: <mark style="background:#d8e1cd">x
+
+plain | Rejected, other property: <mark style="color:#d8e1cd">x</mark>
