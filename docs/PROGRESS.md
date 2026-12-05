@@ -275,9 +275,55 @@ file handler.
 | 2   | `docs/reference/addendum-1.md`: the four images, every menu item with a verdict (5.1)                   | done  |
 | 3   | Spike: backgrounds under a selection, on a scratch branch; screenshots; DECISIONS (5.2)                 | done  |
 | 4   | Spike: `file_handlers` in the next manifest, the `launchQueue` probe, a UI test; steps for Felipe (5.3) | done  |
-| 5   | Facts about the current code, below (5.4)                                                               | to do |
+| 5   | Facts about the current code, below (5.4)                                                               | done  |
 | 6   | Colour swatches page and its screenshot (5.5)                                                           | to do |
 | 7   | Docs (DECISIONS, MANUAL_TESTS, ARCHITECTURE) and gate                                                   | to do |
+
+### Facts about the code at the start of the addendum (addendum 5.4)
+
+Recorded on 5 December 2026, at `v0.6.0`, so later milestones have a starting point.
+
+- **Settings dialog** (`ui/SettingsDialog.svelte`): five sections, listed on the left: Appearance
+  (theme, font for notes, font size, line height, readable line width, week chip), Editor (new
+  tabs start in, always open notes in a new tab), Files (show all files, confirm before deleting
+  forever, pasted images go to, days in the Trash), Data (export, import, export reminder) and Sync.
+  An Editor group exists, so addendum 6.3 adds its setting there and moves nothing.
+- **Icons** (`ui/Icon.svelte`): no icon library. Sixteen stroke icons drawn for Tamanduá on a
+  24 × 24 grid as SVG paths: note-plus, folder-plus, search, calendar, trash, settings, chevron,
+  arrow-up, arrow-down, image, close, restore, back, plus, split, text-color.
+- **Menus** (`ui/ContextMenu.svelte`): one component for the tree (`FileTree.svelte`), the tabs
+  (`TabBar.svelte`) and the Trash (`TrashView.svelte`). Each caller builds a flat list of
+  entries (label, action, `danger`, `disabled`) with `null` as a separator. It opens at the
+  pointer, is pushed back inside the window, and focuses its first enabled entry; Up and Down move
+  (wrapping), Enter runs (the focused button), Escape and Tab close; a press outside or the window
+  losing focus closes it. No submenus, no icons, no shortcut labels, no ticked entries, and it
+  does not close on scrolling. The editor keeps the browser's menu.
+- **Tasks, lists and quotes** (`livePreview/buildInline.ts`, styled in `livePreview/theme.ts`):
+  line decorations from the view plugin. A list line gets `cm-lp-list-line` with a hanging indent
+  `--lp-hang` as wide as its prefix; the indentation, marker and following space are each set in
+  a box of the code font as wide as their columns (`MONO_ADVANCE_EM`), so wrapped lines start under
+  the text. Bullets are a widget (a 0.36em dot), numbers are styled as typed, and a task's bullet
+  is hidden and its `[ ]` replaced by a checkbox widget 3 columns wide; a checked task's text is
+  marked `cm-lp-task-done` (`--text-muted`). Continuation lines hang by their own indentation.
+  Quotes: every line of the outermost quote gets `cm-lp-quote` (18 px padding, 3 px gold bar,
+  `--lp-base` for lists inside), and each `>` with its space is hidden unless the cursor is on
+  that line.
+- **Tables and block math** (`livePreview/blocks.ts`, a state field): an untouched table is
+  replaced by a `TableWidget` (`widgets/table.ts`, header cells on `--panel`, in a box with
+  `overflow-x: auto`); touched, its source shows in monospace with no background. An untouched
+  `$$` block that starts its line is replaced by a `MathWidget` (centred, `overflow-x: auto`);
+  touched, its source shows with the formula still drawn below.
+- **Backgrounds inside notes** (`livePreview/theme.ts`, `editor/setup.ts`): code blocks
+  (`cm-lp-codeblock`), inline code (`cm-lp-code`, and `tags.monospace` in source mode) and table
+  headers on opaque `--panel`; highlights on opaque `--highlight`; front matter has no background.
+  The selection is CodeMirror's `drawSelection` layer, below the text.
+- **Sizes.** Tree rows: 14 px text, at least 28 px high, 8 px left padding plus 16 px per level
+  (`TREE_PAD`, `TREE_INDENT` in `FileTree.svelte`), hover and selection backgrounds from the
+  row's left edge, the gold bar at that edge. Vault name 12 px. Sidebar: 180 to 480 px
+  (`SIDEBAR_LIMITS`), hidden entirely by Ctrl+\ (`sidebarVisible` in the workspace). Tab bar 40
+  px high on `--panel`, 13 px text; tabs 32 px high, 80 to 200 px wide (`flex: none`), names
+  ending in "…"; the row of tabs scrolls sideways with its scrollbar hidden, and nothing scrolls
+  the active tab into view.
 
 ## Next
 
