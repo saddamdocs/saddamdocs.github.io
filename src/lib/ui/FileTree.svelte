@@ -6,6 +6,11 @@
   and Left expand and collapse, Enter opens, Ctrl+Enter opens in a new tab, F2 renames, Delete
   deletes.
 
+  Rows are one step smaller than the rest of the sidebar (`--tree-font-size`, `--tree-row-height`),
+  and a row's hover, selection and drop-target highlight starts 4 px left of its chevron, not at
+  the sidebar's edge, with the gold bar at that edge; root rows keep the full width
+  (PLAN-ADDENDUM-1 8.4).
+
   Talks to: `app/session.svelte.ts` for every action, `ContextMenu.svelte`, `strings.ts`.
 -->
 <script lang="ts">
@@ -27,6 +32,13 @@
   const TREE_PAD = 8;
   /** Indent per level, in px; also the chevron's width, so guides sit under chevrons. */
   const TREE_INDENT = 16;
+  /** How far left of the chevron a row's highlight starts, in px (PLAN-ADDENDUM-1 8.4). */
+  const HIGHLIGHT_LEAD = 4;
+
+  /** Where a row's highlight starts, from the tree's left edge: at the edge for root rows. */
+  function highlightLeft(depth: number): number {
+    return depth === 0 ? 0 : TREE_PAD + depth * TREE_INDENT - HIGHLIGHT_LEAD;
+  }
 
   /** Splits a file name for display: `map.png` → `map` and the badge `PNG`. */
   function splitExtension(name: string): { stem: string; ext: string } {
@@ -269,6 +281,7 @@
       data-kind={item.kind}
       draggable={session.renaming !== item.id}
       style:padding-left="{TREE_PAD + row.depth * TREE_INDENT}px"
+      style:--highlight-left="{highlightLeft(row.depth)}px"
       onclick={(e) => activate(row, e.ctrlKey || e.metaKey)}
       onauxclick={(e) => {
         if (e.button === 1 && item.kind !== 'folder') session.open(item.id, true);
@@ -345,35 +358,51 @@
   }
   .row {
     position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: 2px;
-    min-height: 28px;
+    min-height: var(--tree-row-height);
     padding-right: 8px;
-    border-radius: 4px;
     color: var(--text);
-    font-size: 14px;
+    font-size: var(--tree-font-size);
     cursor: default;
   }
-  .row:hover {
-    background: var(--hover);
+  /* The highlight, from the row's indentation to the right edge (PLAN-ADDENDUM-1 8.4). */
+  .row::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 var(--highlight-left);
+    border-radius: 4px;
+    pointer-events: none;
   }
-  .row.selected {
+  .row:hover::after,
+  .row.selected::after {
     background: var(--hover);
   }
   .row.selected::before {
     content: '';
     position: absolute;
-    left: 0;
+    left: var(--highlight-left);
     top: 4px;
     bottom: 4px;
     width: 3px;
     border-radius: 2px;
     background: var(--accent);
   }
-  .row.drop {
+  .row.drop::after {
     outline: 2px dashed var(--accent);
     outline-offset: -2px;
+  }
+  /* The focus ring of PLAN 4.9 on the highlight, so it starts at the indentation too. */
+  .row:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .row:focus-visible::after {
+    outline: 2px solid var(--dark);
+    box-shadow: 0 0 0 4px var(--accent);
   }
   .chevron {
     display: inline-flex;

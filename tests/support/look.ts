@@ -10,14 +10,27 @@ import { expect, type Page } from '@playwright/test';
 import type { Theme } from '../../src/lib/settings/themes.ts';
 import { nextFrames } from './editor.ts';
 
-/** Writes a screenshot of the note's text for the gate, when `SCREENSHOT_DIR` is set. */
-export async function gateShot(page: Page, name: string): Promise<void> {
+/**
+ * Writes a screenshot for the gate, when `SCREENSHOT_DIR` is set: the note's text by default, or
+ * the whole window, the sidebar or the tab bar.
+ */
+export async function gateShot(
+  page: Page,
+  name: string,
+  what: 'content' | 'shell' | 'sidebar' | 'tabbar' = 'content',
+): Promise<void> {
   const dir = process.env.SCREENSHOT_DIR;
   if (dir === undefined) return;
   await page.evaluate(() => document.fonts.ready);
   await nextFrames(page);
+  const target = {
+    content: page.locator('.cm-content').first(),
+    shell: page.getByTestId('shell'),
+    sidebar: page.getByTestId('sidebar'),
+    tabbar: page.getByTestId('tabbar').first(),
+  }[what];
   // The snackbar ("ready to work offline") comes and goes with the service worker's timing.
-  await page.locator('.cm-content').screenshot({
+  await target.screenshot({
     path: `${dir}/${name}.png`,
     style: '[data-testid="snackbar"] { display: none !important; }',
   });

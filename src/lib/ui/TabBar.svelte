@@ -7,16 +7,28 @@
   offers History, "Download as .md", "Export to PDF", "Split right" or "Move to the other pane", and Close; the
   Calendar tab (PLAN 4.8) has a calendar icon, and its menu only moves and closes it.
 
-  After the tabs, a button makes a new note in a new tab. At the right end sit the text-colour
-  button, which opens the palette (`ColorPalette.svelte`) for the pane's selected text and is
-  disabled while none is selected (PLAN 4.14), and the split button, which splits the view or
-  closes the split (PLAN 4.1, 4.6).
+  Tabs shrink down to `--tab-min-width`; below that the row of tabs scrolls sideways, the mouse
+  wheel scrolls it too, and the active tab is always scrolled fully into view: after it is
+  activated, opened, closed, moved or renamed, and when the row changes size (PLAN-ADDENDUM-1 8.5).
+  When not all tabs fit, an "All tabs" button lists them, the active one marked.
 
-  Talks to: `app/session.svelte.ts`, `ColorPalette.svelte`, `ContextMenu.svelte`, `Icon.svelte`,
-  `ui/drag.ts`, `strings.ts`.
+  After the row of tabs, outside it so it never covers a tab, a button makes a new note in a new
+  tab. At the right end sit three commands of the registry (`commands/registry.ts`, addendum 8.1):
+  "Delete checked items" (addendum 8.2), Text colour, which opens the palette
+  (`ColorPalette.svelte`) for the pane's selected text (PLAN 4.14), and Split (PLAN 4.1, 4.6).
+
+  Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `ColorPalette.svelte`,
+  `ContextMenu.svelte`, `Icon.svelte`, `ui/drag.ts`, `strings.ts`.
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Session } from '../app/session.svelte.ts';
+  import {
+    COMMANDS,
+    runCommand,
+    type CommandContext,
+    type CommandId,
+  } from '../commands/registry.ts';
   import {
     calendar as calendarText,
     history as historyText,
@@ -45,10 +57,81 @@
   let tabList: HTMLDivElement | undefined = $state();
 
   let split = $derived(session.workspace.panes.length > 1);
-  /** PLAN 4.14: the text-colour button works on selected text only. */
-  let hasSelection = $derived(session.paneHasSelection(index));
   let paletteOpen = $derived(session.colorPalette?.pane === index);
   let colorButton: HTMLButtonElement | undefined = $state();
+  /** Whether not all tabs fit in the row (addendum 8.5). */
+  let overflowing = $state(false);
+  let allTabsButton: HTMLButtonElement | undefined = $state();
+
+  /** The context of the bar's commands: this pane. */
+  function context(keyboard = false): CommandContext {
+    return { session, pane: index, keyboard };
+  }
+
+  /** The buttons at the right end, in order (addendum 8.2). */
+  const ACTIONS: readonly { id: CommandId; icon: 'tasks-delete' | 'text-color' | 'split' }[] = [
+    { id: 'delete-checked', icon: 'tasks-delete' },
+    { id: 'text-color', icon: 'text-color' },
+    { id: 'toggle-split', icon: 'split' },
+  ];
+
+  /** The name a tab shows. */
+  function tabName(itemId: string): string {
+    return itemId === CALENDAR_ID ? calendarText.tab : (session.index.get(itemId)?.name ?? '');
+  }
+
+  /** Scrolls the row just enough to show the active tab whole, and notes whether all tabs fit. */
+  function showActive(): void {
+    const list = tabList;
+    if (list === undefined) return;
+    overflowing = list.scrollWidth > list.clientWidth + 1;
+    const el = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (el === null) return;
+    const box = list.getBoundingClientRect();
+    const tab = el.getBoundingClientRect();
+    if (tab.left < box.left) list.scrollLeft -= box.left - tab.left;
+    else if (tab.right > box.right) list.scrollLeft += tab.right - box.right;
+  }
+
+  // After a tab is activated, opened, closed, moved or renamed.
+  $effect(() => {
+    void pane.active;
+    for (const tab of pane.tabs) void tabName(tab.itemId);
+    void tick().then(showActive);
+  });
+
+  // When the row changes size: the pane, the split, the sidebar or the window.
+  $effect(() => {
+    const list = tabList;
+    if (list === undefined) return undefined;
+    const observer = new ResizeObserver(() => showActive());
+    observer.observe(list);
+    // The wheel scrolls the row sideways; a passive listener could not keep the page still.
+    const onWheel = (event: WheelEvent): void => {
+      if (event.deltaX !== 0 || list.scrollWidth <= list.clientWidth) return;
+      event.preventDefault();
+      list.scrollLeft += event.deltaY;
+    };
+    list.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      observer.disconnect();
+      list.removeEventListener('wheel', onWheel);
+    };
+  });
+
+  /** Opens the "All tabs" list under its button. */
+  function openAllTabs(): void {
+    const box = allTabsButton?.getBoundingClientRect();
+    menu = {
+      x: box?.left ?? 0,
+      y: box?.bottom ?? 0,
+      entries: pane.tabs.map((tab) => ({
+        label: tabName(tab.itemId),
+        checked: tab.id === pane.active,
+        run: () => session.activateTab(tab.id),
+      })),
+    };
+  }
 
   /** The position among the tabs for a drop at this pointer position: before the first tab whose
    * middle is to its right. */
@@ -131,8 +214,7 @@
   >
     {#each pane.tabs as tab, i (tab.id)}
       {@const active = tab.id === pane.active}
-      {@const name =
-        tab.itemId === CALENDAR_ID ? calendarText.tab : (session.index.get(tab.itemId)?.name ?? '')}
+      {@const name = tabName(tab.itemId)}
       <div
         class="tab"
         class:active
@@ -180,48 +262,66 @@
         </button>
       </div>
     {/each}
-    <button
-      type="button"
-      class="tool new-tab"
-      class:drop-before={dropIndex === pane.tabs.length && pane.tabs.length > 0}
-      title={tabText.newTab}
-      aria-label={tabText.newTab}
-      data-testid="new-tab"
-      onclick={() => void session.newNote(undefined, true)}
-    >
-      <Icon name="plus" size={16} />
-    </button>
   </div>
+  <button
+    type="button"
+    class="tool new-tab"
+    class:drop-before={dropIndex === pane.tabs.length && pane.tabs.length > 0}
+    title={tabText.newTab}
+    aria-label={tabText.newTab}
+    data-testid="new-tab"
+    onclick={() => void session.newNote(undefined, true)}
+  >
+    <Icon name="plus" size={16} />
+  </button>
+  {#if overflowing}
+    <button
+      type="button"
+      class="tool"
+      title={tabText.allTabs}
+      aria-label={tabText.allTabs}
+      aria-haspopup="menu"
+      data-testid="all-tabs"
+      bind:this={allTabsButton}
+      onclick={openAllTabs}
+    >
+      <Icon name="chevron-down" size={16} />
+    </button>
+  {/if}
   <div class="actions">
-    <button
-      type="button"
-      class="tool"
-      title={hasSelection ? tabText.textColor : tabText.textColorNoSelection}
-      aria-label={tabText.textColor}
-      aria-haspopup="dialog"
-      aria-expanded={paletteOpen}
-      disabled={!hasSelection}
-      bind:this={colorButton}
-      data-testid="text-color"
-      onclick={(e) => {
-        if (paletteOpen) session.closeColorPalette();
-        // A click from Enter or Space has no pointer detail.
-        else session.openColorPalette(index, e.detail === 0);
-      }}
-    >
-      <Icon name="text-color" size={16} />
-    </button>
-    <button
-      type="button"
-      class="tool"
-      title={split ? tabText.closeSplit : tabText.splitRight}
-      aria-label={split ? tabText.closeSplit : tabText.splitRight}
-      aria-pressed={split}
-      data-testid="split-button"
-      onclick={() => session.toggleSplit()}
-    >
-      <Icon name="split" size={16} />
-    </button>
+    {#each ACTIONS as action (action.id)}
+      {@const command = COMMANDS[action.id]}
+      {@const enabled = command.isEnabled(context())}
+      {#if action.id === 'text-color'}
+        <button
+          type="button"
+          class="tool"
+          title={command.tooltip(context())}
+          aria-label={command.label(context())}
+          aria-haspopup="dialog"
+          aria-expanded={paletteOpen}
+          disabled={!enabled}
+          bind:this={colorButton}
+          data-testid="text-color"
+          onclick={(e) => runCommand(action.id, context(e.detail === 0))}
+        >
+          <Icon name={action.icon} size={16} />
+        </button>
+      {:else}
+        <button
+          type="button"
+          class="tool"
+          title={command.tooltip(context())}
+          aria-label={command.label(context())}
+          aria-pressed={action.id === 'toggle-split' ? split : undefined}
+          disabled={!enabled}
+          data-testid={action.id === 'toggle-split' ? 'split-button' : action.id}
+          onclick={(e) => runCommand(action.id, context(e.detail === 0))}
+        >
+          <Icon name={action.icon} size={16} />
+        </button>
+      {/if}
+    {/each}
   </div>
 </div>
 
@@ -249,25 +349,28 @@
     font-family: var(--font-ui);
     font-size: 13px;
     user-select: none;
+    /* PLAN-ADDENDUM-1 8.5: how narrow a tab gets before the row scrolls. */
+    --tab-min-width: 96px;
   }
   .tabs {
     display: flex;
     align-items: flex-end;
-    flex: 1;
+    flex: 0 1 auto;
     gap: 2px;
     min-width: 0;
     height: 100%;
-    padding: 0 8px;
+    padding: 0 0 0 8px;
     overflow-x: auto;
     scrollbar-width: none;
   }
   .tab {
     position: relative;
     display: flex;
-    flex: none;
+    flex: 0 1 200px;
+    box-sizing: border-box;
     align-items: center;
     gap: 6px;
-    min-width: 80px;
+    min-width: var(--tab-min-width);
     max-width: 200px;
     height: 32px;
     padding: 0 6px 0 12px;
@@ -320,6 +423,7 @@
     align-items: center;
     gap: 2px;
     height: 100%;
+    margin-left: auto;
     padding: 0 8px;
   }
   .tool {
@@ -332,9 +436,9 @@
     background: none;
     color: var(--text-muted);
   }
-  .new-tab {
+  .tabbar > .tool {
     align-self: center;
-    margin-left: 2px;
+    margin-left: 4px;
   }
   .tool:hover:not(:disabled) {
     background: var(--hover);

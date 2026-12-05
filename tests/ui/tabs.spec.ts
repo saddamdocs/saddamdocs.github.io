@@ -37,7 +37,8 @@ async function layout(page: Page): Promise<string[][]> {
 
 /** Makes a note with the tab bar's "new note in a new tab" button and names it. */
 async function newTab(page: Page, name: string, pane = 0): Promise<void> {
-  await bar(page, pane).getByTestId('new-tab').click();
+  // Outside the scrolling row of tabs since PLAN-ADDENDUM-1 8.5: in the tab bar.
+  await bar(page, pane).locator('..').getByTestId('new-tab').click();
   await typeName(page, name);
   await expect(tab(page, name)).toBeVisible();
 }

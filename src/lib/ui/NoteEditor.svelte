@@ -27,6 +27,7 @@
   import { imagePasting } from '../editor/pasteImages.ts';
   import { redrawImagesOnChange, vaultImageHost } from '../editor/vaultImages.ts';
   import { countWords } from '../editor/words.ts';
+  import { countCheckedTasks } from '../editor/tasks.ts';
   import { SNAPSHOT_IDLE_MS, WORD_COUNT_DELAY_MS } from '../config.ts';
   import { logEvent } from '../store/log.ts';
   import { status as t } from '../strings.ts';
@@ -109,7 +110,12 @@
             // budget): the count follows once typing pauses.
             clearTimeout(countTimer);
             countTimer = setTimeout(() => {
-              if (!closed) session.setNoteStatus(itemId, { words: countWords(current()) });
+              if (closed) return;
+              session.setNoteStatus(itemId, {
+                words: countWords(current()),
+                // PLAN-ADDENDUM-1 8.2: the "Delete checked items" button follows.
+                checked: view === null ? 0 : countCheckedTasks(view.state),
+              });
             }, WORD_COUNT_DELAY_MS);
             // PLAN 4.3: a note edited and then left alone for 5 minutes gets a snapshot.
             editedSinceSnapshot = true;
@@ -143,6 +149,12 @@
         words: countWords(view.state.doc.toString()),
         selected: view.state.selection.ranges.some((r) => !r.empty),
       });
+      // The checked tasks once the note is shown, off the path that draws it.
+      clearTimeout(countTimer);
+      countTimer = setTimeout(() => {
+        if (!closed && view !== null)
+          session.setNoteStatus(itemId, { checked: countCheckedTasks(view.state) });
+      }, WORD_COUNT_DELAY_MS);
       // Only the focused pane's editor takes the focus; a note just created has its name field
       // focused in the tree, so the focus stays there.
       if (session.renaming === null && session.workspace.focused === paneIndex) view.focus();

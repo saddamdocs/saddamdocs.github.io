@@ -22,6 +22,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10a      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10a`                             |
 | M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`                                                 |
 | M10c      | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`               |
+| M10d      | In progress                                                                                          |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
@@ -376,6 +377,20 @@ Branch `m10c-callouts`.
 
 At the gate: screenshots in `docs/screenshots/m10c/`; the sample note `docs/samples/M10c sample.md`;
 DECISIONS "Addendum 1, M10c"; Felipe's checks in MANUAL_TESTS M10c.
+
+## M10d: sidebar, tree, tabs and the note title (PLAN-ADDENDUM-1, section 8)
+
+Branch `m10d-sidebar-tabs`.
+
+| #   | Task                                                                                    | State |
+| --- | --------------------------------------------------------------------------------------- | ----- |
+| 1   | `src/lib/commands/`: one registry; Text colour and Split moved onto it (8.1)            |       |
+| 2   | `deleteCheckedTasks` (pure, unit tests), the button, snapshot, snackbar with Undo (8.2) |       |
+| 3   | The sidebar collapses to a 36 px bar; Ctrl+\ toggles; width and state kept (8.3)        |       |
+| 4   | The tree: smaller text, highlight from the item's indentation (8.4)                     |       |
+| 5   | Tabs shrink to a minimum; the active tab always visible; wheel; "All tabs" list (8.5)   |       |
+| 6   | The note's title above its text: rename, new notes, the setting, print (8.6)            |       |
+| 7   | Tests, screenshots, docs and gate                                                       |       |
 
 ## Next
 

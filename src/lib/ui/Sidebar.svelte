@@ -3,13 +3,16 @@
   The sidebar (PLAN 4.1): the buttons new note, new folder, search, calendar, Trash and settings;
   below them the vault's name and its tree, the search across all notes (PLAN 4.7), or the Trash.
   The calendar button opens the Calendar tab (PLAN 4.8). Resizable from 180 to 480 px by its right
-  edge.
+  edge. At the right end of the row of buttons, "Collapse sidebar" (PLAN-ADDENDUM-1 8.3) runs the
+  registry's `toggle-sidebar` command; collapsed, the sidebar is `SidebarBar.svelte`.
 
-  Talks to: `app/session.svelte.ts`, `FileTree.svelte`, `SearchView.svelte`, `TrashView.svelte`,
-  `strings.ts`, `workspace/model.ts` for the width limits.
+  Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `FileTree.svelte`, `SearchView.svelte`,
+  `TrashView.svelte`, `strings.ts`, `workspace/model.ts` for the width limits.
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Session } from '../app/session.svelte.ts';
+  import { COMMANDS, runCommand } from '../commands/registry.ts';
   import { sidebar as t } from '../strings.ts';
   import { SIDEBAR_LIMITS } from '../workspace/model.ts';
   import FileTree from './FileTree.svelte';
@@ -22,6 +25,7 @@
     session: Session;
   }
   let { session }: Props = $props();
+  let context = $derived({ session, pane: session.workspace.focused, keyboard: false });
 
   interface Button {
     icon: IconName;
@@ -119,6 +123,25 @@
         <Icon name={b.icon} />
       </button>
     {/each}
+    <button
+      type="button"
+      class="tool collapse"
+      title={COMMANDS['toggle-sidebar'].tooltip(context)}
+      aria-label={COMMANDS['toggle-sidebar'].label(context)}
+      aria-expanded="true"
+      data-testid="sidebar-collapse"
+      onclick={(e) => {
+        const fromKeyboard = e.detail === 0;
+        runCommand('toggle-sidebar', context);
+        // A keyboard user goes on from the bar's button, which expands it again.
+        if (fromKeyboard)
+          void tick().then(() =>
+            document.querySelector<HTMLElement>('[data-testid="sidebar-expand"]')?.focus(),
+          );
+      }}
+    >
+      <Icon name="sidebar" />
+    </button>
   </div>
   {#if session.sidebarView === 'trash'}
     <h2 class="title">{t.trashTitle}</h2>
@@ -178,6 +201,9 @@
     border-radius: 4px;
     background: none;
     color: var(--text);
+  }
+  .collapse {
+    margin-left: auto;
   }
   .tool:hover:not(:disabled),
   .tool.pressed {
