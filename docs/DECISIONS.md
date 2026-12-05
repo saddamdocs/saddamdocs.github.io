@@ -1277,3 +1277,63 @@ and palette. Precache: 3,818 KB of 5,120 KB (188 files). Fonts: 1,276 KB of 3,07
 - A `$` that opens or closes a formula only next to a non-space, so prices stay text (PLAN 4.10).
 - The colour span's shape, which Obsidian displays as coloured text (PLAN 4.14).
 - Export to PDF through the system's print dialog, with the note's name as the title.
+
+## Addendum 1, M10a: references and spikes
+
+Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3).
+
+### Decisions
+
+1. **A1 spike 5.2: backgrounds inside notes are translucent; no layer is needed.** On the scratch
+   branch `spike-m10a-backgrounds` (commit 6c5fd0b, pushed for the record, never to be merged),
+   code blocks, inline code and source-mode code took a new variable, `--panel-note`, and
+   `--highlight` became translucent: in Tamanduá Light `#D4AD63` at 25% and the gold `#E0A43A` at
+   40%; in Solarized Light `#C1BEAB` at 25% (which gives its `#eee8d5` over `#fdf6e3`) and the
+   gold at 40% (its `#F1D59F`). A selection from a paragraph with a highlight and inline code into
+   the middle of a code block, in the kitchen-sink note, then shows everywhere, in both themes
+   (`docs/screenshots/m10a/m10a-spike-{before,after}-{tamandua,solarized}.png`). Pixels sampled
+   from the screenshots:
+
+   | Where                                     | Before (opaque)              | After (translucent)                                   |
+   | ----------------------------------------- | ---------------------------- | ----------------------------------------------------- |
+   | Tamanduá Light, code block, not selected  | `#f2e6cf`                    | `#f2e5cf` (one unit off, from the 8-bit alpha `0x40`) |
+   | Tamanduá Light, code block, selected      | `#f2e6cf` (selection hidden) | `#eacf9e`                                             |
+   | Tamanduá Light, inline code, selected     | `#f2e6cf` (selection hidden) | `#eacf9e`                                             |
+   | Tamanduá Light, highlight, selected       | `#f1d7a9` (selection hidden) | `#ebc582`                                             |
+   | Solarized Light, code block, not selected | `#eee8d5`                    | `#ede8d5`                                             |
+   | Solarized Light, code block, selected     | `#eee8d5` (selection hidden) | `#e6d2a9`                                             |
+
+   Unselected backgrounds stay within one unit per channel of today's colours, as addendum 6.1
+   asks, so the method of 6.1 stands and no background needs CodeMirror's `layer` (which
+   `@codemirror/view` 6.43.15 exports, with `above: false` for layers below the text). The cause
+   is confirmed in the same version: `drawSelection` draws its layer with `above: false`, and an
+   opaque line or mark background inside `.cm-content` paints over it. Solarized's selected code
+   looks greyer than Tamanduá's (`#e6d2a9`), because its tint is grey; M10b may pick a warmer
+   tint with the same composite if Felipe prefers.
+
+2. **A1 spike 5.3: how the next app takes files.** The next channel's manifest (and the emulator
+   build's, which is next) declares `file_handlers` for `text/markdown`, `.md` and `.markdown`,
+   with the action `/?probe=files`, and `launch_handler: {client_mode: ['focus-existing',
+'auto']}`. The action leads to the probe page, which takes no lock, so a second window cannot
+   disturb the open one. `focus-existing` is what M10f would want: the open window receives the
+   files without reloading; `auto` follows for a browser that does not know it. To see whether
+   Brave honours it, the consumer of `launchQueue` is installed in every page of the next app, not
+   only the probe page (`LaunchProbe.svelte`, loaded by `App.svelte`): the card it shows says
+   whether the window was opened for the file or was already open. Stable builds have neither the
+   manifest entries nor the code (the probe stub of `vite.config.ts` now also covers
+   `LaunchProbe.svelte`; checked on a stable build: no `file_handlers`, no `launchQueue` in
+   `dist/`). TypeScript 6.0.3's DOM types have no `launchQueue`, so `probe/launch.ts` declares the
+   few shapes it reads. Names and text appear only on screen; an error shows only its name, never
+   its message, which could hold a path. Felipe's results on Fedora and Windows are recorded here
+   at the gate; M10f builds on them or removes all of this (addendum 10).
+3. **A1 5.5: the colours of 6.3 and 7.1 checked.** Computed in `docs/reference/addendum-1-swatches.html`
+   (screenshot `docs/screenshots/m10a/m10a-swatches.png`) and by a script, WCAG 2 ratios, Tamanduá
+   Light: callout body text 10.0:1 to 10.4:1 and titles 5.4:1 to 10.3:1 on their backgrounds;
+   selected, body 8.1:1 to 8.4:1 and titles 4.3:1 to 8.1:1. All as the addendum says. Checked
+   text `#778680` (the icon's dark green with 40% paper) reaches 3.6:1 on the page, 3.1:1 on code
+   and 3.1:1 to 3.3:1 on callouts. **One conflict:** on a highlight (`#F1D7A9`) it reaches only
+   2.7:1, and 6.3 asks the contrast test for 3:1 on every translucent background, highlights
+   included. A question for Felipe at the gate. Solarized Light's callouts are softer, titles 2.3:1
+   to 3.7:1 on their tints, as Solarized is by design; it is outside the contrast test (7.1).
+   Text on selected code and highlights (6.1), Tamanduá Light: body at least 7.5:1, muted, gold and
+   red at least 3.9:1.
