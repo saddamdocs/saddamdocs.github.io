@@ -574,7 +574,9 @@ test('a change synced from A is found by a search on B (PLAN 4.7, M7)', async ({
   await b.context.close();
 });
 
-test('appearance settings changed on A apply on B, at once (PLAN 4.9, M8)', async ({ browser }) => {
+test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9, M8, A1 6.3)', async ({
+  browser,
+}) => {
   const a = await newDevice(browser);
   const b = await newDevice(browser);
   const key = await startVault(a);
@@ -589,6 +591,9 @@ test('appearance settings changed on A apply on B, at once (PLAN 4.9, M8)', asyn
   await a.page.getByTestId('theme-solarized-light').click();
   await a.page.getByTestId('font-merriweather').check();
   await a.page.getByTestId('font-size').fill('19');
+  // An editor setting too (PLAN-ADDENDUM-1 6.3).
+  await a.page.getByTestId('settings-section-editor').click();
+  await a.page.getByTestId('strike-checked').check();
   await a.page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).last().click();
   await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
 
@@ -597,6 +602,11 @@ test('appearance settings changed on A apply on B, at once (PLAN 4.9, M8)', asyn
   await expect.poll(() => paper(b.page)).toBe('#fdf6e3');
   expect(await noteFont(b.page)).toContain('Merriweather');
   expect(await fontSize(b.page)).toBe('19px');
+  expect(
+    await b.page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--done-decoration'),
+    ),
+  ).toBe('line-through');
 
   // A later change reaches B while it is open, with no reload.
   await a.page.keyboard.press('Alt+Equal');

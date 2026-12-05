@@ -29,6 +29,19 @@ const QUOTE_PADDING_PX = 18;
 /** Size of the code font against the text, in em; the code font looks larger than the default text font. */
 const CODE_SIZE_EM = 0.9;
 
+/**
+ * How much further right every list item starts than its source's columns put it, in em of the
+ * text: Felipe asked for lists set in a little (PLAN-ADDENDUM-1 6.2, request C2). The step between
+ * nesting levels and the hanging indent of wrapped lines are unchanged.
+ */
+const LIST_OFFSET_EM = 1;
+
+/**
+ * The gap between a drawn checkbox's right edge and its text, in em of the text, at every size
+ * (PLAN-ADDENDUM-1 6.2, request C6). `buildInline.ts` gives the space after `]` this width.
+ */
+const TASK_GAP_EM = 0.35;
+
 /** One character of the code font, in em, for widths that match a marker's characters. */
 const COLUMN = `${String(MONO_ADVANCE_EM)}em`;
 
@@ -59,16 +72,22 @@ export const previewHighlight = HighlightStyle.define([
 
 /** The live preview theme. */
 export const livePreviewTheme = EditorView.theme({
-  '.cm-line': { '--lp-base': `${String(LINE_PADDING_PX)}px` },
+  '.cm-line': {
+    '--lp-base': `${String(LINE_PADDING_PX)}px`,
+    '--list-offset': `${String(LIST_OFFSET_EM)}em`,
+    '--task-gap': `${String(TASK_GAP_EM)}em`,
+  },
   ...headings,
   '.cm-lp-strong': { fontWeight: '700', color: 'var(--heading)' },
   '.cm-lp-em': { fontStyle: 'italic' },
   '.cm-lp-strike': { textDecoration: 'line-through' },
-  '.cm-lp-highlight': { backgroundColor: 'var(--highlight)' },
+  // Backgrounds inside notes are translucent (`--panel-note`, `--highlight-note`), so a selection
+  // drawn behind the text shows through them (PLAN-ADDENDUM-1 6.1).
+  '.cm-lp-highlight': { backgroundColor: 'var(--highlight-note)' },
   '.cm-lp-code': {
     fontFamily: 'var(--font-mono)',
     fontSize: `${String(CODE_SIZE_EM)}em`,
-    backgroundColor: 'var(--panel)',
+    backgroundColor: 'var(--panel-note)',
     borderRadius: '3px',
   },
   '.cm-lp-link': {
@@ -96,9 +115,9 @@ export const livePreviewTheme = EditorView.theme({
   },
   // Lists: the indentation, the marker and the space after it are set in the code font, each in a
   // box of a computed width, and the line hangs by the prefix's width (`--lp-hang`), so wrapped
-  // lines start under the text (PLAN 4.2).
+  // lines start under the text (PLAN 4.2). The whole item is set in by `--list-offset`.
   '.cm-lp-list-line': {
-    paddingInlineStart: 'calc(var(--lp-base) + var(--lp-hang))',
+    paddingInlineStart: 'calc(var(--lp-base) + var(--list-offset) + var(--lp-hang))',
     textIndent: 'calc(-1 * var(--lp-hang))',
   },
   '.cm-lp-list-gap, .cm-lp-list-mark, .cm-lp-list-number': {
@@ -123,10 +142,11 @@ export const livePreviewTheme = EditorView.theme({
       verticalAlign: 'middle',
     },
   },
+  // The checkbox stands where a bullet's box would; the space after `]` is `--task-gap` wide.
   '.cm-lp-checkbox-wrap': {
     display: 'inline-block',
     textIndent: '0',
-    width: `calc(3 * ${COLUMN})`,
+    width: '1em',
     cursor: 'pointer',
   },
   '.cm-lp-checkbox': {
@@ -155,12 +175,19 @@ export const livePreviewTheme = EditorView.theme({
       transform: 'rotate(45deg)',
     },
   },
-  '.cm-lp-task-done': { color: 'var(--text-muted)' },
+  // Checked tasks (PLAN-ADDENDUM-1 6.3): their own text in `--text-done`, struck through when the
+  // setting is on (`--done-decoration`, from `settings/apply.ts`). Bold and links take that colour;
+  // user colours keep theirs, through their own inline style.
+  '.cm-lp-task-done': {
+    color: 'var(--text-done)',
+    textDecoration: 'var(--done-decoration, none)',
+  },
+  '.cm-lp-task-done .cm-lp-strong, .cm-lp-task-done .cm-lp-link': { color: 'inherit' },
   // Code blocks: a panel box; the hidden fences keep their lines as the box's padding (PLAN 6.1).
   '.cm-lp-codeblock': {
     fontFamily: 'var(--font-mono)',
     fontSize: `${String(CODE_SIZE_EM)}em`,
-    backgroundColor: 'var(--panel)',
+    backgroundColor: 'var(--panel-note)',
     paddingInline: '12px',
   },
   '.cm-lp-codeblock-first': {
@@ -216,7 +243,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-table th': {
     fontWeight: '700',
     color: 'var(--heading)',
-    backgroundColor: 'var(--panel)',
+    backgroundColor: 'var(--panel-note)',
   },
   // Math (PLAN 4.10): KaTeX's own sizes; the source while KaTeX loads, red when it cannot be read.
   '.cm-lp-math': { color: 'var(--text)' },

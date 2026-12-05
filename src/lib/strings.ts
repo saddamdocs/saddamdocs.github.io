@@ -411,6 +411,8 @@ export const settingsText = {
   alwaysNewTab: 'Always open notes in a new tab',
   alwaysNewTabHint:
     'A click on a note opens a new tab; Ctrl+click then opens it in the current tab.',
+  strikeChecked: 'Strike through checked items',
+  strikeCheckedHint: 'Checked tasks are already lighter; this also draws a line through them.',
   confirmDelete: 'Confirm before deleting forever',
   confirmDeleteHint: 'Asks before "Delete forever" and "Empty Trash".',
   trashSection: 'Trash',
