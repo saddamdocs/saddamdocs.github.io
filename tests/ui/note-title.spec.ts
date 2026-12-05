@@ -68,6 +68,20 @@ test('the title shows the name like a heading, in both modes, outside the text (
   });
   expect(titleSelected).toBe(false);
   await gateShot(page, 'm10d-title');
+  // A selection inside the field shows, in the app's selection colour.
+  await title(page).click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Home');
+  const colours = await title(page).evaluate((e) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--selection)';
+    document.body.append(probe);
+    const want = getComputedStyle(probe).color;
+    probe.remove();
+    return { want, got: getComputedStyle(e, '::selection').backgroundColor };
+  });
+  expect(colours.got).toBe(colours.want);
+  await page.keyboard.press('Escape');
   // Find does not see it.
   await page.keyboard.press('Control+f');
   await page.getByTestId('find-input').fill('Groceries');
