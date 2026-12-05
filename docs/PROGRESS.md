@@ -20,7 +20,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`         |
 | M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
 | M10a      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10a`                             |
-| M10b      | Built; at its gate, waiting for Felipe                                                               |
+| M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`                                                 |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
@@ -362,8 +362,9 @@ in MANUAL_TESTS M10b.
 ## Next
 
 - Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
-- M10b at its gate (MANUAL_TESTS M10b). M10c to M10f, each when Felipe says so; then the
-  addendum is folded into PLAN.md and M11 follows.
+- M10c in progress (Felipe, 5 December 2026: "move to M10c"). It starts with his one change to
+  M10b: a selection covers each line's text, not the whole width of the line. Then M10d to M10f,
+  each when Felipe says so; then the addendum is folded into PLAN.md and M11 follows.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before
