@@ -21,7 +21,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
 | M10a      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10a`                             |
 | M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`                                                 |
-| M10c      | Built; at the gate, waiting for Felipe's checks                                                      |
+| M10c      | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`               |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
@@ -372,6 +372,7 @@ Branch `m10c-callouts`.
 | 4   | Chemistry: mhchem with KaTeX, one lazy chunk; golden, parity, unit and UI tests (7.2)       | done  |
 | 5   | Wide tables and block formulas scroll sideways in their own box; print fits the table (7.3) | done  |
 | 6   | Docs, screenshots, sample note and gate                                                     | done  |
+| 7   | Gate fix: a formula in a callout drawn once, its source only under the cursor               | done  |
 
 At the gate: screenshots in `docs/screenshots/m10c/`; the sample note `docs/samples/M10c sample.md`;
 DECISIONS "Addendum 1, M10c"; Felipe's checks in MANUAL_TESTS M10c.
@@ -379,9 +380,10 @@ DECISIONS "Addendum 1, M10c"; Felipe's checks in MANUAL_TESTS M10c.
 ## Next
 
 - Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
-- M10c at its gate (5 December 2026): Felipe's checks F-M10c-1 to 7. Then M10d (sidebar, tree,
-  tabs and the note title), M10e and M10f, each when Felipe says so; then the addendum is folded
-  into PLAN.md and M11 follows.
+- M10d in progress (Felipe, 5 December 2026: "After fix, proceed to milestone M10d"): sidebar,
+  tree, tabs and the note title (PLAN-ADDENDUM-1 section 8). F-M10c-8, the check of M10c's gate
+  fix, is asked at the M10d gate. Then M10e and M10f, each when Felipe says so; then the addendum
+  is folded into PLAN.md and M11 follows.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before
