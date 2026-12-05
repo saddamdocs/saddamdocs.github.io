@@ -276,7 +276,7 @@ file handler.
 | 3   | Spike: backgrounds under a selection, on a scratch branch; screenshots; DECISIONS (5.2)                 | done  |
 | 4   | Spike: `file_handlers` in the next manifest, the `launchQueue` probe, a UI test; steps for Felipe (5.3) | done  |
 | 5   | Facts about the current code, below (5.4)                                                               | done  |
-| 6   | Colour swatches page and its screenshot (5.5)                                                           | to do |
+| 6   | Colour swatches page and its screenshot (5.5)                                                           | done  |
 | 7   | Docs (DECISIONS, MANUAL_TESTS, ARCHITECTURE) and gate                                                   | to do |
 
 ### Facts about the code at the start of the addendum (addendum 5.4)
