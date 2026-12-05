@@ -58,7 +58,7 @@
   margin-top: 0;
 }
 
-.print-root :is(p, ul, ol, blockquote, pre, table, .math-block) {
+.print-root :is(p, ul, ol, blockquote, pre, table, .math-block, .callout) {
   margin: 0 0 0.75em;
 }
 
@@ -97,6 +97,43 @@
 .print-root blockquote {
   padding-left: 12px;
   border-left: 3px solid var(--accent);
+}
+
+/* Callouts (PLAN-ADDENDUM-1 7.1), as in the editor: a 4 px bar, the family's tint, rounded
+   corners, a bold title in the family's colour. */
+.print-root .callout {
+  padding: 0.5em 0.75em;
+  border-left: 4px solid var(--callout-bar);
+  border-radius: 4px;
+  background: var(--callout-bg);
+  break-inside: avoid;
+}
+
+.print-root .callout-note {
+  --callout-bar: var(--callout-note-bar);
+  --callout-bg: var(--callout-note-bg);
+  --callout-title: var(--callout-note-title);
+}
+
+.print-root .callout-warning {
+  --callout-bar: var(--callout-warning-bar);
+  --callout-bg: var(--callout-warning-bg);
+  --callout-title: var(--callout-warning-title);
+}
+
+.print-root .callout-quote {
+  --callout-bar: var(--callout-quote-bar);
+  --callout-bg: var(--callout-quote-bg);
+  --callout-title: var(--callout-quote-title);
+}
+
+.print-root .callout-title {
+  font-weight: 700;
+  color: var(--callout-title);
+}
+
+.print-root .callout > :last-child {
+  margin-bottom: 0;
 }
 
 /* One em further in than before, as in the editor (PLAN-ADDENDUM-1 6.2). */

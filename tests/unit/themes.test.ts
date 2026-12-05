@@ -8,6 +8,8 @@
  *   its contrast on them, over the page and over the selection.
  * - Checked tasks' `--text-done` (addendum 6.3) reaches 3:1 on the page and on the translucent
  *   code background, a deliberate exception to 4.5:1; highlights are left out (Felipe, M10a gate).
+ * - Callouts (addendum 7.1): each family's tint over the page is the swatches' colour, and body,
+ *   muted and title text keep their contrast on it, over the page and over the selection.
  * - Both themes set every variable.
  * - No colour value appears in the app's code outside `themes.ts` (CLAUDE.md: colours only in
  *   themes.ts), so a theme change reaches every part of the interface; overlays and shadows are
@@ -147,6 +149,34 @@ describe('checked tasks (PLAN-ADDENDUM-1 6.3, a deliberate exception)', () => {
   });
 });
 
+describe('callouts (PLAN-ADDENDUM-1 7.1, DECISIONS A1 item 5)', () => {
+  const families = ['note', 'warning', 'quote'] as const;
+  const t = TAMANDUA_LIGHT;
+  const bg = (f: (typeof families)[number]): ThemeVariable => `callout-${f}-bg`;
+  const title = (f: (typeof families)[number]): ThemeVariable => `callout-${f}-title`;
+
+  it('tint the page as the swatches show', () => {
+    const want = { note: '#E7EEF0', warning: '#F8EBD5', quote: '#EEE8DB' };
+    for (const f of families) {
+      const seen = channels(over(t[bg(f)], t.paper));
+      for (const [i, c] of seen.entries())
+        expect(Math.abs(c - (channels(want[f])[i] ?? 0)), f).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it.each(families)('%s: body, muted and title text keep their contrast', (f) => {
+    const page = over(t[bg(f)], t.paper);
+    const selected = over(t[bg(f)], t.selection);
+    expect(contrast(t.text, page)).toBeGreaterThanOrEqual(10);
+    expect(contrast(t.text, selected)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['text-muted'], page)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['text-muted'], selected)).toBeGreaterThanOrEqual(3);
+    // The Note title, #1A6699, is Felipe's choice at 5.2:1 (4.1:1 selected); the others 5.3:1.
+    expect(contrast(t[title(f)], page)).toBeGreaterThanOrEqual(5.2);
+    expect(contrast(t[title(f)], selected)).toBeGreaterThanOrEqual(4);
+  });
+});
+
 describe('the faint text of the calendar (M9 gate, a PLAN 4.9 deviation)', () => {
   it('is lighter than muted text, and still visible on paper and on the striped rows', () => {
     // The stripes are half panel, half paper (`Calendar.svelte`).
@@ -180,9 +210,9 @@ describe('the two themes (PLAN 4.9)', () => {
     for (const theme of [TAMANDUA_LIGHT, SOLARIZED_LIGHT]) {
       for (const [name, value] of Object.entries(theme)) {
         if (name.endsWith('-weight')) continue;
-        // Backgrounds inside notes carry an alpha (PLAN-ADDENDUM-1 6.1).
+        // Backgrounds inside notes carry an alpha (PLAN-ADDENDUM-1 6.1, 7.1).
         expect(value, name).toMatch(
-          name.endsWith('-note') ? /^#[0-9A-Fa-f]{8}$/ : /^#[0-9A-Fa-f]{6}$/,
+          /-(note|bg)$/.test(name) ? /^#[0-9A-Fa-f]{8}$/ : /^#[0-9A-Fa-f]{6}$/,
         );
       }
     }

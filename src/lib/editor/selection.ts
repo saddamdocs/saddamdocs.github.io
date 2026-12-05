@@ -9,7 +9,7 @@
  * is its share of the line's height, so selected rows still meet without gaps. A selected line
  * break is a narrow strip after the line's text, as in a native selection, so an empty line in the
  * selection still shows. A selected block widget (a rendered table, image or block formula) gets
- * its own box.
+ * its own box. Lines inside a block wrapper (a callout's box) are found inside it.
  *
  * `drawSelection` stays in the editor for its cursor and for hiding the native selection; its own
  * selection layer is hidden by `selectionTheme`. The rectangles keep the class
@@ -240,19 +240,26 @@ function selectionMarkers(view: EditorView): RectangleMarker[] {
       ),
     );
   };
-  for (const child of view.contentDOM.children) {
-    if (!(child instanceof HTMLElement) || child.classList.contains('cm-gap')) continue;
-    const start = view.posAtDOM(child, 0);
-    if (start > last) break;
-    if (child.classList.contains('cm-line')) {
-      for (const r of ranges) for (const b of lineBoxes(view, child, r.from, r.to)) add(b);
-    } else {
-      const { from, to } = widgetRange(view, child);
-      if (ranges.some((r) => widgetSelected(from, to, r.from, r.to)) && to >= first) {
-        add(child.getBoundingClientRect());
+  // Lines and block widgets, also inside block wrappers (a callout's box, `calloutBoxes.ts`).
+  const walk = (parent: Element): boolean => {
+    for (const child of parent.children) {
+      if (!(child instanceof HTMLElement) || child.classList.contains('cm-gap')) continue;
+      const start = view.posAtDOM(child, 0);
+      if (start > last) return false;
+      if (child.classList.contains('cm-line')) {
+        for (const r of ranges) for (const b of lineBoxes(view, child, r.from, r.to)) add(b);
+      } else if (child.querySelector('.cm-line') !== null) {
+        if (!walk(child)) return false;
+      } else {
+        const { from, to } = widgetRange(view, child);
+        if (ranges.some((r) => widgetSelected(from, to, r.from, r.to)) && to >= first) {
+          add(child.getBoundingClientRect());
+        }
       }
     }
-  }
+    return true;
+  };
+  walk(view.contentDOM);
   return markers;
 }
 
