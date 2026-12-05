@@ -23,12 +23,15 @@ export type ThemeVariable =
   | 'heading'
   | 'text-muted'
   | 'text-faint'
+  | 'text-done'
   | 'dark'
   | 'on-dark'
   | 'accent'
   | 'accent-text'
   | 'selection'
   | 'highlight'
+  | 'panel-note'
+  | 'highlight-note'
   | 'danger'
   | 'code-keyword'
   | 'code-string'
@@ -38,7 +41,10 @@ export type ThemeVariable =
 
 /**
  * A complete theme: one colour per variable, as `#RRGGBB`, and the weight of keywords in code
- * (PLAN 4.9, "Code colours": bold in Tamanduá Light only).
+ * (PLAN 4.9, "Code colours": bold in Tamanduá Light only). The backgrounds drawn inside notes,
+ * `panel-note` and `highlight-note`, are `#RRGGBBAA`: translucent, so the selection, which
+ * CodeMirror draws behind the text, shows through them (PLAN-ADDENDUM-1 6.1). Over `--paper` each
+ * looks like its opaque twin (`panel`, `highlight`) within one unit per channel.
  */
 export type Theme = Readonly<Record<ThemeVariable, string>> & {
   readonly 'code-keyword-weight': '400' | '700';
@@ -74,6 +80,11 @@ export const TAMANDUA_LIGHT: Theme = {
    * under 4.5:1 (PLAN 4.9).
    */
   'text-faint': '#B5BCB6',
+  /**
+   * The text of checked tasks (PLAN-ADDENDUM-1 6.3): the icon's dark green with 40% paper, 3.6:1 on
+   * paper. A deliberate exception to 4.5:1, approved by Felipe (addendum 1.3).
+   */
+  'text-done': '#778680',
   /** Fills: primary buttons, checked task boxes, the snackbar, tooltips, the calendar's header row. */
   dark: '#1F3A34',
   /** Text and ticks on `--dark`. */
@@ -84,8 +95,12 @@ export const TAMANDUA_LIGHT: Theme = {
   'accent-text': '#7B5A20',
   /** Selected text. Gold at 35% over paper. */
   selection: '#F2DBB2',
-  /** `==highlighted==` text. Gold at 40% over paper. */
+  /** `==highlighted==` text outside notes (print, the probe). Gold at 40% over paper. */
   highlight: '#F1D7A9',
+  /** Code blocks, inline code and table headers inside notes: `panel` as `#D4AD63` at 25%. */
+  'panel-note': '#D4AD6340',
+  /** `==highlighted==` text and search matches inside notes: the gold `#E0A43A` at 40%. */
+  'highlight-note': '#E0A43A66',
   /** Errors, failed saves, formulas KaTeX cannot parse. */
   danger: '#A23B2A',
   /** Keywords and tags in code: bold `--heading` (PLAN 4.9, "Code colours"). */
@@ -125,6 +140,8 @@ export const SOLARIZED_LIGHT: Theme = {
   'text-muted': '#93a1a1',
   /** base1 with 50% base3: the calendar's days of neighbouring months, lighter than muted. */
   'text-faint': '#C8CCC2',
+  /** base1: checked tasks (PLAN-ADDENDUM-1 6.3). */
+  'text-done': '#93a1a1',
   /** base02. */
   dark: '#073642',
   /** base3. */
@@ -137,6 +154,10 @@ export const SOLARIZED_LIGHT: Theme = {
   selection: '#F3D9A8',
   /** `==highlighted==` text. */
   highlight: '#F1D59F',
+  /** `panel` (base2) inside notes: `#C1BEAB` at 25% over base3. */
+  'panel-note': '#C1BEAB40',
+  /** `highlight` inside notes: the shared gold at 40% over base3. */
+  'highlight-note': '#E0A43A66',
   /** Errors, shared. */
   danger: '#A23B2A',
   /** Code colours (PLAN 4.9): keywords green. */

@@ -99,8 +99,9 @@
   border-left: 3px solid var(--accent);
 }
 
+/* One em further in than before, as in the editor (PLAN-ADDENDUM-1 6.2). */
 .print-root :is(ul, ol) {
-  padding-left: 1.6em;
+  padding-left: 2.6em;
 }
 
 .print-root li > :is(p, ul, ol) {
@@ -271,8 +272,17 @@
   background: var(--dark);
 }
 
-.print-root li.task-done {
-  color: var(--text-muted);
+/*
+ * A checked item's own text (PLAN-ADDENDUM-1 6.3): lighter, and struck through when the setting is
+ * on (`--done-decoration` from the app's root). Nested items follow their own state.
+ */
+.print-root .task-text.done {
+  color: var(--text-done);
+  text-decoration: var(--done-decoration, none);
+}
+
+.print-root .task-text.done :is(strong, a) {
+  color: inherit;
 }
 
 .print-root .footnote-ref {

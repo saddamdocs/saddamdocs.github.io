@@ -20,6 +20,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`         |
 | M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
 | M10a      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10a`                             |
+| M10b      | Built; at its gate, waiting for Felipe                                                               |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
@@ -341,11 +342,28 @@ Recorded on 5 December 2026, at `v0.6.0`, so later milestones have a starting po
   ending in "…"; the row of tabs scrolls sideways with its scrollbar hidden, and nothing scrolls
   the active tab into view.
 
+## M10b: the editor's look (PLAN-ADDENDUM-1, section 6)
+
+Branch `m10b-editor-look`.
+
+| #   | Task                                                                                                                          | State |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 1   | Translucent backgrounds inside notes, composite and contrast tests (6.1)                                                      | done  |
+| 2   | UI test reproducing `highlighted_block_code.png`, in both themes                                                              | done  |
+| 3   | Lists 1em further in, 0.35em from checkbox to text, measured at 16 and 24 px (6.2)                                            | done  |
+| 4   | Checked tasks in `--text-done`; "Strike through checked items" in Settings → Editor, synced, in the editor and in print (6.3) | done  |
+| 5   | Golden files, parity case and screenshot baselines, logged in `tests/BASELINES.md`                                            | done  |
+| 6   | Typing budget measured                                                                                                        | done  |
+| 7   | Docs and gate                                                                                                                 | done  |
+
+At the gate: screenshots in `docs/screenshots/m10b/`; DECISIONS "Addendum 1, M10b"; Felipe's checks
+in MANUAL_TESTS M10b.
+
 ## Next
 
 - Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
-- M10a accepted and tagged `m10a`. M10b to M10f, each when Felipe says so; then the addendum is folded
-  into PLAN.md and M11 follows.
+- M10b at its gate (MANUAL_TESTS M10b). M10c to M10f, each when Felipe says so; then the
+  addendum is folded into PLAN.md and M11 follows.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before

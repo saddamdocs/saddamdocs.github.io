@@ -245,6 +245,9 @@ Add it to the right group in `src/lib/strings.ts` and import it.
 
 Add the name to `ThemeVariable` in `src/lib/settings/themes.ts`, a value with a comment in every
 theme, and, if it is a text colour, add it to the pairs of `tests/unit/themes.test.ts` (PLAN 4.9).
+A background drawn inside a note's text is translucent, `#RRGGBBAA`, with a name ending in `-note`
+and an opaque twin it must match over the page, so the selection shows through it
+(PLAN-ADDENDUM-1 6.1); the same test checks the match.
 Components use only the variables: that test fails on a colour value anywhere else in `src/`. A
 shadow or an overlay mixes one, as in `color-mix(in srgb, var(--dark) 25%, transparent)`.
 

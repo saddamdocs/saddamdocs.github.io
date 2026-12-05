@@ -49,6 +49,22 @@ describe('settings (PLAN 4.9, 4.13)', () => {
     });
   });
 
+  it('"Strike through checked items" is off by default and survives a rewrite (PLAN-ADDENDUM-1 6.3)', () => {
+    // A settings item written by v0.6.0, which does not know the key, reads as off.
+    expect(parseSettings(JSON.stringify({ fontSize: 18 })).settings.strikeCheckedItems).toBe(false);
+    expect(
+      parseSettings(JSON.stringify({ strikeCheckedItems: 'yes' })).settings.strikeCheckedItems,
+    ).toBe(false);
+    // Changing another setting writes it back unchanged.
+    const stored = parseSettings(JSON.stringify({ strikeCheckedItems: true, laterKey: 3 }));
+    const changed = { ...stored, settings: { ...stored.settings, fontSize: 20 } };
+    expect(JSON.parse(serializeSettings(changed))).toMatchObject({
+      strikeCheckedItems: true,
+      laterKey: 3,
+      fontSize: 20,
+    });
+  });
+
   it('an unknown font id draws as Inter without changing the setting (PLAN 4.9)', () => {
     expect(noteFont('literata-2030').id).toBe('inter');
     expect(parseSettings(JSON.stringify({ noteFont: 'literata-2030' })).settings.noteFont).toBe(
