@@ -176,7 +176,11 @@ test('a dropped image is linked where it was dropped @brave', async ({ page }) =
   const below = { x: editor.x + 40, y: editor.y + editor.height - 20 };
   expect(await dragFilesTo(page, below, png)).toBe('allowed');
   await expect.poll(async () => (await editorText(page)).match(/pasted-/g)?.length ?? 0).toBe(2);
-  expect(await editorText(page)).toMatch(/\)!\[\]\(pasted-\d{8}-\d{6}-2\.png\)$/);
+  // Linked at the end, under a name of its own: "-2" when both drops fell in the same second,
+  // otherwise the later second's name.
+  const names = (await editorText(page)).match(/pasted-\d{8}-\d{6}(?:-2)?\.png/g) ?? [];
+  expect(await editorText(page)).toMatch(/\)!\[\]\(pasted-\d{8}-\d{6}(?:-2)?\.png\)$/);
+  expect(new Set(names).size).toBe(2);
   // A file that is not an image is refused with the message, and the note is unchanged.
   const before = await editorText(page);
   expect(

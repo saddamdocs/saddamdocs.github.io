@@ -1486,3 +1486,10 @@ of a permission prompt, if Brave shows one, is still unrecorded; M10f's gate ask
 The 10,000-line note, live preview, 150 key presses per place, as on 2 December. Work p95 9.3 ms at
 the start, 9.7 ms in the middle and 11.3 ms at the end (latency p95 17.7, 18.2 and 17.5 ms):
 unchanged, within the 16 ms budget.
+
+### Gate
+
+Accepted by Felipe on 5 December 2026: "All tests passed", on Fedora and in the installed window on
+Windows (MANUAL_TESTS M10b, all ticked), and tagged `m10b`. One change asked for at the gate: "Don't
+make the selected area occupy the whole width of the line, only the part with content." It is the
+first task of M10c (DECISIONS "Addendum 1, M10c").
