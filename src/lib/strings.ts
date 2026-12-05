@@ -39,6 +39,26 @@ export const probe = {
   back: 'Back',
 } as const;
 
+/** Texts of the file-opening probe (PLAN-ADDENDUM-1 5.3), on the next channel only. */
+export const fileProbe = {
+  title: 'Files opened with Tamanduá (next)',
+  intro:
+    'Spike of addendum 5.3. Open a .md file with "Tamanduá (next)" from Files or Explorer: each file that arrives is listed here, with its size and whether its text could be read. Nothing is imported.',
+  noQueue: 'This browser has no launchQueue, so it cannot hand files to the app.',
+  waiting: 'No file has arrived in this window yet.',
+  arrived: (seconds: string) => `Arrived ${seconds} s after this window opened.`,
+  openedForIt: 'This window was opened for the file.',
+  alreadyOpen: 'This window was already open: the file was handed to it.',
+  read: (bytes: number, chars: number) =>
+    `${String(bytes)} bytes, text read (${String(chars)} characters)`,
+  notRead: (error: string) => `could not be read: ${error}`,
+  standalone: 'In the installed app window',
+  tab: 'In a browser tab',
+  folder: 'a folder, not read',
+  noFile: 'not a file',
+  close: 'Close',
+} as const;
+
 /** Texts of the start-up screens (PLAN 4.1, 4.16, 5.10). */
 export const screens = {
   welcomeTitle: 'Tamanduá',

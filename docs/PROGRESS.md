@@ -274,7 +274,7 @@ file handler.
 | 1   | The addendum and its four reference images in the repository; this task list                            | done  |
 | 2   | `docs/reference/addendum-1.md`: the four images, every menu item with a verdict (5.1)                   | done  |
 | 3   | Spike: backgrounds under a selection, on a scratch branch; screenshots; DECISIONS (5.2)                 | done  |
-| 4   | Spike: `file_handlers` in the next manifest, the `launchQueue` probe, a UI test; steps for Felipe (5.3) | to do |
+| 4   | Spike: `file_handlers` in the next manifest, the `launchQueue` probe, a UI test; steps for Felipe (5.3) | done  |
 | 5   | Facts about the current code, below (5.4)                                                               | to do |
 | 6   | Colour swatches page and its screenshot (5.5)                                                           | to do |
 | 7   | Docs (DECISIONS, MANUAL_TESTS, ARCHITECTURE) and gate                                                   | to do |
