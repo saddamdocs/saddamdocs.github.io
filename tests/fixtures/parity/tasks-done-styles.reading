@@ -1,0 +1,22 @@
+task-done |
+plain |  done with
+bold | bold
+plain | , a
+link | link
+plain | ,
+code | code
+plain | ,
+highlight | mark
+plain |  and
+color:#dc322f | red
+
+task |
+plain |  open under it
+
+plain | plain under it
+
+task-done |
+plain |  done under it
+
+task |
+plain |  open again
