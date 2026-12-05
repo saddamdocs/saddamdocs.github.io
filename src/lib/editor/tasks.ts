@@ -20,12 +20,7 @@
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import type { ChangeSet, ChangeSpec, EditorState, Text } from '@codemirror/state';
 import type { SyntaxNode, Tree } from '@lezer/common';
-
-/** How long the full parse may take before deleting, in ms; a note is parsed in far less. */
-const PARSE_BUDGET_MS = 2000;
-
-/** How long the parse may take before counting, in ms; past it, the parsed part is counted. */
-const COUNT_PARSE_BUDGET_MS = 100;
+import { CHECKED_COUNT_PARSE_BUDGET_MS, DELETE_CHECKED_PARSE_BUDGET_MS } from '../config.ts';
 
 /** Nodes that can hold a list; everything else is skipped without entering it. */
 const HOLDERS = new Set(['Document', 'BulletList', 'OrderedList', 'ListItem', 'Blockquote']);
@@ -58,7 +53,9 @@ function hasUncheckedBelow(node: SyntaxNode, doc: Text): boolean {
 
 /** The whole syntax tree, parsed to the end. */
 function fullTree(state: EditorState): Tree {
-  return ensureSyntaxTree(state, state.doc.length, PARSE_BUDGET_MS) ?? syntaxTree(state);
+  return (
+    ensureSyntaxTree(state, state.doc.length, DELETE_CHECKED_PARSE_BUDGET_MS) ?? syntaxTree(state)
+  );
 }
 
 /**
@@ -72,7 +69,7 @@ function fullTree(state: EditorState): Tree {
 export function countCheckedTasks(state: EditorState): number {
   let count = 0;
   const tree =
-    ensureSyntaxTree(state, state.doc.length, COUNT_PARSE_BUDGET_MS) ?? syntaxTree(state);
+    ensureSyntaxTree(state, state.doc.length, CHECKED_COUNT_PARSE_BUDGET_MS) ?? syntaxTree(state);
   tree.iterate({
     enter: (ref) => {
       if (!HOLDERS.has(ref.name)) return false;
