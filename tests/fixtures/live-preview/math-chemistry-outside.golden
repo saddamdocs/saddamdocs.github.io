@@ -1,0 +1,7 @@
+widget(math:inline) 1:6-1:16 "$\\ce{H2O}$"
+widget(math:inline) 1:26-1:49 "$\\ce{2H2 + O2 -> 2H2O}$"
+widget(math:inline) 1:59-1:72 "$\\ce{SO4^2-}$"
+widget(math:inline) 1:77-1:94 "$\\pu{123 kJ/mol}$"
+widget(math:inline) 3:8-3:17 "$\\ce{H2O$"
+-- blocks --
+block-widget(math:block) 5:0-5:16 "$$\\ce{A <=> B}$$"

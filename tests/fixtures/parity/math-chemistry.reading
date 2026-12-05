@@ -1,0 +1,14 @@
+plain | Water
+math | \ce{H2O}
+plain | , burning
+math | \ce{2H2 + O2 -> 2H2O}
+plain | , sulfate
+math | \ce{SO4^2-}
+plain |  and
+math | \pu{123 kJ/mol}
+plain | .
+
+plain | Broken:
+math | \ce{H2O
+
+math-block | \ce{A <=> B}
