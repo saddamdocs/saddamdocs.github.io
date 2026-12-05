@@ -22,7 +22,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10a      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10a`                             |
 | M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`                                                 |
 | M10c      | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`               |
-| M10d      | In progress                                                                                          |
+| M10d      | At the gate                                                                                          |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
@@ -384,22 +384,25 @@ Branch `m10d-sidebar-tabs`.
 
 | #   | Task                                                                                    | State |
 | --- | --------------------------------------------------------------------------------------- | ----- |
-| 1   | `src/lib/commands/`: one registry; Text colour and Split moved onto it (8.1)            |       |
-| 2   | `deleteCheckedTasks` (pure, unit tests), the button, snapshot, snackbar with Undo (8.2) |       |
-| 3   | The sidebar collapses to a 36 px bar; Ctrl+\ toggles; width and state kept (8.3)        |       |
-| 4   | The tree: smaller text, highlight from the item's indentation (8.4)                     |       |
-| 5   | Tabs shrink to a minimum; the active tab always visible; wheel; "All tabs" list (8.5)   |       |
-| 6   | The note's title above its text: rename, new notes, the setting, print (8.6)            |       |
-| 7   | Tests, screenshots, docs and gate                                                       |       |
+| 1   | `src/lib/commands/`: one registry; Text colour and Split moved onto it (8.1)            | done  |
+| 2   | `deleteCheckedTasks` (pure, unit tests), the button, snapshot, snackbar with Undo (8.2) | done  |
+| 3   | The sidebar collapses to a 36 px bar; Ctrl+\ toggles; width and state kept (8.3)        | done  |
+| 4   | The tree: smaller text, highlight from the item's indentation (8.4)                     | done  |
+| 5   | Tabs shrink to a minimum; the active tab always visible; wheel; "All tabs" list (8.5)   | done  |
+| 6   | The note's title above its text: rename, new notes, the setting, print (8.6)            | done  |
+| 7   | Tests, screenshots, docs and gate                                                       | done  |
+
+At the gate: screenshots in `docs/screenshots/m10d/`; DECISIONS "Addendum 1, M10d"; Felipe's checks
+in MANUAL_TESTS M10d, with F-M10c-8.
 
 ## Next
 
 - Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
-- M10d in progress (Felipe, 5 December 2026: "After fix, proceed to milestone M10d"): sidebar,
-  tree, tabs and the note title (PLAN-ADDENDUM-1 section 8). F-M10c-8, the check of M10c's gate
-  fix, is asked at the M10d gate. Then M10e and M10f, each when Felipe says so; then the addendum
-  is folded into PLAN.md and M11 follows.
-- Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
+- M10d at the gate (Felipe, 5 December 2026: "After fix, proceed to milestone M10d"): sidebar,
+  tree, tabs and the note title (PLAN-ADDENDUM-1 section 8). Waiting for Felipe's checks in
+  MANUAL_TESTS M10d and F-M10c-8, the check of M10c's gate fix. Then M10e and M10f, each when
+  Felipe says so; then the addendum is folded into PLAN.md and M11 follows.
+- Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report
   if a problem shows.
 - Notes for the next session, from M8 and M9: run `npm run build:next` and `build:emulator` before
   running single Playwright files locally (a `dist/` from `build:stable` uses other storage names);
