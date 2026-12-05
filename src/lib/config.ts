@@ -265,3 +265,11 @@ export const DELETE_CHECKED_PARSE_BUDGET_MS = 2000;
  * stay well under a frame's budget times a few. Range: 20 to 200 ms.
  */
 export const CHECKED_COUNT_PARSE_BUDGET_MS = 100;
+
+/**
+ * How long the pointer rests on a menu entry before its submenu opens, or before another entry's
+ * submenu closes, in ms (PLAN-ADDENDUM-1 9.1). The pause lets a pointer on its way to a submenu
+ * cross the entries between. Shorter feels quicker but closes submenus on the way; longer feels
+ * slow. Range: 100 to 400 ms.
+ */
+export const MENU_SUBMENU_DELAY_MS = 200;

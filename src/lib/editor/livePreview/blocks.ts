@@ -544,38 +544,65 @@ const blockField = StateField.define<BlockState>({
   provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),
 });
 
+/** A cell of a rendered table found from the page: its table, its place, and its text's start. */
+export interface RenderedCell {
+  /** The start of the table's `Table` node. */
+  readonly tablePos: number;
+  /** The row, the header being 0, and the column. */
+  readonly row: number;
+  readonly col: number;
+  /** Where the cell's text starts in the document. */
+  readonly from: number;
+}
+
+/**
+ * The cell of a rendered table that holds an element of the page (a click's or a right-click's
+ * target), read from the table the widget draws.
+ *
+ * @param view - The editor.
+ * @param target - The element.
+ * @returns The cell, or null when the element is not in a rendered table's cell.
+ */
+export function renderedCellAt(view: EditorView, target: EventTarget | null): RenderedCell | null {
+  if (!(target instanceof Element)) return null;
+  const cell = target.closest('td, th');
+  const wrap = cell?.closest('.cm-lp-table-wrap');
+  if (cell === null || cell === undefined || wrap === null || wrap === undefined) return null;
+  const row = cell.parentElement;
+  if (!(row instanceof HTMLTableRowElement)) return null;
+  const column = Array.from(row.cells).indexOf(cell as HTMLTableCellElement);
+  const inHead = row.parentElement?.tagName === 'THEAD';
+  const bodyRow = inHead ? -1 : row.sectionRowIndex;
+  // The widget starts at the table's first line; the table may start after an indent.
+  const line = view.state.doc.lineAt(view.posAtDOM(wrap));
+  let table: SyntaxNode | null = null;
+  syntaxTree(view.state).iterate({
+    from: line.from,
+    to: line.to,
+    enter: (ref) => {
+      if (table !== null) return false;
+      if (ref.name === 'Table') {
+        table = ref.node;
+        return false;
+      }
+      return undefined;
+    },
+  });
+  if (table === null) return null;
+  const node: SyntaxNode = table;
+  const model = tableModel(view.state, node);
+  const found = (inHead ? model.header : model.rows[bodyRow])?.[column];
+  if (found === undefined) return null;
+  return { tablePos: node.from, row: bodyRow + 1, col: column, from: found.from };
+}
+
 /** A click on a rendered table's cell: put the cursor at the start of that cell's text. */
 const tableClicks = EditorView.domEventHandlers({
   mousedown(event, view) {
-    if (event.button !== 0 || !(event.target instanceof Element)) return false;
-    const cell = event.target.closest('td, th');
-    const wrap = cell?.closest('.cm-lp-table-wrap');
-    if (cell === null || cell === undefined || wrap === null || wrap === undefined) return false;
-    const row = cell.parentElement;
-    if (!(row instanceof HTMLTableRowElement)) return false;
-    const column = Array.from(row.cells).indexOf(cell as HTMLTableCellElement);
-    const inHead = row.parentElement?.tagName === 'THEAD';
-    const bodyRow = inHead ? -1 : row.sectionRowIndex;
-    // The widget starts at the table's first line; the table may start after an indent.
-    const line = view.state.doc.lineAt(view.posAtDOM(wrap));
-    let table: SyntaxNode | null = null;
-    syntaxTree(view.state).iterate({
-      from: line.from,
-      to: line.to,
-      enter: (ref) => {
-        if (table !== null) return false;
-        if (ref.name === 'Table') {
-          table = ref.node;
-          return false;
-        }
-        return undefined;
-      },
-    });
-    if (table === null) return false;
-    const model = tableModel(view.state, table);
-    const target = (inHead ? model.header : model.rows[bodyRow])?.[column];
-    if (target === undefined) return false;
-    view.dispatch({ selection: EditorSelection.cursor(target.from), scrollIntoView: false });
+    if (event.button !== 0) return false;
+    const cell = renderedCellAt(view, event.target);
+    if (cell === null) return false;
+    view.dispatch({ selection: EditorSelection.cursor(cell.from), scrollIntoView: false });
     view.focus();
     event.preventDefault();
     return true;

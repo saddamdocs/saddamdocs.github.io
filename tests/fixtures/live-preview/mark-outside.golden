@@ -1,0 +1,20 @@
+hide 1:2-1:35 "<mark style=\"background:#d8e1cd\">"
+mark 1:35-1:40 .cm-lp-mark "green" [background-color: #6B9A5B40]
+hide 1:40-1:47 "</mark>"
+hide 1:54-1:89 "<mark style=\"background: #F4E6A9;\">"
+mark 1:89-1:104 .cm-lp-mark "yellow **bold**" [background-color: #E8C93A66]
+mark 1:96-1:104 .cm-lp-strong "**bold**"
+hide 1:96-1:98 "**"
+hide 1:102-1:104 "**"
+hide 1:104-1:111 "</mark>"
+hide 1:113-1:146 "<mark style=\"background:#f2dacf\">"
+mark 1:146-1:149 .cm-lp-mark "red" [background-color: #D06A5038]
+hide 1:149-1:156 "</mark>"
+hide 2:0-2:33 "<mark style=\"background:#123456\">"
+mark 2:33-2:47 .cm-lp-mark "another colour" [background-color: #12345666]
+hide 2:47-2:54 "</mark>"
+mark 2:59-2:67 .cm-lp-highlight "==gold=="
+hide 2:59-2:61 "=="
+hide 2:65-2:67 "=="
+mark 4:10-4:39 .cm-lp-html "<mark style=\"background:red\">"
+mark 4:40-4:47 .cm-lp-html "</mark>"
