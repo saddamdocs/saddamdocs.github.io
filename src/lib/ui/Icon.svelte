@@ -37,6 +37,12 @@
     split: ['M4 5h16v14H4z', 'M12 5v14'],
     /** A letter A over a bar: the text-colour button (PLAN 4.14). */
     'text-color': ['M7 16l5-12 5 12', 'M9 11h6', 'M5 20h14'],
+    /** A checked box with a cross beside it: "Delete checked items" (PLAN-ADDENDUM-1 8.2). */
+    'tasks-delete': ['M4 5h11v11H4z', 'M7 10.5l2 2 3.5-4', 'M16 15l5 5M21 15l-5 5'],
+    /** A panel with its left column: collapse and expand the sidebar (addendum 8.3). */
+    sidebar: ['M4 5h16v14H4z', 'M9 5v14'],
+    /** Pointing down: the "All tabs" button (addendum 8.5). */
+    'chevron-down': ['M6 9l6 6 6-6'],
   } as const;
 
   /** The names of the icons. */

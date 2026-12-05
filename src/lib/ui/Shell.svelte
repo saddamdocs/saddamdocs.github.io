@@ -24,6 +24,7 @@
   import QuickSwitcher from './QuickSwitcher.svelte';
   import SettingsDialog from './SettingsDialog.svelte';
   import Sidebar from './Sidebar.svelte';
+  import SidebarBar from './SidebarBar.svelte';
   import SplitView from './SplitView.svelte';
   import StatusBar from './StatusBar.svelte';
 
@@ -116,6 +117,9 @@
   <div class="main">
     {#if session.workspace.sidebarVisible}
       <Sidebar {session} />
+    {:else}
+      <!-- PLAN-ADDENDUM-1 8.3: collapsed, the sidebar is a bar with one button. -->
+      <SidebarBar {session} />
     {/if}
     <section class="editor-area">
       {#if session.reminder}
