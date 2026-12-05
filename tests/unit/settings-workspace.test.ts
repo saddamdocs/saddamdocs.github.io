@@ -65,6 +65,21 @@ describe('settings (PLAN 4.9, 4.13)', () => {
     });
   });
 
+  it('"Show note title" is on by default and survives a rewrite (PLAN-ADDENDUM-1 8.6)', () => {
+    // A settings item written by v0.6.0, which does not know the key, reads as on.
+    expect(parseSettings(JSON.stringify({ fontSize: 18 })).settings.showNoteTitle).toBe(true);
+    expect(parseSettings(JSON.stringify({ showNoteTitle: 'no' })).settings.showNoteTitle).toBe(
+      true,
+    );
+    const stored = parseSettings(JSON.stringify({ showNoteTitle: false }));
+    expect(stored.settings.showNoteTitle).toBe(false);
+    const changed = { ...stored, settings: { ...stored.settings, fontSize: 20 } };
+    expect(JSON.parse(serializeSettings(changed))).toMatchObject({
+      showNoteTitle: false,
+      fontSize: 20,
+    });
+  });
+
   it('an unknown font id draws as Inter without changing the setting (PLAN 4.9)', () => {
     expect(noteFont('literata-2030').id).toBe('inter');
     expect(parseSettings(JSON.stringify({ noteFont: 'literata-2030' })).settings.noteFont).toBe(

@@ -59,7 +59,9 @@ test.beforeEach(async ({ page }) => {
   await startLocal(page);
 });
 
-test('Alt+N makes a note, even from the editor and with the sidebar hidden', async ({ page }) => {
+test('Alt+N makes a note, even from the editor and with the sidebar collapsed', async ({
+  page,
+}) => {
   await newNote(page, 'First');
   await editorIn(page, 0).click();
   await page.keyboard.press('Alt+N');
@@ -70,14 +72,19 @@ test('Alt+N makes a note, even from the editor and with the sidebar hidden', asy
   await page.keyboard.press('Control+Backslash');
   await expect(page.getByTestId('sidebar')).toHaveCount(0);
   await page.keyboard.press('Alt+N');
+  // PLAN-ADDENDUM-1 8.3, 8.6: the name is typed in the note's title; the sidebar stays collapsed.
   await typeName(page, 'Third');
+  await expect(page.getByTestId('sidebar-bar')).toBeVisible();
+  await page.keyboard.press('Control+Backslash');
   await expect(treeRow(page, 'Third')).toBeVisible();
 });
 
-test('Ctrl+\\ hides and shows the sidebar; Ctrl+, opens the settings', async ({ page }) => {
+test('Ctrl+\\ collapses and expands the sidebar; Ctrl+, opens the settings', async ({ page }) => {
   await recordCancelled(page);
   await page.keyboard.press('Control+Backslash');
   await expect(page.getByTestId('sidebar')).toHaveCount(0);
+  // PLAN-ADDENDUM-1 8.3: collapsed, it is a bar, never hidden entirely.
+  await expect(page.getByTestId('sidebar-bar')).toBeVisible();
   expect(await wasCancelled(page, 'Backslash')).toBe(true);
   await page.keyboard.press('Control+Backslash');
   await expect(page.getByTestId('sidebar')).toBeVisible();
@@ -202,7 +209,7 @@ test('Ctrl+F, Ctrl+H and Ctrl+Shift+F, in the editor and outside it; Brave does 
   await expect(page.getByTestId('replace-input')).toBeVisible();
   expect(await wasCancelled(page, 'KeyH')).toBe(true);
 
-  // Ctrl+Shift+F from the find bar, then from the editor with the sidebar hidden.
+  // Ctrl+Shift+F from the find bar, then from the editor with the sidebar collapsed.
   await page.keyboard.press('Control+Shift+F');
   await expect(page.getByTestId('search-input')).toBeFocused();
   expect(await wasCancelled(page, 'KeyF')).toBe(true);

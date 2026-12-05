@@ -40,6 +40,9 @@ import { CALENDAR_YEARS, FONT_SIZE_STEP } from '../config.ts';
 import { Today } from '../calendar/today.svelte.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
 import { countWords } from '../editor/words.ts';
+import { countCheckedTasks, deleteCheckedTasks } from '../editor/tasks.ts';
+import { isolateHistory, undo } from '@codemirror/commands';
+import { runCommand } from '../commands/registry.ts';
 import { CLEAN, type SaveState } from '../autosave/machine.ts';
 import {
   SEARCH_PREFILL_MAX,
@@ -60,6 +63,7 @@ import {
   settingsText,
   sidebar as sidebarText,
   syncText,
+  tabs as tabText,
   textColor as textColorText,
 } from '../strings.ts';
 import type { ImportItem, OpProblem, OpResult, Vault } from '../vault/operations.ts';
@@ -102,6 +106,8 @@ export interface NoteStatus {
   readonly words: number;
   /** Whether text is selected in its editor (PLAN 4.14: the text-colour button needs some). */
   readonly selected: boolean;
+  /** How many checked tasks it has (PLAN-ADDENDUM-1 8.2: "Delete checked items"). */
+  readonly checked: number;
 }
 
 /** A mounted editor and the saver of its note. */
@@ -192,6 +198,11 @@ export class Session {
   searchFocus = $state(0);
   /** The item whose name is being edited in the tree, or null. */
   renaming: string | null = $state(null);
+  /**
+   * A new note whose name is typed in its title, above its text, when its editor opens
+   * (PLAN-ADDENDUM-1 8.6); null otherwise.
+   */
+  titleFocus: string | null = $state(null);
   /** The tab being dragged, or null; while set, the panes show where it can be dropped. */
   draggingTab: string | null = $state(null);
   /** The quick switcher is open (PLAN 4.6, Ctrl+O). */
@@ -366,7 +377,9 @@ export class Session {
   }
 
   /**
-   * Creates a note in the target folder, opens it, and starts editing its name (PLAN 4.3).
+   * Creates a note in the target folder, opens it, and starts editing its name (PLAN 4.3): in its
+   * title, with "Untitled" selected, while "Show note title" is on (PLAN-ADDENDUM-1 8.6); in the
+   * tree otherwise.
    *
    * @param parent - A folder id; the selection decides when omitted.
    * @param newTab - Open it in a new tab of the focused pane (the tab bar's new-note button).
@@ -377,7 +390,13 @@ export class Session {
     if (note === null) return;
     let ws = folder === '' ? this.workspace : setExpanded(this.workspace, folder, true);
     ws = openNote(ws, note.id, { mode: this.settings.newTabMode, newTab });
-    // The name is typed in the tree (Alt+N works with the sidebar hidden too).
+    if (this.settings.showNoteTitle) {
+      // The name is typed in the title; a collapsed sidebar stays collapsed (addendum 8.3).
+      this.setWorkspace(ws);
+      this.titleFocus = note.id;
+      return;
+    }
+    // The name is typed in the tree (Alt+N works with the sidebar collapsed too).
     ws = { ...ws, sidebarVisible: true };
     this.setWorkspace(ws);
     this.sidebarView = 'tree';
@@ -1014,7 +1033,10 @@ export class Session {
     if (editor === undefined) return;
     applyRemoteText(editor.view, text);
     editor.saver.remoteApplied();
-    this.setNoteStatus(itemId, { words: countWords(text) });
+    this.setNoteStatus(itemId, {
+      words: countWords(text),
+      checked: countCheckedTasks(editor.view.state),
+    });
   }
 
   /**
@@ -1192,7 +1214,12 @@ export class Session {
    * @param patch - What changed.
    */
   setNoteStatus(itemId: string, patch: Partial<NoteStatus>): void {
-    const before = this.noteStatus[itemId] ?? { save: CLEAN, words: 0, selected: false };
+    const before = this.noteStatus[itemId] ?? {
+      save: CLEAN,
+      words: 0,
+      selected: false,
+      checked: 0,
+    };
     this.noteStatus = { ...this.noteStatus, [itemId]: { ...before, ...patch } };
   }
 
@@ -1303,7 +1330,7 @@ export class Session {
         this.cycleTab(action === 'next-tab' ? 1 : -1);
         break;
       case 'toggle-split':
-        this.toggleSplit();
+        this.runCommand('toggle-split');
         thenFocus();
         break;
       case 'focus-left':
@@ -1328,7 +1355,7 @@ export class Session {
         this.openSettings();
         break;
       case 'toggle-sidebar':
-        this.setWorkspace({ ...this.workspace, sidebarVisible: !this.workspace.sidebarVisible });
+        this.runCommand('toggle-sidebar');
         break;
       case 'font-larger':
         this.stepFontSize(1);
@@ -1343,7 +1370,7 @@ export class Session {
         this.openCalendar();
         break;
       case 'text-color':
-        this.openColorPalette();
+        this.runCommand('text-color');
         break;
       case 'print': {
         const id = this.paneNote(this.workspace.focused);
@@ -1442,6 +1469,96 @@ export class Session {
   }
 
   /**
+   * Runs a command of the registry (PLAN-ADDENDUM-1 8.1) from the keyboard, on the focused pane.
+   *
+   * @param id - Which command.
+   */
+  private runCommand(id: Parameters<typeof runCommand>[0]): void {
+    runCommand(id, { session: this, pane: this.workspace.focused, keyboard: true });
+  }
+
+  /**
+   * Collapses the sidebar to its bar, or expands it again at the width it had (PLAN-ADDENDUM-1
+   * 8.3: Ctrl+\, the sidebar's collapse button, the bar's expand button). The state is kept with
+   * the workspace, on this device.
+   */
+  toggleSidebar(): void {
+    this.setWorkspace({ ...this.workspace, sidebarVisible: !this.workspace.sidebarVisible });
+  }
+
+  /**
+   * How many checked tasks the note a pane shows has (PLAN-ADDENDUM-1 8.2), as its editor last
+   * counted them.
+   *
+   * @param pane - The pane's index.
+   * @returns The count; 0 when the pane shows no note.
+   */
+  paneCheckedCount(pane: number): number {
+    const id = this.paneNote(pane);
+    return id === null ? 0 : (this.noteStatus[id]?.checked ?? 0);
+  }
+
+  /**
+   * Deletes the checked tasks of the note a pane shows (PLAN-ADDENDUM-1 8.2, `editor/tasks.ts`):
+   * a snapshot of the note first, whatever the 10-minute rule, then one undoable edit, saved and
+   * synced like typing, and a notice with Undo.
+   *
+   * @param pane - The pane's index.
+   */
+  async deleteCheckedItems(pane: number): Promise<void> {
+    const id = this.paneNote(pane);
+    const view = id === null ? undefined : this.editors.get(id)?.view;
+    if (id === null || view === undefined) return;
+    const result = deleteCheckedTasks(view.state);
+    if (result.deleted === 0) {
+      if (result.kept > 0) this.notify(tabText.nothingToDelete(result.kept));
+      return;
+    }
+    try {
+      // History keeps the text from before; "after editing" is what it is (DECISIONS A1).
+      await this.vault.snapshot(id, view.state.doc.toString(), 'idle', true);
+    } catch (error) {
+      // No snapshot, no deletion: the user can still undo, but History is the promise (8.2).
+      void logEvent(
+        this.vault.db,
+        'error',
+        'snapshot-failed',
+        error instanceof Error ? error.name : 'Error',
+      );
+      this.notify(tabText.snapshotFailed);
+      return;
+    }
+    // The note may have changed while the snapshot was written: count again on what is there now.
+    const now = deleteCheckedTasks(view.state);
+    if (now.deleted === 0) return;
+    // Its own step in the history, never joined to the typing just before or after it: Ctrl+Z
+    // and the snackbar's Undo restore exactly what it took (A1 8.2).
+    view.dispatch({
+      changes: now.changes,
+      userEvent: 'delete.checked',
+      annotations: isolateHistory.of('full'),
+      scrollIntoView: false,
+    });
+    const after = view.state.doc;
+    this.setNoteStatus(id, { checked: countCheckedTasks(view.state) });
+    const text =
+      tabText.deletedChecked(now.deleted) +
+      (now.kept > 0 ? `. ${tabText.keptChecked(now.kept)}` : '');
+    this.notify(text, {
+      label: noticeText.undo,
+      run: () => {
+        if (view.state.doc !== after) {
+          this.notify(tabText.undoStale);
+          return;
+        }
+        undo(view);
+        view.focus();
+      },
+    });
+    view.focus();
+  }
+
+  /**
    * Whether the note a pane shows has text selected (PLAN 4.14: otherwise the text-colour button
    * is disabled).
    *
@@ -1470,6 +1587,7 @@ export class Session {
       const { printNote } = await import('../print/print.ts');
       await printNote({
         name: item.name,
+        showTitle: this.settings.showNoteTitle,
         text,
         resolve: (path) => images.resolve(path),
         read: (id) => images.read(id),

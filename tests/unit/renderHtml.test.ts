@@ -21,6 +21,14 @@ describe('renderNote', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 
+  it("starts with the note's name as an escaped h1, before front matter (PLAN-ADDENDUM-1 8.6)", () => {
+    expect(renderNote('---\na: 1\n---\nText.', null, 'R&D <notes>')).toBe(
+      '<h1 class="note-title">R&amp;D &lt;notes&gt;</h1>\n' +
+        '<pre class="front-matter">a: 1</pre>\n<p>Text.</p>\n',
+    );
+    expect(renderNote('Text.', null)).toBe('<p>Text.</p>\n');
+  });
+
   it('writes the colour span with its checked, lower-case colour only', () => {
     const html = renderNote('A <span style="color: #DC322F;">red</span> word', null);
     expect(html).toBe('<p>A <span style="color:#dc322f">red</span> word</p>\n');

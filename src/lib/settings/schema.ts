@@ -34,6 +34,8 @@ export interface Settings {
   newTabMode: 'preview' | 'source';
   /** Checked tasks are also struck through, in the editor and in print (PLAN-ADDENDUM-1 6.3). */
   strikeCheckedItems: boolean;
+  /** The note's name above its text, and at the top of the PDF (PLAN-ADDENDUM-1 8.6). */
+  showNoteTitle: boolean;
   /** Where pasted images go (PLAN 4.2, 4.13). */
   pastedImagesTo: 'note-folder' | 'attachments';
   /** The week chip in the status bar (PLAN 4.13). */
@@ -56,6 +58,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   showAllFiles: false,
   newTabMode: 'preview',
   strikeCheckedItems: false,
+  showNoteTitle: true,
   pastedImagesTo: 'note-folder',
   weekChip: true,
   trashDays: 30,
@@ -125,6 +128,7 @@ export function parseSettings(text: string | null): StoredSettings {
     showAllFiles: bool(raw.showAllFiles, d.showAllFiles),
     newTabMode: oneOf(raw.newTabMode, ['preview', 'source'], d.newTabMode),
     strikeCheckedItems: bool(raw.strikeCheckedItems, d.strikeCheckedItems),
+    showNoteTitle: bool(raw.showNoteTitle, d.showNoteTitle),
     pastedImagesTo: oneOf(raw.pastedImagesTo, ['note-folder', 'attachments'], d.pastedImagesTo),
     weekChip: bool(raw.weekChip, d.weekChip),
     trashDays: inRange(raw.trashDays, RANGES.trashDays, d.trashDays),
