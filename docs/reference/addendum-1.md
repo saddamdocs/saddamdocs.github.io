@@ -59,19 +59,19 @@ it (Alt+T and the tab-bar button). See question 2.
 
 ### Paragraph
 
-| # | Item | Group | Submenu | Shortcut shown | Verdict |
-|---|---|---|---|---|---|
-| 1 | Bullet list | 1 | no | none | **build**: `paragraph.bulletList` |
-| 2 | Numbered list | 1 | no | none | **build**: `paragraph.numberedList` |
-| 3 | Task list | 1 | no | none | **build**: `paragraph.taskList` |
-| 4 | Heading 1 | 2 | no | none | **build**: `paragraph.heading1` |
-| 5 | Heading 2 | 2 | no | none | **build**: `paragraph.heading2` |
-| 6 | Heading 3 | 2 | no | none | **build**: `paragraph.heading3` |
-| 7 | Heading 4 | 2 | no | none | **build**: `paragraph.heading4` |
-| 8 | Heading 5 | 2 | no | none | **build**: `paragraph.heading5` |
-| 9 | Heading 6 | 2 | no | none | **build**: `paragraph.heading6` |
-| 10 | Body | 2 | no | none | **build**: `paragraph.body`. It carries a tick at the right in the image: the menu marks the type of the cursor's line, so menu items need a "checked" state, which the app's menu lacks today |
-| 11 | Quote | 3 | no | none | **build**: `paragraph.quote` |
+| #   | Item          | Group | Submenu | Shortcut shown | Verdict                                                                                                                                                                                        |
+| --- | ------------- | ----- | ------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Bullet list   | 1     | no      | none           | **build**: `paragraph.bulletList`                                                                                                                                                              |
+| 2   | Numbered list | 1     | no      | none           | **build**: `paragraph.numberedList`                                                                                                                                                            |
+| 3   | Task list     | 1     | no      | none           | **build**: `paragraph.taskList`                                                                                                                                                                |
+| 4   | Heading 1     | 2     | no      | none           | **build**: `paragraph.heading1`                                                                                                                                                                |
+| 5   | Heading 2     | 2     | no      | none           | **build**: `paragraph.heading2`                                                                                                                                                                |
+| 6   | Heading 3     | 2     | no      | none           | **build**: `paragraph.heading3`                                                                                                                                                                |
+| 7   | Heading 4     | 2     | no      | none           | **build**: `paragraph.heading4`                                                                                                                                                                |
+| 8   | Heading 5     | 2     | no      | none           | **build**: `paragraph.heading5`                                                                                                                                                                |
+| 9   | Heading 6     | 2     | no      | none           | **build**: `paragraph.heading6`                                                                                                                                                                |
+| 10  | Body          | 2     | no      | none           | **build**: `paragraph.body`. It carries a tick at the right in the image: the menu marks the type of the cursor's line, so menu items need a "checked" state, which the app's menu lacks today |
+| 11  | Quote         | 3     | no      | none           | **build**: `paragraph.quote`                                                                                                                                                                   |
 
 The order is the image's, which differs from the addendum's default (Body first there). The image
 wins. The tick (item 10) applies to whichever of items 1 to 11 the cursor's line already is.
@@ -176,3 +176,21 @@ shows in the image.
    icons are drawn by hand in `Icon.svelte` (no icon library). Proposal: give menu items icons,
    copying the needed Lucide shapes (ISC licence) into `Icon.svelte`, listed in
    `THIRD_PARTY_LICENSES.md`. No new dependency.
+
+### Felipe's answers
+1. No, only Format ▸, Paragraph ▸, Insert ▸ | Delete checked items | the table items (only inside a table).
+2. The submenu should be the colour of the highlight
+3. Limit the menu to Note, Warning, and Quote. Remove from the code Tip and Danger. Also, remove the icon on the callout title's line
+4. Add Link.
+5. I agree with the suggestions
+6. I agree with the suggestions
+7. I agree with the suggestions
+
+#### Felipe's other comments
+- Indeed, leave Comment out (from #7 in Format)
+- Stop the Heading levels at 3 in Paragraph
+- From Manual Tests F-M10a-B: Remove Danger and Tip from the code. I will not use them. Make the Note background and colours (except the body text colour) in Tamandua Light the same scheme as in Solarized Light. Remenber to remove the icons from the Callouts.
+- Question in DECISIONS (A1, item 3): It's okay. I plan to modify Solarized Light in the near future.
+- Why are you talking about translucency? Can we go without it as it would make the software slightly slower?
+- F-M10a items 2, 3, and 4 Doesn't matter what .md file I click, Tamandua just shows the last used note or for some reason 'Shortcut and database probe' (see /docs/reference/open_md.png and open_md_windows.png). The same behaviour on Windows (W-M10a from 1 until 4). 
+- Fix the misalignment between the horizontal line in the sidebar and the tab bar (see /docs/reference/misalignment.png) 
