@@ -1433,3 +1433,10 @@ Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3).
     or empty. The `.md` files' icon in the manifest's `file_handlers` comes from
     `docs/reference/tamandua-file-note-small.svg` (Felipe's choice), rendered to PNG by
     `npm run icons` if Brave needs PNG; whether Fedora and Windows show it is checked in M10f.
+
+### Gate
+
+Felipe accepted M10a on 5 December 2026: the menus, the colours, the selection spike, the
+file-opening runs on Fedora and Windows, the aligned sidebar line and the tab bar's colour
+(MANUAL_TESTS M10a, all ticked). For F-M10a-G he gave no details beyond "accepted", so the wording
+of a permission prompt, if Brave shows one, is still unrecorded; M10f's gate asks again.
