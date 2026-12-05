@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<title>Tamanduá – Markdown note (.md)</title>
+<defs><clipPath id="antBody"><path d="M165 240 C200 215 270 212 330 222 C360 226 380 238 400 252 C438 272 474 288 492 310 C498 318 494 328 486 326 C464 314 432 304 404 302 C378 300 360 310 352 325 C340 345 300 352 255 352 C210 352 175 340 160 318 C145 295 145 258 165 240 Z"/></clipPath>
+<symbol id="ant" viewBox="-50 205 550 210">
+ <path d="M170 250 C118 230 30 234 -36 264 C-46 284 -40 312 -28 334 Q-18 352 -8 340 Q4 366 16 350 Q28 374 40 352 Q52 374 64 350 Q76 372 88 348 Q100 368 112 346 Q124 364 136 342 Q148 352 152 324 C158 304 162 284 174 270 Z"/>
+ <path d="M200 312 C197 346 203 376 210 396 C208 402 212 404 218 404 L244 404 C251 404 251 396 244 395 L238 394 C239 368 243 342 247 320 Z"/>
+ <path d="M338 316 C335 348 337 374 340 390 C338 398 342 402 350 402 L376 402 C383 402 383 393 376 392 L368 391 C368 366 370 340 372 314 Z"/>
+ <ellipse cx="352" cy="230" rx="11" ry="14"/>
+ <path d="M165 240 C200 215 270 212 330 222 C360 226 380 238 400 252 C438 272 474 288 492 310 C498 318 494 328 486 326 C464 314 432 304 404 302 C378 300 360 310 352 325 C340 345 300 352 255 352 C210 352 175 340 160 318 C145 295 145 258 165 240 Z"/>
+ <path d="M158 294 C153 334 165 370 174 394 C171 404 176 410 186 410 L224 410 C233 410 233 400 224 398 L212 396 C214 370 222 340 228 312 Z"/>
+ <path d="M294 318 C290 350 292 378 296 394 C293 403 298 410 308 410 L346 410 C355 410 355 399 346 397 L334 395 C334 372 338 345 340 322 Z"/>
+ <path clip-path="url(#antBody)" fill="currentColor" d="M320 364 L374 318 C344 280 304 242 262 233 C240 228 222 228 198 233 C250 248 292 300 320 364 Z"/>
+ <circle cx="392" cy="262" r="6" fill="currentColor"/>
+</symbol></defs>
+<path d="M52 12 H164 L216 64 V232 Q216 244 204 244 H52 Q40 244 40 232 V24 Q40 12 52 12 Z" fill="#F2E6CF" stroke="#1F3A34" stroke-width="6" stroke-linejoin="round"/>
+<path d="M164 12 V52 Q164 64 176 64 H216 Z" fill="#CFC0A3" stroke="#1F3A34" stroke-width="6" stroke-linejoin="round"/>
+<use href="#ant" x="54" y="70" width="148" height="57" fill="#1F3A34" color="#F2E6CF"/>
+<rect x="66" y="138" width="110" height="10" rx="5" fill="#CFC0A3"/><rect x="66" y="156" width="80" height="10" rx="5" fill="#CFC0A3"/>
+<path d="M200 107 Q208 118 206 130" fill="none" stroke="#E0A43A" stroke-width="4" stroke-linecap="round"/><rect x="24" y="174" width="208" height="54" rx="10" fill="#1F3A34"/><text x="128" y="213" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-weight="700" font-size="32" fill="#F2E6CF" text-anchor="middle">MD</text>
+</svg>
