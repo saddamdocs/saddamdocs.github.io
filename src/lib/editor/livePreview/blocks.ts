@@ -12,8 +12,9 @@
  *   its source shows (in monospace, from `buildInline`). A click on a cell puts the cursor there.
  * - **Block math** (PLAN 4.2, 4.10). An untouched `$$` block that starts its line is replaced by
  *   the formula, centred. While touched, its source shows and the formula stays drawn below it, so
- *   the text does not jump when the cursor arrives. A block that starts after a list or quote
- *   marker always shows its source with the formula below, so the marker stays visible.
+ *   the text does not jump when the cursor arrives. A block that starts after a list marker, or
+ *   in a plain quote, always shows its source with the formula below, so the marker or the bar
+ *   stays visible; in a callout it is replaced, as at the start of a line (the box goes on).
  *
  * When the field rebuilds (PLAN 6.1, "Performance"): on a change to the document, only the
  * top-level blocks the edit reached (`updateAfterEdit`); on a change to the syntax tree alone (the
@@ -24,7 +25,7 @@
  * are only mapped (PLAN 4.2).
  *
  * Talks to: `@codemirror/state`, `@codemirror/view`, `@codemirror/language`, `reveal.ts`,
- * `freeze.ts`, `images.ts`, `widgets/image.ts`, `widgets/table.ts`, `widgets/math.ts`.
+ * `callouts.ts`, `freeze.ts`, `images.ts`, `widgets/image.ts`, `widgets/table.ts`, `widgets/math.ts`.
  */
 
 import { syntaxTree } from '@codemirror/language';
@@ -43,6 +44,7 @@ import { freezeChanged, revealingSelection } from './freeze.ts';
 import { imageHost, type ImageTarget } from './images.ts';
 import { isTouched } from './reveal.ts';
 import { ImageWidget, type ImageEntry } from './widgets/image.ts';
+import { detectCallout } from './callouts.ts';
 import { blockMathTex } from './parser/math.ts';
 import { katexReady, MathWidget, mathReady } from './widgets/math.ts';
 import { TableWidget, tableModel } from './widgets/table.ts';
@@ -161,10 +163,18 @@ function inContainer(node: SyntaxNode): boolean {
   return false;
 }
 
+/** The innermost quote around a node, or null. */
+function innermostQuote(node: SyntaxNode): SyntaxNode | null {
+  for (let p = node.parent; p !== null; p = p.parent) if (p.name === 'Blockquote') return p;
+  return null;
+}
+
 /**
- * Whether an untouched block formula is drawn in place of its source: only when it starts its
- * line. One that starts after a list or quote marker keeps its source, with the formula drawn
- * below, so the marker stays visible.
+ * Whether an untouched block formula is drawn in place of its source: when it starts its line, or
+ * when only `>` markers come before it in a callout (PLAN-ADDENDUM-1 7.1), whose box goes on
+ * around a block widget, as it does around a table. One that starts after a list marker, or in a
+ * plain quote, keeps its source, with the formula drawn below, so the marker or the quote's bar
+ * stays visible.
  *
  * @param state - The editor state.
  * @param node - A `BlockMath` node.
@@ -172,7 +182,11 @@ function inContainer(node: SyntaxNode): boolean {
  */
 export function blockMathReplaced(state: EditorState, node: SyntaxNode): boolean {
   const line = state.doc.lineAt(node.from);
-  return state.sliceDoc(line.from, node.from).trim() === '';
+  const before = state.sliceDoc(line.from, node.from);
+  if (before.trim() === '') return true;
+  if (!/^[\s>]*$/.test(before)) return false;
+  const quote = innermostQuote(node);
+  return quote !== null && detectCallout(quote, state.doc) !== null;
 }
 
 /** Whether a node lies inside a quote. */
