@@ -1,0 +1,8 @@
+hide 1:0-1:2 "> "
+hide 1:2-1:10 "[!NOTE] "
+mark 1:10-1:19 .cm-lp-callout-title cm-lp-callout-title-note "Chemistry"
+line 2 .cm-lp-math-source-line
+-- blocks --
+block-widget(math:block) 2:27-2:27 ""
+-- boxes --
+box 1:0-2:27 .cm-lp-callout cm-lp-callout-note depth 0

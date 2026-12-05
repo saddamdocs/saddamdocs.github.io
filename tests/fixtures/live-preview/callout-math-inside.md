@@ -1,0 +1,4 @@
+> [!NOTE] Chemistry
+> $$\ce{2H2 + O2 -‸> 2H2O}$$
+
+After
