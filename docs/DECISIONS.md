@@ -1697,7 +1697,8 @@ asked for a release: M10a to M10d go to stable as `v0.7.0`.
    place with Brave's spelling suggestions. Shift+F10 and the Menu key open it at the cursor; a
    `contextmenu` event from the keys within 1 s of that is ignored, so the Menu key cannot open it
    twice. A right-click outside every selected range moves the cursor there first; inside one,
-   the selection stays, so Format acts on it.
+   the selection stays, so Format acts on it. This replaces PLAN 5.10's "the browser's menu in the
+   editor"; the hardening test now checks both: the app's menu, and the browser's with Shift.
 3. **A1 9.1: on a rendered table the cursor does not move.** Moving it into the table would show
    the table's source under the open menu. The menu remembers the cell under the pointer (from
    the widget's DOM, `renderedCellAt`), the table items act on that cell, and any other item first
@@ -1762,3 +1763,9 @@ asked for a release: M10a to M10d go to stable as `v0.7.0`.
 
 None. Cut, Copy, Paste, Paste as plain text, Select all and Comment are left out, and
 "Align: None" too, as Felipe decided (A1 item 4).
+
+### Typing budget (PLAN 8), measured on 5 December 2026
+
+The 10,000-line note, live preview, 150 key presses per place, with the coloured highlight's parser
+in. Work p95: 11.5 ms at the start, 9.9 ms in the middle, 11.5 ms at the end (latency p95 18.1,
+18.3 and 18.1 ms), within the 16 ms budget.
