@@ -243,7 +243,8 @@
     display: flex;
     align-items: flex-end;
     height: 40px;
-    background: var(--panel);
+    /* The sidebar's colour, not PLAN 4.9's --panel: Felipe, M10a gate (DECISIONS A1 item 8). */
+    background: var(--sidebar);
     border-bottom: 1px solid var(--border);
     font-family: var(--font-ui);
     font-size: 13px;

@@ -653,24 +653,24 @@ size and "text read", or the reason it could not be read.
       right-click `teste-tamandua.md` → "Open With…". Is "Tamanduá (next)" in the list? If it is
       not, run this in a terminal and paste the output; it shows whether Brave registered the file
       type: `grep -l "Tamanduá (next)" ~/.local/share/applications/*.desktop | xargs -r grep -H "MimeType"`
-- [ ] **F-M10a-2 With the app closed.** Choose "Tamanduá (next)". Note the permission prompt: its
+- [x] **F-M10a-2 With the app closed.** Choose "Tamanduá (next)". Note the permission prompt: its
       wording and its choices (allow, block, "remember"). Allow. Note whether a window opens, what
       the card says, and that the text was read.
-- [ ] **F-M10a-3 With the app open.** Leave that window open, on your notes (press Back if it shows
+- [x] **F-M10a-3 With the app open.** Leave that window open, on your notes (press Back if it shows
       the probe page). Open `segundo.md` the same way. Does the open window show the card ("This
       window was already open"), or does a second window open ("This window was opened for the
       file")? Was there a prompt this time?
-- [ ] **F-M10a-4 Two files at once.** Select both files in Files and open them together with the
+- [x] **F-M10a-4 Two files at once.** Select both files in Files and open them together with the
       app. One card with two files, or two windows?
 
 #### Windows (Explorer, Brave)
 
-- [ ] **W-M10a-1 "Open with" lists the app.** Close every Tamanduá (next) window. In Explorer,
+- [x] **W-M10a-1 "Open with" lists the app.** Close every Tamanduá (next) window. In Explorer,
       right-click `teste-tamandua.md` → "Open with" → "Choose another app". Is "Tamanduá (next)" in
       the list? Do not tick "Always use this app".
-- [ ] **W-M10a-2 With the app closed.** As F-M10a-2.
-- [ ] **W-M10a-3 With the app open.** As F-M10a-3.
-- [ ] **W-M10a-4 Two files at once.** As F-M10a-4.
+- [x] **W-M10a-2 With the app closed.** As F-M10a-2.
+- [x] **W-M10a-3 With the app open.** As F-M10a-3.
+- [x] **W-M10a-4 Two files at once.** As F-M10a-4.
 
 Results to send back, for each system: listed or not; the prompt (wording, choices); whether the
 text was read; whether the open window received the file or a second window opened.
@@ -681,13 +681,20 @@ card; opening the file as a note is M10f's work.
 
 ### After the gate answers (Fedora)
 
-- [ ] **F-M10a-E The Note colour.** Look at `docs/screenshots/m10a/m10a-swatches.png` again: three
+- [x] **F-M10a-E The Note colour.** Look at `docs/screenshots/m10a/m10a-swatches.png` again: three
       families, no icons, Note in blue in both themes. In Tamanduá Light, choose the first Note
-      (title in `#268bd2`, 3.1:1) or the second ("proposal: darker title", `#1A6699`, 5.2:1).
-- [ ] **F-M10a-F The two lines meet.** At NEXT_URL, after the update, the line under the sidebar's
+      (title in `#268bd2`, 3.1:1) or the second ("proposal: darker title", `#1A6699`, 5.2:1). **Felipe
+      chose** the darker title.
+- [x] **F-M10a-F The two lines meet.** At NEXT_URL, after the update, the line under the sidebar's
       buttons and the line under the tab bar are one straight line, as in your
       `docs/reference/misalignment.png` but without the step.
-- [ ] **F-M10a-G A file while the app is open on a note.** Open the app on a note, then open
-      `segundo.md` with it. Does a card "Files opened with Tamanduá (next)" appear at the top right,
-      over the note? Was there a permission prompt at any point, and what did it say? (Fedora is
-      enough; Windows waits for the last gate.)
+- [ ] **F-M10a-G A file while the app is open on a note.** Open the installed app on any note.
+      Then, in Files, right-click any `.md` file (for example the `teste-tamandua.md` you used
+      before) → "Open With…" → "Tamanduá (next)". Does a card "Files opened with Tamanduá (next)"
+      appear at the top right, over the note, or does nothing seem to happen? Was there a
+      permission prompt at any point, and what did it say? (Fedora is enough.)
+- [ ] **F-M10a-H The highlight colours.** In `docs/screenshots/m10a/m10a-swatches.png`, the four
+      highlights at the bottom: gold (the plain `==text==`), green, yellow and red. Approve, or say
+      what to change.
+- [ ] **F-M10a-I The tab bar's colour.** At NEXT_URL, after the update, the tab bar has the
+      sidebar's colour, and the active tab still stands out (lighter, with its gold line).
