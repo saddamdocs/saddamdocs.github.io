@@ -99,3 +99,12 @@ test('spike B probe records shortcuts that reach the page @brave', async ({ page
   await expect(page.getByTestId('reached-Alt+-')).toHaveText('yes');
   await expect(page.getByTestId('reached-Ctrl+S')).toHaveText('–');
 });
+
+test('the line under the sidebar buttons meets the line under the tab bar', async ({ page }) => {
+  await startLocal(page);
+  await newNote(page, 'Aligned');
+  const bottom = (selector: string): Promise<number> =>
+    page.locator(selector).evaluate((e) => e.getBoundingClientRect().bottom);
+  // Felipe's misalignment.png (M10a gate): the sidebar's row was 2 px taller than the tab bar.
+  expect(await bottom('.sidebar .buttons')).toBe(await bottom('.tabbar'));
+});
