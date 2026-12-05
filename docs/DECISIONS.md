@@ -523,8 +523,7 @@ vulnerabilities.
 
 All eight Fedora checks passed. Felipe approved closing the gap F4 leaves (see "Not verified" above)
 by recording in a folder's deletion what the deleting device had seen: a change to the record
-format, to be done in M3c. F-M1-10's expected window title was put back to "<note> — Tamanduá
-(next)" after an accidental edit. M3b accepted.
+format, to be done in M3c. F-M1-10's expected window title was put back to "`<note> — Tamanduá (next)`" after an accidental edit. M3b accepted.
 
 ## M3c: sync, part 3 (whole-vault flows)
 
@@ -1324,8 +1323,19 @@ Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3).
    `LaunchProbe.svelte`; checked on a stable build: no `file_handlers`, no `launchQueue` in
    `dist/`). TypeScript 6.0.3's DOM types have no `launchQueue`, so `probe/launch.ts` declares the
    few shapes it reads. Names and text appear only on screen; an error shows only its name, never
-   its message, which could hold a path. Felipe's results on Fedora and Windows are recorded here
-   at the gate; M10f builds on them or removes all of this (addendum 10).
+   its message, which could hold a path. M10f builds on this or removes all of it (addendum 10).
+
+   **Felipe's results, 5 December 2026** (`docs/reference/open_md.png`, `open_md_windows.png`).
+   On both systems "Tamanduá (next)" is listed under "Open with", the file arrives, and its whole
+   text is read: on Fedora `PLAN.md`, 221,455 bytes, 0.0 s after its window opened; on Windows a
+   230-byte file, after 0.5 s. With the app closed, Brave opens a window at the handler's address,
+   the probe page. On Fedora a second file arrived 11.6 s later in that same window, without a
+   new one: `focus-existing` is honoured there. (Its card says "opened for the file" for both,
+   because the probe decides that once per window, from the address the window opened at.)
+   Felipe expected the file to open as a note, which only M10f does; the probe only reports. Still
+   to learn from Felipe: the wording of a permission prompt, if one appeared, and whether a card
+   appeared over the notes when the app was already open on a note.
+
 3. **A1 5.5: the colours of 6.3 and 7.1 checked.** Computed in `docs/reference/addendum-1-swatches.html`
    (screenshot `docs/screenshots/m10a/m10a-swatches.png`) and by a script, WCAG 2 ratios, Tamanduá
    Light: callout body text 10.0:1 to 10.4:1 and titles 5.4:1 to 10.3:1 on their backgrounds;
@@ -1337,3 +1347,61 @@ Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3).
    to 3.7:1 on their tints, as Solarized is by design; it is outside the contrast test (7.1).
    Text on selected code and highlights (6.1), Tamanduá Light: body at least 7.5:1, muted, gold and
    red at least 3.9:1.
+
+   **Felipe, at the gate:** the 2.7:1 of checked text on a highlight is accepted (he plans to
+   change Solarized Light later). So the contrast test of 6.3 checks `#778680` at 3:1 on the page,
+   code and callout backgrounds, and leaves out highlights.
+
+4. **A1 9.1 and 9.2: the menus Felipe approved at the gate** (his answers at the end of
+   `docs/reference/addendum-1.md`). They replace the defaults of addendum 9.1 and 9.2.
+   - **The right-click menu in a note:** Format ▸, Paragraph ▸, Insert ▸; a separator; Delete
+     checked items; and, only inside a table, the table items of `Table_menu_1.png`, directly in
+     this menu, not under a "Table ▸". No Cut, Copy, Paste, Paste as plain text or Select all: the
+     clipboard part of 9.1 is not built. Ctrl+X, Ctrl+C and Ctrl+V stay, and so does
+     Shift+right-click for the browser's menu.
+   - **Format ▸** Bold, Italic, Strikethrough, Highlight ▸ (item 6), Inline code, Inline math,
+     Text colour…, Clear formatting. Comment is left out (`%%` is not supported).
+   - **Paragraph ▸** Bullet list, Numbered list, Task list; Heading 1, Heading 2, Heading 3, Body;
+     Quote, in the image's order, with a tick on the type of the cursor's line. Headings 4 to 6
+     are not in the menu; they are still typed, drawn and printed.
+   - **Insert ▸** Link, Footnote, Table, Callout ▸ (Note, Warning, Quote), Horizontal rule, Code
+     block, Math block. Link runs the existing Ctrl+K command.
+   - **Table items:** Row ▸ (Add row before, Add row after, Move up, Move down, Duplicate, Delete)
+     and Column ▸ (Add before, Add after, Move left, Move right, Align left, Align centre, Align
+     right, Duplicate, Delete) as in the images, Sort by column ▸ (A to Z, Z to A), and Delete
+     table. No "Align: None".
+   - **Icons:** menu items carry icons, Lucide's shapes (ISC licence) copied into `Icon.svelte`
+     and listed in `THIRD_PARTY_LICENSES.md`. No new dependency.
+
+5. **A1 7.1: three callout families, no icons.** Felipe's changes at the gate:
+   - The families are **Note**, **Warning** (warning, caution, attention, question, help, faq) and
+     **Quote** (quote, cite, example). The Danger family and the tip type are removed from the
+     code; Note takes note and every other type, known to Obsidian or not, so a `> [!danger]` or
+     `> [!tip]` from Obsidian is drawn as a Note titled "Danger" or "Tip". Insert ▸ Callout offers
+     only the three.
+   - **No icon.** Off the cursor's line, `[!type]` (with any `+` or `-`) is hidden and nothing
+     takes its place; the title row is the bold title alone. Section 7.1's icon mapping and the
+     print's icon are dropped.
+   - **Note in Tamanduá Light takes Solarized's scheme:** bar, title and tint in blue `#268bd2`,
+     the tint at 10%, which composites to `#E7EEF0` over the page. Body text stays `--text`. The
+     swatches show it (`docs/screenshots/m10a/m10a-swatches.png`). **Open:** that title reaches
+     3.1:1 on its tint and 2.5:1 selected, against 5.3:1 and 4.5:1 in 7.1. The swatches also
+     show a proposal, the same box with a darker blue title `#1A6699` (5.2:1, 4.1:1 selected).
+     Felipe chooses at the gate.
+   - Warning and Quote keep the values of 7.1.
+
+6. **A1 9.1: Highlight ▸ chooses the highlight's colour (Felipe's answer 2). Open.** Markdown's
+   `==text==` has one colour, gold. To store other colours, a proposal for Felipe to approve,
+   following the text colour of PLAN 4.14: one more fixed HTML pattern,
+   `<mark style="background:#rrggbb">text</mark>`, recognised in exactly that shape, drawn by a
+   decoration, validated the same way, printed by a markdown-it rule, and shown by Obsidian as a
+   coloured highlight. The submenu then holds Gold (the plain `==text==`), a few light colours,
+   and Remove highlight. Drawn translucent like every background in a note (6.1), so selections
+   show through. Built in M10e with the menu; nothing is built until Felipe approves the pattern
+   and the colours.
+
+7. **The line under the sidebar's buttons meets the tab bar's** (Felipe's `misalignment.png`).
+   The row of buttons was 43 px high with its line and the tab bar 41 px. The row is now at least
+   40 px plus its line, with the buttons centred, the tab bar's height. A narrow sidebar
+   (180 px) still wraps the buttons onto a second row; M10d's collapse button (8.3) changes that
+   row anyway. A UI test compares the two lines.
