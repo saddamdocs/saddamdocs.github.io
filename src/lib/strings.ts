@@ -185,6 +185,8 @@ export const tabs = {
     `Nothing deleted: ${String(n)} checked ${n === 1 ? 'item has' : 'items have'} unchecked items under ${n === 1 ? 'it' : 'them'}`,
   undoStale: 'The note has changed since; Ctrl+Z or History can bring the items back.',
   snapshotFailed: 'Nothing deleted: the note could not be kept in History first.',
+  /** A table could not be sorted (PLAN-ADDENDUM-1 9.2): History comes first. */
+  snapshotFailedEdit: 'Nothing changed: the note could not be kept in History first.',
   /** Addendum 8.5: the list of a pane's tabs when not all fit. */
   allTabs: 'All tabs',
   exportPdf: 'Export to PDF',
@@ -223,6 +225,65 @@ export const textColor = {
 export const calloutText = {
   /** The title a new callout starts with, selected so typing replaces it. */
   placeholderTitle: 'Title',
+} as const;
+
+/** The right-click menu in notes (PLAN-ADDENDUM-1 9.1, 9.2; DECISIONS A1 item 4). */
+export const menuText = {
+  format: 'Format',
+  paragraph: 'Paragraph',
+  insert: 'Insert',
+  bold: 'Bold',
+  italic: 'Italic',
+  strikethrough: 'Strikethrough',
+  highlight: 'Highlight',
+  highlightColors: { gold: 'Gold', green: 'Green', yellow: 'Yellow', red: 'Red' },
+  removeHighlight: 'Remove highlight',
+  inlineCode: 'Inline code',
+  inlineMath: 'Inline math',
+  textColor: 'Text colour…',
+  clearFormatting: 'Clear formatting',
+  bulletList: 'Bullet list',
+  numberedList: 'Numbered list',
+  taskList: 'Task list',
+  heading: (level: number): string => `Heading ${String(level)}`,
+  body: 'Body',
+  quote: 'Quote',
+  link: 'Link',
+  footnote: 'Footnote',
+  table: 'Table',
+  callout: 'Callout',
+  calloutFamilies: { note: 'Note', warning: 'Warning', quote: 'Quote' },
+  rule: 'Horizontal rule',
+  codeBlock: 'Code block',
+  mathBlock: 'Math block',
+  row: 'Row',
+  column: 'Column',
+  addRowBefore: 'Add row before',
+  addRowAfter: 'Add row after',
+  moveRowUp: 'Move row up',
+  moveRowDown: 'Move row down',
+  duplicateRow: 'Duplicate row',
+  deleteRow: 'Delete row',
+  addColumnBefore: 'Add column before',
+  addColumnAfter: 'Add column after',
+  moveColumnLeft: 'Move column left',
+  moveColumnRight: 'Move column right',
+  alignLeft: 'Align left',
+  alignCentre: 'Align centre',
+  alignRight: 'Align right',
+  duplicateColumn: 'Duplicate column',
+  deleteColumn: 'Delete column',
+  sortAscending: 'Sort by column (A to Z)',
+  sortDescending: 'Sort by column (Z to A)',
+  deleteTable: 'Delete table',
+  /** The menu's accessible name. */
+  label: 'Note menu',
+} as const;
+
+/** Tables (PLAN-ADDENDUM-1 9.2). */
+export const tableText = {
+  /** The header cells of a table made by Insert ▸ Table. */
+  column: (n: number): string => `Column ${String(n)}`,
 } as const;
 
 /** Texts of printing and Export to PDF (PLAN 4.11). */

@@ -5,7 +5,8 @@
  * beside the case. So the PDF cannot drift from the screen.
  *
  * A reading lists, block by block, the runs of text and their styles: `bold`, `italic`, `strike`,
- * `highlight`, `code`, `link`, `math`, `color:#rrggbb`, `footnote`, `image`, or `plain`; and the
+ * `highlight`, `code`, `link`, `math`, `color:#rrggbb`, `mark:#rrggbb`, `footnote`, `image`, or
+ * `plain`; and the
  * blocks drawn whole: `math-block`, `code-block`, `front-matter`, `rule`, and the markers
  * `task`, `task-done` and `footnote-def`, and a callout's `callout:<family>` with its
  * `callout-title` (PLAN-ADDENDUM-1 7.1). Markers are dropped, white space is collapsed, and blocks
@@ -24,6 +25,7 @@ import { normalizeLabel } from '../../src/lib/editor/linkOpening.ts';
 import { Text } from '@codemirror/state';
 import { detectCallout } from '../../src/lib/editor/livePreview/callouts.ts';
 import { colorOfTag } from '../../src/lib/editor/livePreview/parser/colorSpan.ts';
+import { backgroundOfTag } from '../../src/lib/editor/livePreview/parser/markSpan.ts';
 import { tamanduaParser } from '../../src/lib/editor/livePreview/parser/index.ts';
 import { blockMathTex } from '../../src/lib/editor/livePreview/parser/math.ts';
 import { createMarkdown, splitFrontMatter } from '../../src/lib/print/renderHtml.ts';
@@ -127,6 +129,7 @@ const MARKS = new Set([
   'LinkLabel',
   'LinkTitle',
   'ColorTag',
+  'MarkTag',
   'InlineMathMark',
   'TableDelimiter',
 ]);
@@ -172,6 +175,10 @@ function editorReading(text: string): string {
         const tag = child.getChild('ColorTag');
         const color = tag === null ? null : colorOfTag(slice(tag.from, tag.to));
         inline(child, child.from, child.to, [...styles, `color:${color ?? '?'}`]);
+      } else if (name === 'MarkSpan') {
+        const tag = child.getChild('MarkTag');
+        const mark = tag === null ? null : backgroundOfTag(slice(tag.from, tag.to));
+        inline(child, child.from, child.to, [...styles, `mark:${mark ?? '?'}`]);
       } else if (name === 'Link') {
         const marks = child.getChildren('LinkMark');
         const url = child.getChild('URL');
@@ -297,7 +304,9 @@ function printReading(text: string): string {
       const open = /^(.*)_open$/.exec(type)?.[1];
       const close = /^(.*)_close$/.exec(type)?.[1];
       if (open === 'color') styles.push(`color:${String((token.meta as { color: string }).color)}`);
-      else if (open !== undefined && TOKEN_STYLE[open] !== undefined)
+      else if (open === 'mark_span') {
+        styles.push(`mark:${String((token.meta as { background: string }).background)}`);
+      } else if (open !== undefined && TOKEN_STYLE[open] !== undefined)
         styles.push(TOKEN_STYLE[open]);
       else if (close !== undefined) styles.pop();
       else if (type === 'text' || type === 'html_inline') reading.run(styles, token.content);

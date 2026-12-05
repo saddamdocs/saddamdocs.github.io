@@ -8,27 +8,37 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { newNote, startLocal, treeRow } from '../support/app.ts';
 
-test("context menus: the app's own on the tree, the browser's in the editor", async ({ page }) => {
+test("context menus: the app's own on the tree and in notes; Shift keeps the browser's in notes", async ({
+  page,
+}) => {
+  // PLAN 5.10 left the editor's menu to the browser; PLAN-ADDENDUM-1 9.1 gives notes Tamanduá's
+  // menu and keeps the browser's (with its spelling suggestions) on Shift+right-click.
   await startLocal(page);
   await newNote(page, 'Menu test');
-  const prevented = (selector: string): Promise<boolean> =>
+  const prevented = (selector: string, shiftKey = false): Promise<boolean> =>
     page
       .locator(selector)
       .first()
-      .evaluate((el) => {
+      .evaluate((el, shift) => {
         const event = new MouseEvent('contextmenu', {
           bubbles: true,
           cancelable: true,
+          button: 2,
+          shiftKey: shift,
           clientX: 50,
           clientY: 50,
         });
         el.dispatchEvent(event);
         return event.defaultPrevented;
-      });
+      }, shiftKey);
   expect(await prevented('[role="treeitem"]')).toBe(true);
   await expect(page.getByTestId('context-menu')).toBeVisible();
   await page.keyboard.press('Escape');
-  expect(await prevented('.cm-content')).toBe(false);
+  expect(await prevented('.cm-content', true)).toBe(false);
+  await expect(page.getByTestId('context-menu')).toHaveCount(0);
+  expect(await prevented('.cm-content')).toBe(true);
+  await expect(page.getByTestId('context-menu')).toBeVisible();
+  await page.keyboard.press('Escape');
   expect(await prevented('[role="tab"]')).toBe(true);
 });
 

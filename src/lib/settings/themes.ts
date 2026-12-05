@@ -234,6 +234,42 @@ export const TEXT_COLORS: readonly { readonly id: TextColorId; readonly hex: str
   { id: 'green', hex: '#859900' },
 ];
 
+/** The colours of Format ▸ Highlight (DECISIONS A1 item 6). */
+export type HighlightColorId = 'gold' | 'green' | 'yellow' | 'red';
+
+/**
+ * The highlight colours (PLAN-ADDENDUM-1 9.1, DECISIONS A1 item 6). `stored` is the colour as it
+ * looks over Tamanduá Light's page, written into the note (gold is `==text==` instead, and its
+ * stored value is `--highlight`'s); `drawn` is its translucent form, which the editor draws so a
+ * selection shows through it (6.1). Every text colour of the contrast test keeps 4.5:1 on all four.
+ * They are stored in notes as they are and do not follow the theme.
+ */
+export const HIGHLIGHT_COLORS: readonly {
+  readonly id: HighlightColorId;
+  readonly stored: string;
+  readonly drawn: string;
+}[] = [
+  { id: 'gold', stored: '#f1d7a9', drawn: '#E0A43A66' },
+  { id: 'green', stored: '#d8e1cd', drawn: '#6B9A5B40' },
+  { id: 'yellow', stored: '#f4e6a9', drawn: '#E8C93A66' },
+  { id: 'red', stored: '#f2dacf', drawn: '#D06A5038' },
+];
+
+/** The alpha of a coloured highlight whose colour is not one of `HIGHLIGHT_COLORS`: 40%. */
+const OTHER_HIGHLIGHT_ALPHA = '66';
+
+/**
+ * How the editor draws a coloured highlight's background: the translucent form of a known colour,
+ * or any other six-digit colour at 40% (DECISIONS A1 item 6).
+ *
+ * @param stored - The colour of the `<mark>`, as `#rrggbb`.
+ * @returns The colour to draw, as `#RRGGBBAA`.
+ */
+export function highlightDrawColor(stored: string): string {
+  const known = HIGHLIGHT_COLORS.find((c) => c.stored === stored.toLowerCase());
+  return known?.drawn ?? `${stored}${OTHER_HIGHLIGHT_ALPHA}`;
+}
+
 /**
  * Writes a theme's variables onto an element's inline style, as `--<name>`.
  *
