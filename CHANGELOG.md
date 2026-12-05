@@ -3,6 +3,24 @@
 Every release of the stable channel, newest first. Each entry gives the schema version of PLAN 5.3:
 an older release is safe to put back only if its schema version is the same as the current one.
 
+## 0.6.0 (M10: math, text colour and PDF)
+
+Schema version: 1, as in 0.5.0 and every release before it, so all are safe to put back. No change
+to the database rules.
+
+- Math: `$...$` inside a line and `$$...$$` on lines of their own are drawn as formulas, also in
+  tables. Put the cursor in one to edit its source. A formula that cannot be read shows its source
+  in red; hover it for the reason. Prices such as `$5 and $10` stay text. Formulas work offline.
+- Text colour: select text and pick a colour with the button at the right of the tab bar, or
+  Alt+T. The palette has the eight Solarized colours, a field for any other colour (`268bd2`) and
+  "Remove colour". It colours line by line and Ctrl+Z undoes it in one step. The note keeps it as
+  `<span style="color:#rrggbb">`.
+- Export to PDF: Ctrl+P, or "Export to PDF" in a tab's right-click menu, opens the print dialog
+  with only the note: A4, in Tamanduá Light's colours whatever the theme, with its formulas,
+  coloured code, task boxes, tables, images and footnotes. Pick "Save as PDF"; the file is named
+  after the note.
+- A tall formula inside a line (a fraction) makes its line a little taller while its source shows.
+
 ## 0.5.0 (M9: calendar)
 
 Schema version: 1, as in 0.4.0 and every release before it, so all are safe to put back. No change
