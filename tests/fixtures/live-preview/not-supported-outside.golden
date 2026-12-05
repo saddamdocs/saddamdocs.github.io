@@ -1,2 +1,5 @@
 hide 3:0-3:2 "> "
-line 3 .cm-lp-quote
+hide 3:2-3:10 "[!note] "
+mark 3:10-3:17 .cm-lp-callout-title cm-lp-callout-title-note "callout"
+-- boxes --
+box 3:0-3:17 .cm-lp-callout cm-lp-callout-note depth 0
