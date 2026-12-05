@@ -765,7 +765,7 @@ expect are in `docs/screenshots/m10c/`.
 - [x] **F-M10c-7 In Obsidian.** Open the same note in Obsidian (export the vault, or copy the
       Markdown): the callouts are callouts there too. (Whether Obsidian draws `\ce` depends on its
       own math setup; that part is for information only.)
-- [ ] **F-M10c-8 A formula in a callout (the gate's fix, checked at the M10d gate).** In the sample
+- [x] **F-M10c-8 A formula in a callout (the gate's fix, checked at the M10d gate).** In the sample
       note's first callout, the reaction is drawn once, with no `$$\ce{…}$$` line above it. Click
       into it: the source shows, the formula stays drawn below it, and the box does not move. A
       formula in a plain quote still shows its source above the formula, as since M10.
@@ -782,7 +782,7 @@ gate too.
 
 ### Fedora
 
-- [ ] **F-M10d-1 Delete checked items.** In a note, write a few tasks: some ticked, one ticked with
+- [x] **F-M10d-1 Delete checked items.** In a note, write a few tasks: some ticked, one ticked with
       an unticked task under it, and a numbered list of tasks 1, 2, 3 with the middle one ticked.
       The first button at the right end of the tab bar (a box with a tick and a cross) says "Delete
       checked items (n)" when you hover over it. Click it: the ticked tasks go, the one with an
@@ -790,38 +790,38 @@ gate too.
       snackbar says how many went and how many were kept. Click Undo: everything is back. Do it
       again and press Ctrl+Z instead: everything is back in one step. Right-click the tab → History:
       the newest entry is the text from before. In a note with no ticked tasks, the button is grey.
-- [ ] **F-M10d-2 The sidebar collapses.** The button at the right end of the sidebar's row of
+- [x] **F-M10d-2 The sidebar collapses.** The button at the right end of the sidebar's row of
       buttons collapses it to a narrow bar with one button. Hover over that button: "Show sidebar
       (`Ctrl+\`)". Click it: the sidebar comes back at the width it had. `Ctrl+\` both ways. Collapse it
       and reload: it stays collapsed. With it collapsed, Ctrl+Shift+F opens it on the search; New
       note, Calendar (Alt+C) and Settings work without opening it.
-- [ ] **F-M10d-3 The tree.** The names in the tree are a little smaller than before. In a folder two
+- [x] **F-M10d-3 The tree.** The names in the tree are a little smaller than before. In a folder two
       levels deep, hover over a note and select it: the background starts just left of the item's
       icon, not at the sidebar's edge, and the gold bar of the selected note sits at that edge.
       Notes at the top level look as before. Drag a note over a folder: the outline follows the same
       rule.
-- [ ] **F-M10d-4 Many tabs.** Open about 25 notes in one pane. Tabs shrink, then the row scrolls
+- [x] **F-M10d-4 Many tabs.** Open about 25 notes in one pane. Tabs shrink, then the row scrolls
       sideways; the wheel over the row scrolls it. The active tab is always fully visible: step
       through all of them with Alt+PageDown, and resize the window or split the pane. The ⌄ button
       ("All tabs") at the right lists every tab with the active one ticked; Up, Down and Enter pick
       one. Close tabs until all fit: the ⌄ button goes. The + and the three buttons at the right
       never cover a tab.
-- [ ] **F-M10d-5 The note's title.** Every note shows its name above the text, as large as a level-1
+- [x] **F-M10d-5 The note's title.** Every note shows its name above the text, as large as a level-1
       heading, in live preview and in source mode (Ctrl+E). Click it, change the name and press
       Enter: the tree, the tab and the window's title follow, and the cursor goes to the start of
       the text. Try a name with `/`: the reason shows under the title in red and the field stays
       open; press Escape: the old name is back. Select part of the title: the selection is gold.
       Ctrl+A in the text does not select the title; the word count and Ctrl+F do not see it.
-- [ ] **F-M10d-6 New notes and the setting.** Alt+N, or the new-note button: the new note opens with
+- [x] **F-M10d-6 New notes and the setting.** Alt+N, or the new-note button: the new note opens with
       "Untitled" selected in its title; type a name and press Enter, then type the text. Settings →
       Editor → turn off "Show note title": the titles go, and a new note is named in the tree as
       before. Turn it back on.
-- [ ] **F-M10d-7 The PDF.** Ctrl+P → "Save as PDF": the page starts with the note's name as a large
+- [x] **F-M10d-7 The PDF.** Ctrl+P → "Save as PDF": the page starts with the note's name as a large
       heading. With "Show note title" off, it does not.
-- [ ] **F-M10d-8 On your other device.** Rename an open note on one device: on the other, with the
+- [x] **F-M10d-8 On your other device.** Rename an open note on one device: on the other, with the
       same note open, the title changes too. Turn "Show note title" off on one device: it goes off on
       the other.
 
 ### Windows (at the addendum's last gate)
 
-- [ ] **W-M10d-1** F-M10d-2, F-M10d-4 and F-M10d-5 in the installed window on Windows.
+- [x] **W-M10d-1** F-M10d-2, F-M10d-4 and F-M10d-5 in the installed window on Windows.
