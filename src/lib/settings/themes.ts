@@ -17,6 +17,7 @@ export type ThemeVariable =
   | 'paper'
   | 'sidebar'
   | 'panel'
+  | 'panel-note'
   | 'hover'
   | 'border'
   | 'text'
@@ -58,6 +59,8 @@ export const TAMANDUA_LIGHT: Theme = {
   sidebar: '#F8F1E5',
   /** Tab bar, status bar, code blocks, inline code. The icon's cream; also the manifest theme colour. */
   panel: '#F2E6CF',
+  /** Spike A1: --panel inside notes, translucent: #D4AD63 at 25% over paper gives #F2E6CF. */
+  'panel-note': '#D4AD6340',
   /** Hovered and selected rows in the tree and in menus. The icon's light cream. */
   hover: '#E9DCC3',
   /** Dividers, the pane divider, scrollbar thumbs. The icon's shaded cream. */
@@ -85,7 +88,7 @@ export const TAMANDUA_LIGHT: Theme = {
   /** Selected text. Gold at 35% over paper. */
   selection: '#F2DBB2',
   /** `==highlighted==` text. Gold at 40% over paper. */
-  highlight: '#F1D7A9',
+  highlight: '#E0A43A66',
   /** Errors, failed saves, formulas KaTeX cannot parse. */
   danger: '#A23B2A',
   /** Keywords and tags in code: bold `--heading` (PLAN 4.9, "Code colours"). */
@@ -113,6 +116,8 @@ export const SOLARIZED_LIGHT: Theme = {
   sidebar: '#eee8d5',
   /** base2. */
   panel: '#eee8d5',
+  /** Spike A1: #c1beab at 25% over #fdf6e3 gives #eee8d5. */
+  'panel-note': '#C1BEAB40',
   /** base2 with 10% base01. */
   hover: '#DFDCCB',
   /** base2 with 25% base1. */
@@ -136,7 +141,7 @@ export const SOLARIZED_LIGHT: Theme = {
   /** Selected text. */
   selection: '#F3D9A8',
   /** `==highlighted==` text. */
-  highlight: '#F1D59F',
+  highlight: '#E0A43A66',
   /** Errors, shared. */
   danger: '#A23B2A',
   /** Code colours (PLAN 4.9): keywords green. */

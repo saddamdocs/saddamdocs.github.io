@@ -68,7 +68,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-code': {
     fontFamily: 'var(--font-mono)',
     fontSize: `${String(CODE_SIZE_EM)}em`,
-    backgroundColor: 'var(--panel)',
+    backgroundColor: 'var(--panel-note)',
     borderRadius: '3px',
   },
   '.cm-lp-link': {
@@ -160,7 +160,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-codeblock': {
     fontFamily: 'var(--font-mono)',
     fontSize: `${String(CODE_SIZE_EM)}em`,
-    backgroundColor: 'var(--panel)',
+    backgroundColor: 'var(--panel-note)',
     paddingInline: '12px',
   },
   '.cm-lp-codeblock-first': {
@@ -216,7 +216,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-table th': {
     fontWeight: '700',
     color: 'var(--heading)',
-    backgroundColor: 'var(--panel)',
+    backgroundColor: 'var(--panel-note)',
   },
   // Math (PLAN 4.10): KaTeX's own sizes; the source while KaTeX loads, red when it cannot be read.
   '.cm-lp-math': { color: 'var(--text)' },
