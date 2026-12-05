@@ -20,6 +20,7 @@ import type { EditorState } from '@codemirror/state';
 import { WidgetType } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { externalHref, linkDestination } from '../../linkOpening.ts';
+import { releaseSideScroll, sideScroll } from './sideScroll.ts';
 import { MathWidget } from './math.ts';
 import { colorOfTag } from '../parser/colorSpan.ts';
 
@@ -328,7 +329,13 @@ export class TableWidget extends WidgetType {
       row.forEach((cell, i) => fill(tr.insertCell(), cell, i));
     }
     wrap.append(table);
-    return wrap;
+    // PLAN-ADDENDUM-1 7.3: a table wider than the column scrolls in its own box.
+    return sideScroll(wrap, this.key);
+  }
+
+  /** Stops watching the box's size. */
+  override destroy(dom: HTMLElement): void {
+    releaseSideScroll(dom);
   }
 
   /** Clicks reach the editor, which puts the cursor in the clicked cell (`blocks.ts`). */
