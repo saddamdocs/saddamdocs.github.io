@@ -75,14 +75,14 @@ function htmlPlaceholders(values: Readonly<Record<string, string>>): Plugin {
   };
 }
 
-/** Virtual module that stands in for the probe page in stable builds. */
+/** Virtual module that stands in for the probe pages in stable builds. */
 const PROBE_STUB = '\0tamandua-probe-stub';
 
 /**
- * Leaves the spike B and D probe page out of stable builds (PLAN 7, M0: "on the next channel
- * only"). App.svelte already skips the probe there at run time, but the bundler still emits the
- * dynamically imported chunk, and Workbox would precache it. This plugin resolves the import to an
- * empty module instead.
+ * Leaves the spike B and D probe page, and the file-opening probe of PLAN-ADDENDUM-1 5.3, out of
+ * stable builds (PLAN 7, M0: "on the next channel only"). App.svelte already skips them there at
+ * run time, but the bundler still emits the dynamically imported chunks, and Workbox would
+ * precache them. This plugin resolves the imports to an empty module instead.
  *
  * @param enabled - True for stable builds.
  * @returns A Vite plugin.
@@ -92,7 +92,7 @@ function stubProbe(enabled: boolean): Plugin {
     name: 'tamandua-stub-probe',
     enforce: 'pre',
     resolveId(source) {
-      return enabled && source.endsWith('/probe/Probe.svelte') ? PROBE_STUB : null;
+      return enabled && /\/probe\/(?:Launch)?Probe\.svelte$/.test(source) ? PROBE_STUB : null;
     },
     load(id) {
       return id === PROBE_STUB ? 'export default null;' : null;
@@ -231,6 +231,21 @@ export default defineConfig(({ mode }) => {
           // PLAN 4.16: the tab bar's cream, so an installed window's title bar blends in.
           theme_color: TAMANDUA_LIGHT.panel,
           background_color: TAMANDUA_LIGHT.paper,
+          // Spike A1 5.3 (PLAN-ADDENDUM-1): the next app offers to open Markdown files, and hands
+          // a file to an open window rather than opening a second one. Next channel only: the
+          // stable app gets file handling only if M10f builds it. Chromium resets the user's
+          // permission whenever `file_handlers` changes, so it is not changed casually.
+          ...(channelName === 'next'
+            ? {
+                file_handlers: [
+                  {
+                    action: '/?probe=files',
+                    accept: { 'text/markdown': ['.md', '.markdown'] },
+                  },
+                ],
+                launch_handler: { client_mode: ['focus-existing', 'auto'] },
+              }
+            : {}),
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
             { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
