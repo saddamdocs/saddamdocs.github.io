@@ -1,8 +1,8 @@
 /**
  * M10d UI tests of "Delete checked items" (PLAN-ADDENDUM-1 8.1, 8.2): the button sits left of Text
  * colour and Split, counts the checked tasks in its tooltip, is disabled when there are none or
- * the tab is not a note; deleting is one edit (Ctrl+Z restores everything), History has the text
- * from before, and the snackbar says what went and what was kept, with Undo.
+ * the tab is not a note; deleting is one edit (Ctrl+Z restores everything, and only that),
+ * History has the text from before, and the snackbar says what went and what was kept, with Undo.
  *
  * Talks to: the app at `vite preview` (Playwright's `webServer`), `tests/support/`.
  */
@@ -85,6 +85,21 @@ test('deleting is one edit, with History first and an Undo (8.2)', async ({ page
   await page.getByRole('tab').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'History' }).click();
   await expect(page.getByTestId('history')).toContainText('after editing');
+});
+
+test('typing just before deleting stays when the deletion is undone (8.2)', async ({ page }) => {
+  await taskNote(page);
+  await expect(button(page)).toBeEnabled();
+  // A key typed in a line that goes, then the button at once: inside the history's 500 ms
+  // window, where CodeMirror joins a "delete" event to the edit it touches.
+  const milk = NOTE.indexOf('milk') + 'milk'.length;
+  await setText(page, NOTE, milk);
+  await page.waitForTimeout(600);
+  await page.keyboard.type('!');
+  await button(page).click();
+  await expect.poll(() => editorText(page)).toBe(AFTER);
+  await page.locator('.cm-content').press('Control+z');
+  await expect.poll(() => editorText(page)).toBe(NOTE.replace('milk', 'milk!'));
 });
 
 test('disabled with no checked tasks, and on the Calendar (8.2)', async ({ page }) => {

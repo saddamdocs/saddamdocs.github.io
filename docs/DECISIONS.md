@@ -1600,7 +1600,9 @@ gate. Tagged `m10c` after the fix, as Felipe asked: "After fix, proceed to miles
    A new reason would change the stored data's format (addendum 3). `vault.snapshot(…, 'idle',
 true)` skips the 10-minute rule. If the snapshot cannot be written, nothing is deleted and the
    snackbar says so. The deletion is one transaction (`userEvent` `delete.checked`), so Ctrl+Z
-   restores it in one step. The snackbar's Undo runs that undo only while the note's text is still
+   restores it in one step. It carries `isolateHistory.of('full')`: CodeMirror's history joins a
+   `delete` event to an edit it touches within 500 ms, so a key typed in a checked line just before
+   the click would otherwise be undone with it (seen in CI; a UI test now fails without it). The snackbar's Undo runs that undo only while the note's text is still
    the one the deletion left; after any other change it says it can no longer undo, and Ctrl+Z
    remains.
 3. **A1 8.2: what counts and what goes.** `editor/tasks.ts` walks the Markdown syntax tree (lists in

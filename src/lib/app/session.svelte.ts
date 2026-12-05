@@ -41,7 +41,7 @@ import { Today } from '../calendar/today.svelte.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
 import { countWords } from '../editor/words.ts';
 import { countCheckedTasks, deleteCheckedTasks } from '../editor/tasks.ts';
-import { undo } from '@codemirror/commands';
+import { isolateHistory, undo } from '@codemirror/commands';
 import { runCommand } from '../commands/registry.ts';
 import { CLEAN, type SaveState } from '../autosave/machine.ts';
 import {
@@ -1531,7 +1531,14 @@ export class Session {
     // The note may have changed while the snapshot was written: count again on what is there now.
     const now = deleteCheckedTasks(view.state);
     if (now.deleted === 0) return;
-    view.dispatch({ changes: now.changes, userEvent: 'delete.checked', scrollIntoView: false });
+    // Its own step in the history, never joined to the typing just before or after it: Ctrl+Z
+    // and the snackbar's Undo restore exactly what it took (A1 8.2).
+    view.dispatch({
+      changes: now.changes,
+      userEvent: 'delete.checked',
+      annotations: isolateHistory.of('full'),
+      scrollIntoView: false,
+    });
     const after = view.state.doc;
     this.setNoteStatus(id, { checked: countCheckedTasks(view.state) });
     const text =
