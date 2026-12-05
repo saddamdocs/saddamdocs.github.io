@@ -1,8 +1,10 @@
 <!--
   @component
   The app's own right-click menu (PLAN 5.10, "Context menus"), used on the tree, the tabs and the
-  Trash. The editor keeps the browser's menu. Opens at the pointer, stays inside the window, and
-  works from the keyboard: Up and Down move, Enter runs, Escape closes.
+  Trash, and as the tab bar's "All tabs" list (PLAN-ADDENDUM-1 8.5). The editor keeps the
+  browser's menu. Opens at the pointer, stays inside the window, and works from the keyboard: Up
+  and Down move, Enter runs, Escape closes. An entry marked `checked` (the active tab) shows a mark
+  and takes the focus when the menu opens.
 
   Talks to: nothing; the parent passes the entries and closes it.
 -->
@@ -13,6 +15,8 @@
     readonly run: () => void;
     readonly danger?: boolean;
     readonly disabled?: boolean;
+    /** The current choice among the entries, marked (the active tab of "All tabs"). */
+    readonly checked?: boolean;
   } | null;
 </script>
 
@@ -42,7 +46,10 @@
       const rect = menu.getBoundingClientRect();
       left = Math.max(4, Math.min(x, window.innerWidth - rect.width - 4));
       top = Math.max(4, Math.min(y, window.innerHeight - rect.height - 4));
-      menu.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+      (
+        menu.querySelector<HTMLButtonElement>('button[aria-checked="true"]') ??
+        menu.querySelector<HTMLButtonElement>('button:not(:disabled)')
+      )?.focus();
     });
   });
 
@@ -89,15 +96,19 @@
     {:else}
       <button
         type="button"
-        role="menuitem"
+        role={entry.checked === undefined ? 'menuitem' : 'menuitemradio'}
+        aria-checked={entry.checked}
         class:danger={entry.danger}
         disabled={entry.disabled}
+        title={entry.checked === undefined ? undefined : entry.label}
         onclick={() => {
           onClose();
           entry.run();
         }}
       >
-        {entry.label}
+        {#if entry.checked !== undefined}<span class="mark">
+            {entry.checked ? '✓' : ''}
+          </span>{/if}<span class="text">{entry.label}</span>
       </button>
     {/if}
   {/each}
@@ -118,8 +129,9 @@
     user-select: none;
   }
   button {
-    display: block;
+    display: flex;
     width: 100%;
+    max-width: 360px;
     padding: 5px 10px;
     border: none;
     border-radius: 4px;
@@ -137,6 +149,16 @@
   }
   .danger {
     color: var(--danger);
+  }
+  .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mark {
+    flex: none;
+    width: 1.2em;
+    color: var(--accent-text);
   }
   hr {
     border: none;

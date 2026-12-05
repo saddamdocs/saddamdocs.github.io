@@ -1583,3 +1583,87 @@ replaces its lines when the cursor is away, like a formula at the start of a lin
 (`blockMathReplaced` in `livePreview/blocks.ts`). Plain quotes and list items are unchanged. Golden
 cases and a UI test, which fails without the fix; F-M10c-8 is Felipe's check of it, at the M10d
 gate. Tagged `m10c` after the fix, as Felipe asked: "After fix, proceed to milestone M10d".
+
+## Addendum 1, M10d: sidebar, tree, tabs and the note title
+
+### Decisions
+
+1. **A1 8.1: the command registry.** `src/lib/commands/registry.ts` holds one table of the actions
+   the tab bar and the shortcuts share: `delete-checked`, `text-color`, `toggle-split` and
+   `toggle-sidebar`. Each entry has an id, a label and a tooltip from `strings.ts` (functions of
+   the context, since some carry a count or a state), its shortcut if any, `isEnabled(context)` and
+   `run(context)`. The context is the session, the pane and whether the keyboard started it. The
+   tab bar's buttons, the collapsed sidebar's button and the shortcuts `Ctrl+\`, Alt+T and the split
+   shortcut call `runCommand`; M10e's menus will too. Other shortcuts keep their own code in
+   `shortcuts.ts` for now and move to the registry as the menus need them.
+2. **A1 8.2: the History snapshot before "Delete checked items" reuses the reason `idle`, forced.**
+   A new reason would change the stored data's format (addendum 3). `vault.snapshot(…, 'idle',
+true)` skips the 10-minute rule. If the snapshot cannot be written, nothing is deleted and the
+   snackbar says so. The deletion is one transaction (`userEvent` `delete.checked`), so Ctrl+Z
+   restores it in one step. It carries `isolateHistory.of('full')`: CodeMirror's history joins a
+   `delete` event to an edit it touches within 500 ms, so a key typed in a checked line just before
+   the click would otherwise be undone with it (seen in CI; a UI test now fails without it). The snackbar's Undo runs that undo only while the note's text is still
+   the one the deletion left; after any other change it says it can no longer undo, and Ctrl+Z
+   remains.
+3. **A1 8.2: what counts and what goes.** `editor/tasks.ts` walks the Markdown syntax tree (lists in
+   the document, quotes, callouts and list items; never code, front matter or math). A list item
+   is a checked task when its `Task` starts with `[x]` or `[X]`. It goes with its whole extent
+   unless an unchecked task lies anywhere under it; then it stays with all it holds, and the
+   checked items under it are judged one by one. Tidying: whole lines go with their line breaks; a
+   blank line left next to another blank goes too, as do blank lines the deletion leaves at the
+   start or end of the note; at the note's end the line break before the deleted run goes. A
+   numbered list is renumbered from its first number only when its numbers ran 1, 2, 3 without a
+   gap.
+4. **A1 8.2: the count follows typing, not every key.** The button's count is taken with the word
+   count, `WORD_COUNT_DELAY_MS` after typing pauses, with a parse budget of
+   `CHECKED_COUNT_PARSE_BUDGET_MS` (100 ms); deleting parses the whole note first, up to
+   `DELETE_CHECKED_PARSE_BUDGET_MS` (2 s). Both are in `config.ts`.
+5. **A1 8.3: collapsing reuses `sidebarVisible`.** The workspace's `sidebarVisible: false` now means
+   "collapsed to the bar", so a stored workspace needs no migration and the width stays as it
+   was. Collapsing has no animation: the addendum allows up to 150 ms, and none at all is the
+   simplest way to meet the reduced-motion rule.
+6. **A1 8.4: root rows keep their full width.** The highlight starts 4 px left of the chevron or
+   icon at depth 1 and below; at the root it starts at the row's left edge, as before, as the
+   addendum's "Items at the root look as they do now" asks. The highlight, the drop outline and the
+   keyboard's focus ring are drawn on the row's `::after`, the gold bar on its `::before`.
+7. **A1 8.5: tabs are border-box, "All tabs" is the context menu.** A tab is `flex: 0 1 200px` with
+   `box-sizing: border-box`, so `--tab-min-width` (96 px) is the width drawn, padding and border
+   included. The "All tabs" list is the app's `ContextMenu`, which gained `checked` entries
+   (`menuitemradio`, a ✓, the checked entry focused on opening), so its keys are the menus' keys.
+   The row scrolls the active tab into view after any change of tabs, names or size, and the
+   wheel scrolls it sideways.
+8. **A1 8.6: the title is a block widget, not an element above the editor.** The trial of an
+   element above the content stopped at the layout: `.cm-scroller` lays its children out in a
+   row, so an element above `.cm-content` would mean moving the scroll container or styling
+   CodeMirror's own layout. The block widget (`editor/noteTitle.ts`), at position 0 from a state
+   field, sits in the content column, so "Readable line width", scrolling and the text's left edge
+   come for free. Its field is a `<textarea>` with `field-sizing: content`, so a long name wraps
+   like a heading. `ignoreEvent()` returns true: CodeMirror 6.43.15 leaves typing and clicks in it
+   alone. Checked, as the addendum asks:
+   - a selection in the field shows, in `--selection`: CodeMirror gives a focused element in its
+     content the system's Highlight with `!important`, so the title's theme overrides it (a UI
+     test checks the colour and fails without the rule);
+   - scroll positions restore (the existing tests pass with the title on);
+   - find and Ctrl+A see only the text, and the word count is unchanged (UI test);
+   - the image height tests pass, because the title is one block before line 1 with an estimated
+     height of 64 px that CodeMirror replaces once it is measured.
+
+   A rename made elsewhere updates the field unless it has the focus; then the name typed there is
+   committed when the field is left, and the state's name is used for "nothing changed" and for
+   restoring.
+
+9. **A1 8.6: the setting `showNoteTitle`**, on by default, is part of the synced settings item like
+   the other editor settings; an item without the key reads as on. v0.6.0 keeps the key and writes it back unchanged, as with `strikeCheckedItems` (M10b, item 4); a unit test covers the default and a rewrite. While it is on, a new
+   note (the button, Alt+N, the tab bar's +) opens with its title focused and "Untitled" selected,
+   and a collapsed sidebar stays collapsed; while it is off, the name is typed in the tree as
+   before. The PDF starts with an `<h1 class="note-title">` (the name escaped) before the front
+   matter.
+
+### Deviations
+
+None.
+
+### Typing budget (PLAN 8), measured on 5 December 2026
+
+The 10,000-line note, live preview, 150 key presses per place, with the title shown. Work p95:
+10.8 ms at the start, 9.8 ms in the middle, 10.9 ms at the end, within the 16 ms budget.

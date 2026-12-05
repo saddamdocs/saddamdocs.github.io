@@ -91,6 +91,11 @@ export const sidebar = {
   vaultName: 'Notes',
   emptyVault: 'No notes yet. Create one with the first button above.',
   resize: 'Resize the sidebar',
+  /** PLAN-ADDENDUM-1 8.3: the sidebar collapses to a bar. */
+  collapse: 'Collapse sidebar (Ctrl+\\)',
+  expand: 'Show sidebar (Ctrl+\\)',
+  expandLabel: 'Expand sidebar',
+  collapseLabel: 'Collapse sidebar',
   tree: 'Notes and folders',
   openInNewTab: 'Open in new tab',
   rename: 'Rename',
@@ -168,10 +173,29 @@ export const tabs = {
   moveToRight: 'Move to the right pane',
   textColor: 'Text colour (Alt+T)',
   textColorNoSelection: 'Text colour (Alt+T): select some text first',
+  /** PLAN-ADDENDUM-1 8.2: the button's name, and its tooltip with the count. */
+  deleteChecked: 'Delete checked items',
+  deleteCheckedCount: (n: number): string => `Delete checked items (${String(n)})`,
+  deleteCheckedNone: 'Delete checked items: this note has none',
+  deletedChecked: (n: number): string =>
+    `Deleted ${String(n)} checked ${n === 1 ? 'item' : 'items'}`,
+  keptChecked: (n: number): string =>
+    `${String(n)} kept because ${n === 1 ? 'it has' : 'they have'} unchecked items under ${n === 1 ? 'it' : 'them'}`,
+  nothingToDelete: (n: number): string =>
+    `Nothing deleted: ${String(n)} checked ${n === 1 ? 'item has' : 'items have'} unchecked items under ${n === 1 ? 'it' : 'them'}`,
+  undoStale: 'The note has changed since; Ctrl+Z or History can bring the items back.',
+  snapshotFailed: 'Nothing deleted: the note could not be kept in History first.',
+  /** Addendum 8.5: the list of a pane's tabs when not all fit. */
+  allTabs: 'All tabs',
   exportPdf: 'Export to PDF',
   leftPane: 'Left pane',
   rightPane: 'Right pane',
   divider: 'Resize the panes',
+} as const;
+
+/** Texts of the note's title above its text (PLAN-ADDENDUM-1 8.6). */
+export const noteTitleText = {
+  label: 'Note title',
 } as const;
 
 /** Texts of the text colour palette (PLAN 4.14). */
@@ -419,6 +443,9 @@ export const settingsText = {
     'A click on a note opens a new tab; Ctrl+click then opens it in the current tab.',
   strikeChecked: 'Strike through checked items',
   strikeCheckedHint: 'Checked tasks are already lighter; this also draws a line through them.',
+  showNoteTitle: 'Show note title',
+  showNoteTitleHint:
+    'The note’s name above its text, where it can be renamed, and at the top of the PDF.',
   confirmDelete: 'Confirm before deleting forever',
   confirmDeleteHint: 'Asks before "Delete forever" and "Empty Trash".',
   trashSection: 'Trash',

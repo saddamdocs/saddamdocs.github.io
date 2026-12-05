@@ -251,3 +251,17 @@ export const PRINT_FONT_SIZE_PT = 11;
  * Range: 1,000 to 30,000.
  */
 export const PRINT_WAIT_MS = 10_000;
+
+/**
+ * How long the full parse may take before "Delete checked items" acts, in ms (PLAN-ADDENDUM-1
+ * 8.2). A note is parsed in far less; past it, only the parsed part is considered. Range: 500 ms
+ * to 5 s.
+ */
+export const DELETE_CHECKED_PARSE_BUDGET_MS = 2000;
+
+/**
+ * How long the parse may take when the checked tasks are counted for the button's tooltip, in ms
+ * (PLAN-ADDENDUM-1 8.2); past it, the parsed part is counted. Runs after typing pauses, so it must
+ * stay well under a frame's budget times a few. Range: 20 to 200 ms.
+ */
+export const CHECKED_COUNT_PARSE_BUDGET_MS = 100;
