@@ -1310,3 +1310,30 @@ Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3).
    opaque line or mark background inside `.cm-content` paints over it. Solarized's selected code
    looks greyer than Tamanduá's (`#e6d2a9`), because its tint is grey; M10b may pick a warmer
    tint with the same composite if Felipe prefers.
+
+2. **A1 spike 5.3: how the next app takes files.** The next channel's manifest (and the emulator
+   build's, which is next) declares `file_handlers` for `text/markdown`, `.md` and `.markdown`,
+   with the action `/?probe=files`, and `launch_handler: {client_mode: ['focus-existing',
+'auto']}`. The action leads to the probe page, which takes no lock, so a second window cannot
+   disturb the open one. `focus-existing` is what M10f would want: the open window receives the
+   files without reloading; `auto` follows for a browser that does not know it. To see whether
+   Brave honours it, the consumer of `launchQueue` is installed in every page of the next app, not
+   only the probe page (`LaunchProbe.svelte`, loaded by `App.svelte`): the card it shows says
+   whether the window was opened for the file or was already open. Stable builds have neither the
+   manifest entries nor the code (the probe stub of `vite.config.ts` now also covers
+   `LaunchProbe.svelte`; checked on a stable build: no `file_handlers`, no `launchQueue` in
+   `dist/`). TypeScript 6.0.3's DOM types have no `launchQueue`, so `probe/launch.ts` declares the
+   few shapes it reads. Names and text appear only on screen; an error shows only its name, never
+   its message, which could hold a path. Felipe's results on Fedora and Windows are recorded here
+   at the gate; M10f builds on them or removes all of this (addendum 10).
+3. **A1 5.5: the colours of 6.3 and 7.1 checked.** Computed in `docs/reference/addendum-1-swatches.html`
+   (screenshot `docs/screenshots/m10a/m10a-swatches.png`) and by a script, WCAG 2 ratios, Tamanduá
+   Light: callout body text 10.0:1 to 10.4:1 and titles 5.4:1 to 10.3:1 on their backgrounds;
+   selected, body 8.1:1 to 8.4:1 and titles 4.3:1 to 8.1:1. All as the addendum says. Checked
+   text `#778680` (the icon's dark green with 40% paper) reaches 3.6:1 on the page, 3.1:1 on code
+   and 3.1:1 to 3.3:1 on callouts. **One conflict:** on a highlight (`#F1D7A9`) it reaches only
+   2.7:1, and 6.3 asks the contrast test for 3:1 on every translucent background, highlights
+   included. A question for Felipe at the gate. Solarized Light's callouts are softer, titles 2.3:1
+   to 3.7:1 on their tints, as Solarized is by design; it is outside the contrast test (7.1).
+   Text on selected code and highlights (6.1), Tamanduá Light: body at least 7.5:1, muted, gold and
+   red at least 3.9:1.
