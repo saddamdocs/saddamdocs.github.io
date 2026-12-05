@@ -2,9 +2,9 @@
 <!--
   Colour swatches of plan addendum 1 (section 5.5), for Felipe to approve at the M10a gate: the
   callout families of addendum 7.1 as Felipe changed them at the gate (Note, Warning and Quote, no
-  icons, Note in Solarized's blue in both themes; DECISIONS A1 items 4 and 5) and a checked task in
-  the colour of 6.3, in both themes. Tamanduá Light also shows a Note with a darker blue title, a
-  proposal for the contrast question of A1 item 5.
+  icons, Note in Solarized's blue with the darker title Felipe chose for Tamanduá Light; DECISIONS
+  A1 item 5), a checked task in the colour of 6.3, and the four highlight colours of A1 item 6
+  (gold `==text==`, green, yellow, red), in both themes.
   A static page outside the app; `scripts/screens-m10a.ts` screenshots it. Backgrounds are drawn
   as the editor will draw them: translucent over the page, and over the selection for the selected
   word (addendum 6.1). Each line prints its contrast ratios, computed here from the same colours.
@@ -141,8 +141,7 @@
       // The families of addendum 7.1 after the M10a gate: [label, bar, title, tint colour, alpha].
       const FAMILIES = {
         'Tamanduá Light': [
-          ['Note', '#268bd2', '#268bd2', '#268bd2', 0.1],
-          ['Note, proposal: darker title', '#268bd2', '#1a6699', '#268bd2', 0.1],
+          ['Note', '#268bd2', '#1a6699', '#268bd2', 0.1],
           ['Warning', '#e0a43a', '#7b5a20', '#e0a43a', 0.16],
           ['Quote', '#cfc0a3', '#4b605a', '#cfc0a3', 0.3],
         ],
@@ -152,6 +151,13 @@
           ['Quote', '#93a1a1', '#93a1a1', '#93a1a1', 0.1],
         ],
       };
+      // The highlights of A1 item 6: [name, colour, alpha]; gold is the plain `==text==`.
+      const HIGHLIGHTS = [
+        ['gold', '#e0a43a', 0.4],
+        ['green', '#6b9a5b', 0.25],
+        ['yellow', '#e8c93a', 0.4],
+        ['red', '#d06a50', 0.22],
+      ];
       const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
       const over = (c, a, base) => c.map((v, i) => v * a + base[i] * (1 - a));
       const lum = (c) => {
@@ -191,7 +197,16 @@
             <div class="task"><span class="box checked"></span><span class="done">A task done, with <strong>bold</strong> and a <span class="link">link</span></span></div>
             <div class="task"><span class="box checked"></span><span class="done struck">A task done, with "Strike through checked items" on</span></div>
             <div class="ratios">checked text on the page ${ratio(done, paper)}</div>
-          </div>`;
+          </div>
+          <div class="tasks">`;
+        for (const [hl, colour, alpha] of HIGHLIGHTS) {
+          const bg = over(rgb(colour), alpha, paper);
+          const bgSel = over(rgb(colour), alpha, sel);
+          html += `
+            <div><span style="background:${rgba(colour, alpha)}">A ${hl} highlight</span>, with one <span style="background:linear-gradient(${rgba(colour, alpha)},${rgba(colour, alpha)}),var(--selection)">selected</span> word.</div>
+            <div class="ratios">body ${ratio(rgb(v('--text')), bg)} · muted ${ratio(rgb(v('--muted')), bg)} · selected: body ${ratio(rgb(v('--text')), bgSel)}</div>`;
+        }
+        html += `</div>`;
         if (name === 'Tamanduá Light') {
           html += `<p class="note">The selected word shows the selection under the callout's translucent tint, as the editor draws it.</p>`;
         }

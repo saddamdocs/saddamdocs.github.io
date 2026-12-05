@@ -19,7 +19,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`         |
 | M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`         |
 | M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
-| M10a      | At its gate: Felipe answered; second round open (DECISIONS A1 items 5, 6; M10f; translucency)        |
+| M10a      | At its gate: all questions answered; F-M10a-G to I open                                              |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
@@ -290,9 +290,10 @@ Felipe's answers (5 December 2026, end of `docs/reference/addendum-1.md`): menus
 changes (DECISIONS A1 item 4); three callout families without icons, Note in blue (item 5); the
 2.7:1 on highlights accepted (item 3); the file probe works on both systems (item 2). Done at the
 gate on branch `m10a-gate-answers`: the answers recorded, the swatches redrawn, and the sidebar's
-line aligned with the tab bar's (item 7). Open: the Note title's blue (item 5), the highlight
-colours (item 6), whether M10f is built, and Felipe's question on translucency (answered in the
-gate report).
+line aligned with the tab bar's (item 7). Second round (branch `m10a-gate-round2`): the darker
+Note title (item 5), the highlight colours (item 6), the tab bar on the sidebar's colour (item 8),
+translucency kept (item 9), M10f to be built with "Opened files" inside the vault (item 10); the
+file-opening checks ticked. Open: F-M10a-G to I (MANUAL_TESTS M10a).
 
 ### Facts about the code at the start of the addendum (addendum 5.4)
 
@@ -343,8 +344,8 @@ Recorded on 5 December 2026, at `v0.6.0`, so later milestones have a starting po
 ## Next
 
 - Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
-- M10a at its gate, second round: Felipe's answers to the open points (DECISIONS A1 items 5 and 6,
-  M10f, translucency) and F-M10a-E to G (MANUAL_TESTS M10a). Then M10b to M10f, each when Felipe says so; then the addendum is folded
+- M10a at its gate: F-M10a-G to I (MANUAL_TESTS M10a), then Felipe's acceptance. Then M10b to
+  M10f, each when Felipe says so; then the addendum is folded
   into PLAN.md and M11 follows.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
