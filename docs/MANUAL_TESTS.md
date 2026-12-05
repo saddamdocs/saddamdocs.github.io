@@ -615,6 +615,21 @@ Nothing in the app changes at M10a, apart from what the next app does when it op
 That is a probe: it shows what arrives in a card at the top right and imports nothing. File names
 and text are never logged.
 
+### Approvals (Fedora, from the repository; no app needed)
+
+- [ ] **F-M10a-A The menus.** Read `docs/reference/addendum-1.md`: every item of your three menu
+      screenshots with its verdict, and seven questions at the end. Approve the lists, or say what
+      to change, and answer the questions.
+- [ ] **F-M10a-B The colours.** Look at `docs/screenshots/m10a/m10a-swatches.png`: the four
+      callout families and the checked items, in both themes. Approve, or say what to change, and
+      answer the highlight question in DECISIONS (A1, item 3).
+- [ ] **F-M10a-C The selection.** Compare `docs/screenshots/m10a/m10a-spike-before-tamandua.png`
+      with `…-after-tamandua.png` (and the Solarized pair): after, the selection shows inside the
+      code block, the inline code and the highlight, and nothing else looks different.
+- [ ] **F-M10a-D Nothing else changed.** At NEXT_URL, in the installed window, use the app for a
+      minute (open notes, type, switch tabs): it behaves as v0.6.0, and no card appears unless a
+      file was opened with the app.
+
 ### Opening a .md file with the app (spike A1 5.3)
 
 Prepare once on each system:

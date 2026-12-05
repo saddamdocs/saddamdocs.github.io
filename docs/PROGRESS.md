@@ -19,7 +19,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M8        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m8`, released as `v0.4.0`         |
 | M9        | Accepted by Felipe on 4 December 2026, Fedora and Windows; tagged `m9`, released as `v0.5.0`         |
 | M10       | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10`, released as `v0.6.0`        |
-| M10a      | In progress: references and spikes (PLAN-ADDENDUM-1)                                                 |
+| M10a      | Built; at its gate, waiting for Felipe's checks and approvals                                        |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                      |
 
 ## M0: environment, skeleton and deploy
@@ -277,7 +277,14 @@ file handler.
 | 4   | Spike: `file_handlers` in the next manifest, the `launchQueue` probe, a UI test; steps for Felipe (5.3) | done  |
 | 5   | Facts about the current code, below (5.4)                                                               | done  |
 | 6   | Colour swatches page and its screenshot (5.5)                                                           | done  |
-| 7   | Docs (DECISIONS, MANUAL_TESTS, ARCHITECTURE) and gate                                                   | to do |
+| 7   | Docs (DECISIONS, MANUAL_TESTS, ARCHITECTURE) and gate                                                   | done  |
+
+At the gate: the inventory of the four images (`docs/reference/addendum-1.md`), with seven
+questions; spike 5.2 done, translucent backgrounds work with no layer (DECISIONS A1 item 1, branch
+`spike-m10a-backgrounds`, not merged); spike 5.3 built on next, waiting for Felipe's runs on
+Fedora and Windows (MANUAL_TESTS M10a); the facts below; the swatches
+(`docs/screenshots/m10a/m10a-swatches.png`), with one contrast conflict for Felipe (DECISIONS A1
+item 3).
 
 ### Facts about the code at the start of the addendum (addendum 5.4)
 
@@ -328,7 +335,8 @@ Recorded on 5 December 2026, at `v0.6.0`, so later milestones have a starting po
 ## Next
 
 - Stable is on `v0.6.0` (deployed by Felipe on 5 December 2026).
-- M10a (PLAN-ADDENDUM-1), then M10b to M10f, each when Felipe says so; then the addendum is folded
+- M10a at its gate: Felipe's file-opening runs on Fedora and Windows, and his approvals
+  (MANUAL_TESTS M10a). Then M10b to M10f, each when Felipe says so; then the addendum is folded
   into PLAN.md and M11 follows.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; he reports
   if a problem shows.
