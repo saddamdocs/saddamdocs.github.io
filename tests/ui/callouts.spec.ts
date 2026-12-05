@@ -2,7 +2,8 @@
  * M10c UI tests of callouts (PLAN-ADDENDUM-1 7.1, DECISIONS A1 item 5): a callout is a box with a
  * 4 px bar in its family's colour, a translucent tint, rounded corners and a bold title; its text
  * starts 0.75em from the bar; the box does not move when the cursor enters it and reveals
- * `> [!NOTE]`; a selection shows through the tint; and the print page draws the same box.
+ * `> [!NOTE]`; a selection shows through the tint; a formula inside is drawn once, its source shown
+ * only under the cursor; and the print page draws the same box.
  *
  * With `SCREENSHOT_DIR` set, the tests also write the screenshots of the M10c gate there.
  *
@@ -196,4 +197,27 @@ test('the print page draws the callouts as boxes, with their titles (7.1)', asyn
     `callout callout-note | 4px | ${rgb(t['callout-note-bar'])} | Outer | ${rgb(t['callout-note-title'])} | 700`,
     `callout callout-warning | 4px | ${rgb(t['callout-warning-bar'])} | Inner | ${rgb(t['callout-warning-title'])} | 700`,
   ]);
+});
+
+test('a formula in a callout is drawn once, its source only under the cursor (Felipe, M10c gate)', async ({
+  page,
+}) => {
+  await startLocal(page);
+  await newNote(page, 'Callout formula');
+  const text =
+    '> [!NOTE] Chemistry\n> Burning hydrogen:\n>\n> $$\\ce{2H2 + O2 -> 2H2O}$$\n\nAfter.';
+  await page.locator('.cm-content').click();
+  await setText(page, text);
+  await setCursor(page, text.length);
+  const box = page.locator('.cm-lp-callout-note');
+  await expect(box.locator('.cm-lp-math-block .katex-display')).toHaveCount(1);
+  await expect(page.locator('.cm-content .cm-lp-math-source-line')).toHaveCount(0);
+  // KaTeX's hidden MathML keeps the TeX, but not its delimiters: no source is on screen.
+  await expect(page.locator('.cm-content')).not.toContainText('$$');
+  // The cursor in the formula: its source shows, the formula stays drawn below, in the box.
+  await setCursor(page, text.indexOf('O2'));
+  await expect(page.locator('.cm-content .cm-lp-math-source-line')).toHaveText(
+    '> $$\\ce{2H2 + O2 -> 2H2O}$$',
+  );
+  await expect(box.locator('.cm-lp-math-block .katex-display')).toHaveCount(1);
 });
