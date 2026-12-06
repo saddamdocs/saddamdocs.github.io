@@ -25,7 +25,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10d | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0` |
 | M10e | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e`; released as `v0.8.0` |
 | M10f | Accepted by Felipe on 6 December 2026, Fedora and Windows, with a third round of small changes; tagged `m10f`; M10e and M10f released as `v0.8.0` |
-| M11 | In progress on branch `m11-polish` (started 6 December 2026) |
+| M11 | Built on branch `m11-polish` (6 December 2026); gate pending Felipe |
 
 ## M0: environment, skeleton and deploy
 
@@ -414,30 +414,20 @@ Branch `m11-polish`. PLAN 7, M11 row; the definition of done of PLAN 2.
 
 | # | Task | State |
 | --- | --- | --- |
-| 1 | "Move to a new key" (PLAN 4.5, 6.3): engine, Settings → Sync, a moved device connects with the new key; sync tests | in progress |
-| 2 | Settings → About: version, storage state and Brave advice, "Install as an app", "Reset app files", "Copy diagnostics" (PLAN 4.16, 5.9) | to do |
-| 3 | Two guide notes in `src/lib/vault/guides/`: seeded in new vaults with fixed ids, "Add the guide notes", the shortcut-table test, parity and screenshot | to do |
-| 4 | Header comments on every source file (`.css`, workflows included), checked by `npm run check` | to do |
-| 5 | ARCHITECTURE.md for a newcomer (flows, structure with its test, module map, how-to guides); README "Code tour" and the definition of done's topics | to do |
-| 6 | `THIRD_PARTY_LICENSES.md` current and served; a last pass for stale comments | to do |
-| 7 | Performance pass against every budget of PLAN 8 | to do |
-| 8 | MANUAL_TESTS (the full checklist, Fedora and Windows), screenshots, docs and gate | to do |
+| 1 | "Move to a new key" (PLAN 4.5, 6.3): engine, Settings → Sync, a moved device connects with the new key; sync tests | done (commit `ac6899e`) |
+| 2 | Settings → About: version, storage state and Brave advice, "Install as an app", "Reset app files", "Copy diagnostics" (PLAN 4.16, 5.9) | done (commit `e33d10f`; the licences part of task 6 too) |
+| 3 | Two guide notes in `src/lib/vault/guides/`: seeded in new vaults with fixed ids, "Add the guide notes", the shortcut-table test, parity and screenshot | done |
+| 4 | Header comments on every source file (`.css`, workflows included), checked by `npm run check` | done (`scripts/check-headers.ts`, in `npm run check`) |
+| 5 | ARCHITECTURE.md for a newcomer (flows, structure with its test, module map, how-to guides); README "Code tour" and the definition of done's topics | done (overview with three flow diagrams, structure, module map, 22 guides; `tests/unit/architecture.test.ts`; README with code tour and every shortcut) |
+| 6 | `THIRD_PARTY_LICENSES.md` current and served; a last pass for stale comments | done (licences from the build, checked in CI; milestone-future comments rewritten; every `PLAN n.n` cited exists, tested) |
+| 7 | Performance pass against every budget of PLAN 8 | done (every budget met; `tests/perf/budgets.spec.ts` for those not measured before; DECISIONS "Performance pass") |
+| 8 | MANUAL_TESTS (the full checklist, Fedora and Windows), screenshots, docs and gate | done; gate pending Felipe (M11 checks and the v1.0.0 steps in `docs/MANUAL_TESTS.md`, screenshots in `docs/screenshots/m11/`) |
 
 ## Next
 
-- `v0.8.0` (M10e and M10f) is deployed to stable; Felipe passed every check on it on 6 December 2026. The addendum's Windows checks are all done.
-- Next is PLAN.md's M11, with the additions in its M11 row (two guide notes, comments and an overview of the code). Felipe starts it in a new session.
-- F-M10e-2 (spelling in Brave) was skipped by Felipe; he checks it later.
-- Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report if a problem shows.
-- Notes for the next session:
-  - Run `npm run build:next` and `build:emulator` before running single Playwright files locally (a `dist/` from `build:stable` uses other storage names).
-  - A UI test that reloads right after a change waits for the save in IndexedDB first.
-  - A test that sets the browser's clock gives its times in UTC, never in the test runner's own time zone.
-  - A test that stubs `window.print` dispatches `afterprint` itself, or the next print waits.
-  - A settings change reaches another device from the stream only after 20 s; a sync test polls the other device with a focus event on each try.
-  - An edit dispatched by a button (not typing) that must be its own undo step carries `isolateHistory.of('full')`: CodeMirror joins a `delete` event to an adjacent edit made within 500 ms.
-  - CodeMirror gives a focused element inside `.cm-content` the system's selection colour with `!important`; a field inside a widget overrides it with a more specific rule.
-- Branches: merged branches were deleted on 5 December 2026. `spike-m10a-backgrounds` stays, never to be merged (DECISIONS A1 cites it).
+- M11 gate: Felipe runs F-M11-1 to F-M11-12 on Fedora and W-M11-1 to W-M11-3 on Windows (`docs/MANUAL_TESTS.md`), reads the two guide notes and the README, and confirms DECISIONS M11 item 17 (reconcile with no common ancestor keeps both texts).
+- After acceptance, and only when Felipe asks: tag `m11`, set `package.json` to 1.0.0, tag `v1.0.0`, and follow "Release v1.0.0" in `docs/MANUAL_TESTS.md`.
+- Still open: F-M10e-2 (spelling in Brave), skipped by Felipe; F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report if a problem shows.
 
 ## Blockers
 
