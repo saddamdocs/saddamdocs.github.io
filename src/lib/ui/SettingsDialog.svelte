@@ -17,6 +17,7 @@
 <script lang="ts">
   import type { Session, SettingsSection } from '../app/session.svelte.ts';
   import { readFolderPick, type SourceFile } from '../transfer/importFiles.ts';
+  import { READABLE_WIDTH_PX } from '../config.ts';
   import { settingsText as t, syncText as st } from '../strings.ts';
   import {
     checkPassphrase,
@@ -566,7 +567,7 @@
             />
             <span>
               {t.readableWidth}
-              <small>{t.readableWidthHint}</small>
+              <small>{t.readableWidthHint(READABLE_WIDTH_PX)}</small>
             </span>
           </label>
           <label class="row spaced">

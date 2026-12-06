@@ -23,8 +23,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10b | Accepted by Felipe on 5 December 2026; tagged `m10b`, released as `v0.7.0` |
 | M10c | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`, released as `v0.7.0` |
 | M10d | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0` |
-| M10e | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e` |
-| M10f | Second round at the gate (theme, table of contents), waiting for Felipe |
+| M10e | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e`; released as `v0.8.0` |
+| M10f | Accepted by Felipe on 6 December 2026, Fedora and Windows, with a third round of small changes; tagged `m10f`; M10e and M10f released as `v0.8.0` |
 | M11 | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md |
 
 ## M0: environment, skeleton and deploy
@@ -385,10 +385,21 @@ Branch `m10f-gate-round2`.
 | 3 | A new, brighter Tamanduá Light (`Theme_idea.png`), with `--link` and `--check` | done |
 | 4 | Tests (`themes.test.ts` on both themes, `theme.spec.ts`), screenshots, docs and gate | done |
 
+### M10f gate, third round, and release (Felipe, 6 December 2026)
+
+Branch `m10f-gate-round3`. Felipe passed F-M10f-13 to 16 and asked for three small changes, then a release to stable.
+
+| # | Task | State |
+| --- | --- | --- |
+| 1 | Readable line width 750 px (`READABLE_WIDTH_PX` in `config.ts`), the Settings hint following it | done |
+| 2 | Table of contents: compact rows (22 px, gaps 6, 2, 0 px); each highlight starts at its indentation | done |
+| 3 | Kitchen-sink baselines for the wider column; docs | done |
+| 4 | Version 0.8.0, CHANGELOG; tag `m10f` and `v0.8.0` after the merge | done |
+
 ## Next
 
 - Stable is on `v0.7.0` (M10a to M10d), deployed by Felipe on 5 December 2026.
-- M10f's second round (the new Tamanduá Light, the table of contents' spacing) is at the gate, waiting for Felipe (MANUAL_TESTS M10f, F-M10f-13 to 16). Then the addendum's last gate on Windows (W-M10e-1 and the other W- checks left for it), the addendum is folded into PLAN.md (addendum section 12), and M11 follows.
+- `v0.8.0` (M10e and M10f) is on GitHub Releases; Felipe deploys it to stable with "Deploy stable" in the stable repository. Then the addendum's last gate on Windows (the W- checks left for it), the addendum is folded into PLAN.md (addendum section 12), and M11 follows.
 - F-M10e-2 (spelling in Brave) was skipped by Felipe; he checks it later.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report if a problem shows.
 - Notes for the next session:
