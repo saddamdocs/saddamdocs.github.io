@@ -1,7 +1,7 @@
 /**
- * Unit tests of `app/openFiles.ts` (PLAN-ADDENDUM-1 10): reading a launch, turning a file into a
- * note by the import rules of PLAN 4.15, finding an earlier copy, naming a new one, and telling
- * whether a note links to images that could not come along.
+ * Unit tests of `app/openFiles.ts` (PLAN-ADDENDUM-1 10, as changed at the M10f gate): Markdown
+ * names, the name a file shows, reading a file's text and writing it back in its own format
+ * (`\r\n`, byte-order mark), whether a file can be written, and naming a copy in the vault.
  *
  * Talks to: `src/lib/app/openFiles.ts`.
  */
@@ -9,10 +9,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   copyName,
+  decodeText,
   earlierCopies,
-  linksLocalImages,
-  noteFromFile,
-  readLaunchFiles,
+  encodeText,
+  isExternal,
+  isMarkdownName,
+  shownName,
+  writeAccess,
   type LaunchHandle,
 } from '../../src/lib/app/openFiles.ts';
 import type { Sibling } from '../../src/lib/vault/names.ts';
@@ -23,50 +26,61 @@ const bytes = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder().encod
 /** A note sibling. */
 const note = (id: string, name: string): Sibling => ({ id, name, kind: 'note' });
 
-describe('reading a launch', () => {
-  it('reads each file, and keeps one that is a folder or cannot be read, with no bytes', async () => {
-    const handles: LaunchHandle[] = [
-      { kind: 'file', name: 'a.md', getFile: () => Promise.resolve(new File(['# A'], 'a.md')) },
-      { kind: 'directory', name: 'folder' },
-      { kind: 'file', name: 'gone.md', getFile: () => Promise.reject(new Error('NotFound')) },
-    ];
-    const files = await readLaunchFiles({ files: handles });
-    expect(files.map((f) => f.name)).toEqual(['a.md', 'folder', 'gone.md']);
-    expect(new TextDecoder().decode(files[0]?.bytes ?? new Uint8Array())).toBe('# A');
-    expect(files[1]?.bytes).toBeNull();
-    expect(files[2]?.bytes).toBeNull();
+describe('names', () => {
+  it('knows Markdown files and the ids of files outside the vault', () => {
+    expect(isMarkdownName('a.md')).toBe(true);
+    expect(isMarkdownName('b.MARKDOWN')).toBe(true);
+    expect(isMarkdownName('c.txt')).toBe(false);
+    expect(isExternal('ext:abc1')).toBe(true);
+    expect(isExternal('0abc')).toBe(false);
+  });
+  it('shows a file without its extension, made valid as a note name', () => {
+    expect(shownName('Diário.md')).toBe('Diário');
+    expect(shownName('a:b?.markdown')).toBe('a_b_');
   });
 });
 
-describe('a file as a note (PLAN 4.15 rules)', () => {
-  it('takes the name without the extension and the text with \\n line endings', () => {
-    expect(noteFromFile('Diário.md', bytes('﻿# Olá\r\nmundo\r\n'))).toEqual({
-      ok: true,
-      file: 'Diário.md',
-      name: 'Diário',
+describe('text and its format', () => {
+  it('reads \\n text and remembers \\r\\n and a byte-order mark', () => {
+    expect(decodeText(bytes('\uFEFF# Olá\r\nmundo\r\n'))).toEqual({
       text: '# Olá\nmundo\n',
+      format: { crlf: true, bom: true },
     });
-    expect(noteFromFile('notes.MARKDOWN', bytes('x'))).toMatchObject({ ok: true, name: 'notes' });
+    expect(decodeText(bytes('plain\n'))).toEqual({
+      text: 'plain\n',
+      format: { crlf: false, bom: false },
+    });
   });
-  it('makes an invalid name valid', () => {
-    expect(noteFromFile('a:b?.md', bytes(''))).toMatchObject({ ok: true, name: 'a_b_' });
-    expect(noteFromFile('CON.md', bytes(''))).toMatchObject({ ok: true, name: 'CON_' });
+  it('refuses what is not UTF-8', () => {
+    expect(decodeText(new Uint8Array([0xff, 0xfe, 0x00]))).toBeNull();
   });
-  it('refuses what is not UTF-8 Markdown, or could not be read', () => {
-    expect(noteFromFile('a.txt', bytes('x'))).toEqual({
-      ok: false,
-      file: 'a.txt',
-      problem: 'not-markdown',
-    });
-    expect(noteFromFile('a.md', new Uint8Array([0xff, 0xfe, 0x00]))).toMatchObject({
-      ok: false,
-      problem: 'not-utf8',
-    });
-    expect(noteFromFile('a.md', null)).toMatchObject({ ok: false, problem: 'unreadable' });
+  it('writes the text back in the file’s format', () => {
+    expect(encodeText('a\nb\n', { crlf: true, bom: true })).toBe('\uFEFFa\r\nb\r\n');
+    expect(encodeText('a\nb\n', { crlf: false, bom: false })).toBe('a\nb\n');
+    const round = decodeText(bytes('x\r\ny'));
+    expect(round && encodeText(round.text, round.format)).toBe('x\r\ny');
   });
 });
 
-describe('earlier copies and new names', () => {
+describe('write access', () => {
+  const file: LaunchHandle = { kind: 'file', name: 'a.md' };
+  const writable = { write: () => Promise.resolve(), close: () => Promise.resolve() };
+  it('is none without the write method, and follows the permission otherwise', async () => {
+    expect(await writeAccess(file)).toBe('none');
+    const ask: LaunchHandle = {
+      ...file,
+      createWritable: () => Promise.resolve(writable),
+      queryPermission: () => Promise.resolve('prompt'),
+    };
+    expect(await writeAccess(ask)).toBe('ask');
+    const granted: LaunchHandle = { ...ask, queryPermission: () => Promise.resolve('granted') };
+    expect(await writeAccess(granted)).toBe('granted');
+    const broken: LaunchHandle = { ...ask, queryPermission: () => Promise.reject(new Error('x')) };
+    expect(await writeAccess(broken)).toBe('ask');
+  });
+});
+
+describe('copies in the vault', () => {
   const siblings = [
     note('1', 'Plan'),
     note('2', 'plan (2)'),
@@ -74,24 +88,13 @@ describe('earlier copies and new names', () => {
     note('4', 'Planning'),
     { id: '5', name: 'Plan', kind: 'folder' } satisfies Sibling,
   ];
-  it('lists the notes named as the file, or with (n), ignoring case, the plain name first', () => {
+  it('finds the notes named as the file, or with (n), ignoring case, the plain name first', () => {
     expect(earlierCopies('Plan', siblings)).toEqual(['1', '2']);
     expect(earlierCopies('Other', siblings)).toEqual([]);
-  });
-  it('escapes the name, so its characters are not a pattern', () => {
     expect(earlierCopies('a.b', [note('1', 'a.b (2)'), note('2', 'axb (2)')])).toEqual(['1']);
   });
   it('names a new copy with the first free (n)', () => {
     expect(copyName('Fresh', siblings)).toBe('Fresh');
     expect(copyName('Plan', siblings)).toBe('Plan (3)');
-  });
-});
-
-describe('images that could not come along', () => {
-  it('is true for a relative image link, false for web images and code', () => {
-    expect(linksLocalImages('![a](pics/a.png)')).toBe(true);
-    expect(linksLocalImages('![a](https://example.org/a.png)')).toBe(false);
-    expect(linksLocalImages('`![a](pics/a.png)`')).toBe(false);
-    expect(linksLocalImages('No images.')).toBe(false);
   });
 });
