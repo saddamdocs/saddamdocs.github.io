@@ -14,3 +14,5 @@ coverage/
 tests/fixtures/
 # Notes to paste into the app for a manual check, kept as Obsidian writes them.
 docs/samples/
+# Generated from the build by scripts/licenses.ts (PLAN 9).
+THIRD_PARTY_LICENSES.md

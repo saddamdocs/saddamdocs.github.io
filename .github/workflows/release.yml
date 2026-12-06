@@ -43,6 +43,7 @@ jobs:
           npm run build:stable
           npm run check:origins -- stable
           npm run check:size
+          npm run check:licenses
       - name: Zip and checksum
         run: |
           (cd dist && zip -q -r -X ../tamandua-stable.zip .)

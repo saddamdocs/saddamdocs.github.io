@@ -113,7 +113,7 @@ import type { ShortcutAction } from './shortcuts.ts';
 const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** The sections of the Settings dialog. M8 adds Appearance and the rest; M3c completes Sync. */
-export type SettingsSection = 'appearance' | 'editor' | 'files' | 'data' | 'sync';
+export type SettingsSection = 'appearance' | 'editor' | 'files' | 'data' | 'sync' | 'about';
 
 /** A file outside the vault, as the interface shows it (PLAN 4.23, M10f gate). */
 export interface ExternalInfo {

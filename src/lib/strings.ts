@@ -500,6 +500,7 @@ export const settingsText = {
     files: 'Files',
     data: 'Data',
     sync: 'Sync',
+    about: 'About',
   },
   saveFailed: 'The settings could not be saved on this device. They apply until you reload.',
   themeTitle: 'Theme',
@@ -566,6 +567,48 @@ export const settingsText = {
   chooseFiles: 'Choose files or a .zip…',
   chooseFolder: 'Choose a folder…',
   busy: 'Working…',
+} as const;
+
+/** Texts of Settings → About (PLAN 4.16, 5.9 rule 7). */
+export const aboutText = {
+  version: (version: string, channel: string, commit: string, date: string) =>
+    `Version ${version}${channel === 'next' ? ', test version (next)' : ''} · commit ${commit} · built ${date}`,
+  storageTitle: 'Storage on this device',
+  persist: {
+    persistent: 'Storage is persistent: the browser will not remove your notes to free space.',
+    'not-yet':
+      'Storage is not persistent yet. Brave decides by itself, from how much you use Tamanduá and whether it is installed; Tamanduá asks again at every start.',
+    unsupported: 'This browser cannot say whether its storage is persistent.',
+  },
+  usage: (used: string) => `Tamanduá uses about ${used} on this device.`,
+  braveAdvice: [
+    'Your notes live in Brave\'s storage for this site. In the Shields panel for this site, keep "Forget me when I close this site" off, and keep the site off any "clear data on exit" list.',
+    '"Clear browsing data" with "Cookies and other site data" ticked erases the notes on this device, whatever else is set. Export first (Settings → Data), or leave that box unticked.',
+  ],
+  installTitle: 'Install as an app',
+  installHint:
+    'Installed, Tamanduá opens in its own window from the desktop or the Start menu, and works offline like any other app.',
+  installButton: 'Install as an app',
+  installed: 'Tamanduá is installed as an app on this device.',
+  installMenu: 'To install it, use Brave\'s menu: "Install Tamanduá".',
+  installDismissed: "Not installed. You can install it later from here or from Brave's menu.",
+  resetTitle: 'Reset app files',
+  resetHint:
+    'If Tamanduá misbehaves after an update, this removes its files from the browser and loads them again from the internet. Your notes and settings stay on this device.',
+  resetButton: 'Reset app files',
+  resetOffline: 'Needs a connection: the files are loaded again from the internet.',
+  resetConfirm:
+    'Reset the app files? Everything is saved first, then Tamanduá reloads from the internet. Your notes and settings stay on this device.',
+  resetFailed: 'The app files could not be reset: ',
+  diagnosticsTitle: 'Diagnostics',
+  diagnosticsHint:
+    'Copies the version, the browser, the storage state and the recent log, for a bug report. Never any note text, name, key or passphrase.',
+  diagnosticsButton: 'Copy diagnostics',
+  diagnosticsCopied: 'Copied.',
+  diagnosticsFailed: 'The clipboard refused the text: ',
+  licencesTitle: 'Licences',
+  licencesHint: 'Tamanduá is built with open-source software and fonts.',
+  licencesLink: 'Third-party licences',
 } as const;
 
 /** Texts of sync: setting up, the key, the chip and its details (PLAN 4.5). */
