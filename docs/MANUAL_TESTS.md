@@ -473,3 +473,47 @@ After "A new version is ready" → Reload. Screenshots of what to expect: `docs/
 - [x] **F-M10f-14 The new Tamanduá Light.** Choose "Tamanduá Light": the page is close to white, the sidebar and tab bar light grey, links and ticked boxes blue, the active tab and selected note marked in blue. Look at a note with callouts, a table, code and highlights, then the calendar (current week in blue, navy header rows) and a right-click menu. Say what you would change.
 - [x] **F-M10f-15 It syncs and stays.** Reload: Tamanduá Light stays. On another device synced with this one, the theme follows. Switch back to Solarized Light if you prefer it for now.
 - [x] **F-M10f-16 Table of contents spacing.** In a note with several levels of headings, the table of contents leaves more room above each top-level heading, a little above each second-level one, and none above deeper ones.
+
+## M11: polish, guides and release
+
+At NEXT_URL, first in the installed "Tamanduá (next)" window after "A new version is ready" → Reload, with the test vault synced with a second Brave profile (profile B). Screenshots of what to expect are in `docs/screenshots/m11/`. Every check from M0 to M10f that is ticked stays as it is; these are the new ones, and the last pass before `v1.0.0`.
+
+### Fedora
+
+- [ ] **F-M11-1 Move to a new key.** In the window, Settings → Sync → "Move to a new key". Type a new passphrase of four or more random words, twice, and press the button. Progress shows while everything uploads; then the new key shows once, with Copy. Store the new key and passphrase in your password manager (the test entry), replacing the old ones. The chip returns to "Synced".
+- [ ] **F-M11-2 The other device is told.** In profile B, make a small edit to a note before it notices. Within a few seconds its chip says "Moved · new key needed", and Settings → Sync asks for the new key and passphrase, with B's device name filled in. Enter them: B connects, keeps its edit, and the edit reaches the window. Nothing was lost on either side, and no note is doubled.
+- [ ] **F-M11-3 About.** Settings → About shows the version (0.x, "test version (next)"), the commit and the build date, whether Brave keeps the storage ("Storage is persistent" is what you want), how much it uses, and the Brave advice. In a Brave tab, "Install as an app" opens Brave's own install prompt (or names the menu item); in the installed window it says the app is installed.
+- [ ] **F-M11-4 Copy diagnostics.** "Copy diagnostics", then paste it into a text editor: the version, Brave, the storage state, the sync state and the recent log. No note name, no note text, no key (keys show as `<key>`), no passphrase.
+- [ ] **F-M11-5 Licences offline.** With the network off, the "Third-party licences" link in About opens the list of every package that ships, with its licence. Turn the network on.
+- [ ] **F-M11-6 Reset app files.** "Reset app files", then confirm: the window reloads within a few seconds, every note and setting is there, and the chip returns to "Synced". With the network off the button is grey.
+- [ ] **F-M11-7 The guides in a new vault.** In a new, empty Brave profile, open NEXT_URL and choose "Use only on this device for now": the tree shows "Tamanduá manual" and "Writing in Markdown". Read the manual: is it right, clear and about two pages (Ctrl+P shows how many)? Read "Writing in Markdown": does every example look as the text says, in both themes? Say what to change.
+- [ ] **F-M11-8 Add the guide notes.** In that profile, edit the manual, then delete "Writing in Markdown" and empty it from the Trash (delete forever). Settings → About → "Add the guide notes": both open in tabs, the manual first, with your edit kept; "Writing in Markdown" is back as it was.
+- [ ] **F-M11-9 Guides and connecting.** In that same profile, Settings → Sync → "Connect to my vault" with the test key (the new one from F-M11-1). When it is done, the test vault has one "Writing in Markdown" (not two), and the edited manual is either merged or shown beside a conflict copy: neither text is lost. Do the same check in reverse in your mind: your real vault never gets guide notes by itself, because it already exists.
+- [ ] **F-M11-10 Every shortcut.** With the manual's "Every shortcut" table open beside it, press each shortcut once in the installed window: each does what the table says, and Brave does nothing of its own.
+- [ ] **F-M11-11 Speed.** With the test vault, close and reopen the installed window: the last note is editable in about a second. Open a long note, type fast in its middle, scroll it: nothing lags or jumps. Leave the window idle for a minute: the laptop's fan and Brave's task manager (Shift+Esc) show it doing nothing.
+- [ ] **F-M11-12 The README.** On GitHub, read the README as a newcomer: first use, the key and passphrase, adding a device, backups, Brave settings, recovery, updates, shortcuts. Say what is unclear or missing.
+
+### Windows (with profile B moved to the new key in F-M11-2, or connected afresh)
+
+- [ ] **W-M11-1 Moved on Windows.** If the Windows device was on the test vault before F-M11-1, it shows "Moved · new key needed"; connect it with the new key: its notes merge and nothing is lost.
+- [ ] **W-M11-2 About and reset on Windows.** F-M11-3, F-M11-4 and F-M11-6 in the installed window on Windows.
+- [ ] **W-M11-3 Guides and shortcuts on Windows.** In a new Brave profile on Windows, F-M11-7's two notes are there. Ctrl+P on "Writing in Markdown": the PDF matches the screen, formulas and callouts included. F-M11-10 with the Portuguese layout: every shortcut in the table works, and AltGr still types its characters.
+
+## Release v1.0.0 (stable, your real notes)
+
+Only after Felipe accepts M11 and asks for the release. The stable app runs against the **production** database with your **real** key and passphrase.
+
+### Before deploying
+
+- [ ] **R-1.0-1 Export first.** In the stable app, Settings → Data → Export vault, and keep the `.zip`.
+- [ ] **R-1.0-2 The rules.** `database.rules.json` is unchanged since `v0.8.0`; nothing to publish. (If the release notes say otherwise, publish them to the test database first, then production, as in R-0.1-1.)
+
+### Deploy
+
+- [ ] **R-1.0-3 Deploy stable.** The stable repository → Actions → "Deploy stable" → Run workflow → tag `v1.0.0`. The run is green.
+- [ ] **R-1.0-4 Update prompt.** Open the installed stable app: "A new version is ready" → Reload. Settings → About shows 1.0.0, and the window title reads "Tamanduá".
+
+### After deploying (Fedora, then Windows)
+
+- [ ] **R-1.0-5 Your notes are untouched.** Your notes, folders and settings are as before; the chip reaches "Synced". The real vault has no guide notes (it already existed); "Add the guide notes" in About adds them if you want them.
+- [ ] **R-1.0-6 Windows.** On Windows, take the update in the installed stable app: the same notes, synced both ways.
