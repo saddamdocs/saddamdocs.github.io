@@ -81,14 +81,15 @@ test('theme, font, size, line height and width apply at once and survive a reloa
   await page.keyboard.press('Control+Comma');
   const dialog = page.getByTestId('settings-dialog');
   await expect(dialog.getByTestId('settings-section-appearance')).toHaveClass(/active/);
-  await expect(dialog.getByTestId('theme-tamandua-light').locator('input')).toBeChecked();
+  await expect(dialog.getByTestId('theme-solarized').locator('input')).toBeChecked();
   await expect(dialog.getByTestId('font-inter')).toBeChecked();
   await expect(dialog.getByTestId('font-size-value')).toHaveText('16 px');
 
-  await dialog.getByTestId('theme-solarized-light').click();
-  expect(await rootVar(page, '--paper')).toBe('#fdf6e3');
-  expect(await styleOf(page, '.cm-editor', 'background-color')).toBe('rgb(253, 246, 227)');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#eee8d5');
+  // The bright theme, named Tamanduá Light since the M10f gate.
+  await dialog.getByTestId('theme-tamandua').click();
+  expect(await rootVar(page, '--paper')).toBe('#FCFCFD');
+  expect(await styleOf(page, '.cm-editor', 'background-color')).toBe('rgb(252, 252, 253)');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#E9EBEE');
 
   await dialog.getByTestId('font-literata').check();
   expect(await styleOf(page, '.cm-scroller', 'font-family')).toContain('Literata Variable');
@@ -111,15 +112,15 @@ test('theme, font, size, line height and width apply at once and survive a reloa
   await page.reload();
   await expect(page.getByTestId('shell')).toBeVisible();
   await expect(page.locator('.cm-content')).toContainText('Ação e coração');
-  expect(await rootVar(page, '--paper')).toBe('#fdf6e3');
+  expect(await rootVar(page, '--paper')).toBe('#FCFCFD');
   expect(await styleOf(page, '.cm-scroller', 'font-family')).toContain('Literata Variable');
   expect(await styleOf(page, '.cm-editor', 'font-size')).toBe('20px');
   expect(await styleOf(page, '.cm-scroller', 'line-height')).toBe('40px');
   expect(await styleOf(page, '.cm-content', 'max-width')).toBe('none');
 
-  // And back: Tamanduá Light, readable width.
+  // And back: Solarized Light (the cream theme, the default), readable width.
   await openSettings(page);
-  await dialog.getByTestId('theme-tamandua-light').click();
+  await dialog.getByTestId('theme-solarized').click();
   await dialog.getByTestId('readable-width').check();
   expect(await rootVar(page, '--paper')).toBe('#FCF9F3');
   expect(await styleOf(page, '.cm-content', 'max-width')).toBe('700px');

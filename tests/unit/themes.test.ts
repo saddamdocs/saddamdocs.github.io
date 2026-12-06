@@ -1,15 +1,18 @@
 /**
  * The theme tests of PLAN 4.9:
  *
- * - Contrast: in Tamanduá Light, every text colour on every light background, plus `--on-dark` and
- *   `--accent` on `--dark`, and `--dark` on `--accent`, reaches WCAG AA (4.5:1).
+ * - Contrast: in both themes, every text colour on every light background, plus `--on-dark` and
+ *   `--accent` on `--dark`, and `--dark` on `--accent`, reaches WCAG AA (4.5:1). (Until the M10f
+ *   gate only the cream theme did; the old Solarized Light it was not held to it is gone.)
  * - The translucent backgrounds inside notes (PLAN-ADDENDUM-1 6.1) look like their opaque twins
- *   over the page, within one unit per channel, in both themes; and in Tamanduá Light text keeps
- *   its contrast on them, over the page and over the selection.
+ *   over the page, within one unit per channel, in both themes; and text keeps its contrast on
+ *   them, over the page and over the selection.
  * - Checked tasks' `--text-done` (addendum 6.3) reaches 3:1 on the page and on the translucent
  *   code background, a deliberate exception to 4.5:1; highlights are left out (Felipe, M10a gate).
- * - Callouts (addendum 7.1): each family's tint over the page is the swatches' colour, and body,
- *   muted and title text keep their contrast on it, over the page and over the selection.
+ * - Callouts (addendum 7.1): in Solarized Light each family's tint over the page is the swatches'
+ *   colour; in both themes body, muted and title text keep their contrast on it, over the page and
+ *   over the selection.
+ * - Stored theme ids from before the M10f gate read as the theme each now means.
  * - Both themes set every variable.
  * - No colour value appears in the app's code outside `themes.ts` (CLAUDE.md: colours only in
  *   themes.ts), so a theme change reaches every part of the interface; overlays and shadows are
@@ -22,8 +25,17 @@ import { describe, expect, it } from 'vitest';
 import {
   SOLARIZED_LIGHT,
   TAMANDUA_LIGHT,
+  renamedThemeId,
+  themeIdOf,
+  type Theme,
   type ThemeVariable,
 } from '../../src/lib/settings/themes.ts';
+
+/** Both themes, by the name the settings show. */
+const BOTH = [
+  ['Solarized Light', SOLARIZED_LIGHT],
+  ['Tamanduá Light', TAMANDUA_LIGHT],
+] as const satisfies readonly (readonly [string, Theme])[];
 
 /** WCAG 2 relative luminance of a `#RRGGBB` colour. */
 function luminance(hex: string): number {
@@ -43,6 +55,7 @@ const TEXTS: ThemeVariable[] = [
   'heading',
   'text-muted',
   'accent-text',
+  'link',
   'danger',
   'code-keyword',
   'code-string',
@@ -102,23 +115,22 @@ const PAIRS: [ThemeVariable, ThemeVariable][] = [
   ['dark', 'accent'],
 ];
 
-describe('Tamanduá Light contrast (PLAN 4.9)', () => {
+describe.each(BOTH)('%s contrast (PLAN 4.9)', (_, theme) => {
   it.each(PAIRS)('--%s on --%s reaches 4.5:1', (fg, bg) => {
-    expect(contrast(TAMANDUA_LIGHT[fg], TAMANDUA_LIGHT[bg])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme[fg], theme[bg])).toBeGreaterThanOrEqual(4.5);
   });
+});
 
-  it('the formula matches known values', () => {
+describe('contrast formula', () => {
+  it('matches known values', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
-    // PLAN 4.9: dark green reaches 11.7:1 on paper.
-    expect(contrast(TAMANDUA_LIGHT.text, TAMANDUA_LIGHT.paper)).toBeCloseTo(11.7, 1);
+    // PLAN 4.9: dark green reaches 11.7:1 on paper (the cream theme, now Solarized Light).
+    expect(contrast(SOLARIZED_LIGHT.text, SOLARIZED_LIGHT.paper)).toBeCloseTo(11.7, 1);
   });
 });
 
 describe('translucent backgrounds inside notes (PLAN-ADDENDUM-1 6.1)', () => {
-  it.each([
-    ['Tamanduá Light', TAMANDUA_LIGHT],
-    ['Solarized Light', SOLARIZED_LIGHT],
-  ] as const)('look like their opaque twins over the page in %s', (_, theme) => {
+  it.each(BOTH)('look like their opaque twins over the page in %s', (_, theme) => {
     for (const [note, opaque] of NOTE_BACKGROUNDS) {
       const seen = channels(over(theme[note], theme.paper));
       const want = channels(theme[opaque]);
@@ -127,31 +139,36 @@ describe('translucent backgrounds inside notes (PLAN-ADDENDUM-1 6.1)', () => {
     }
   });
 
-  const pairs = TEXTS.flatMap((fg) => NOTE_BACKGROUNDS.map(([bg]) => [fg, bg] as const));
-  it.each(pairs)('--%s on --%s over the page reaches 4.5:1', (fg, bg) => {
-    const t = TAMANDUA_LIGHT;
+  const pairs = BOTH.flatMap(([name, t]) =>
+    TEXTS.flatMap((fg) => NOTE_BACKGROUNDS.map(([bg]) => [name, fg, bg, t] as const)),
+  );
+  it.each(pairs)('%s: --%s on --%s over the page reaches 4.5:1', (_, fg, bg, t) => {
     expect(contrast(t[fg], over(t[bg], t.paper))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(pairs)('--%s on --%s over the selection keeps its limit', (fg, bg) => {
-    const t = TAMANDUA_LIGHT;
+  it.each(pairs)('%s: --%s on --%s over the selection keeps its limit', (_, fg, bg, t) => {
     const limit = STRONG_TEXTS.includes(fg) ? 4.5 : 3;
     expect(contrast(t[fg], over(t[bg], t.selection))).toBeGreaterThanOrEqual(limit);
   });
 });
 
 describe('checked tasks (PLAN-ADDENDUM-1 6.3, a deliberate exception)', () => {
-  it('reach 3:1 on the page and on code inside notes, and stay lighter than body text', () => {
-    const t = TAMANDUA_LIGHT;
-    expect(contrast(t['text-done'], t.paper)).toBeCloseTo(3.6, 1);
-    expect(contrast(t['text-done'], over(t['panel-note'], t.paper))).toBeGreaterThanOrEqual(3);
-    expect(contrast(t['text-done'], t.paper)).toBeLessThan(contrast(t['text-muted'], t.paper));
+  it.each(BOTH)(
+    'reach 3:1 on the page and on code inside notes, lighter than muted text, in %s',
+    (_, t) => {
+      expect(contrast(t['text-done'], t.paper)).toBeGreaterThanOrEqual(3);
+      expect(contrast(t['text-done'], over(t['panel-note'], t.paper))).toBeGreaterThanOrEqual(3);
+      expect(contrast(t['text-done'], t.paper)).toBeLessThan(contrast(t['text-muted'], t.paper));
+    },
+  );
+  it('are 3.6:1 in Solarized Light, as approved (addendum 1.3)', () => {
+    expect(contrast(SOLARIZED_LIGHT['text-done'], SOLARIZED_LIGHT.paper)).toBeCloseTo(3.6, 1);
   });
 });
 
 describe('callouts (PLAN-ADDENDUM-1 7.1, DECISIONS A1 item 5)', () => {
   const families = ['note', 'warning', 'quote'] as const;
-  const t = TAMANDUA_LIGHT;
+  const t = SOLARIZED_LIGHT;
   const bg = (f: (typeof families)[number]): ThemeVariable => `callout-${f}-bg`;
   const title = (f: (typeof families)[number]): ThemeVariable => `callout-${f}-title`;
 
@@ -164,7 +181,8 @@ describe('callouts (PLAN-ADDENDUM-1 7.1, DECISIONS A1 item 5)', () => {
     }
   });
 
-  it.each(families)('%s: body, muted and title text keep their contrast', (f) => {
+  const cases = BOTH.flatMap(([name, theme]) => families.map((f) => [name, f, theme] as const));
+  it.each(cases)('%s, %s: body, muted and title text keep their contrast', (_, f, t) => {
     const page = over(t[bg(f)], t.paper);
     const selected = over(t[bg(f)], t.selection);
     expect(contrast(t.text, page)).toBeGreaterThanOrEqual(10);
@@ -190,8 +208,8 @@ describe('the faint text of the calendar (M9 gate, a PLAN 4.9 deviation)', () =>
         )
         .join('');
     for (const [theme, floor] of [
+      [SOLARIZED_LIGHT, 1.6],
       [TAMANDUA_LIGHT, 1.6],
-      [SOLARIZED_LIGHT, 1.3],
     ] as const) {
       expect(contrast(theme['text-faint'], theme.paper)).toBeLessThan(
         contrast(theme['text-muted'], theme.paper),
@@ -241,5 +259,17 @@ describe('the two themes (PLAN 4.9)', () => {
     };
     walk(join(root, 'src'));
     expect(hits).toEqual([]);
+  });
+});
+
+describe('theme ids (M10f gate: the names swapped)', () => {
+  it('read an id stored before the gate as the theme it now means', () => {
+    // The cream theme kept its colours as Solarized Light; the old Solarized became Tamanduá Light.
+    expect(renamedThemeId('tamandua-light')).toBe('solarized');
+    expect(renamedThemeId('solarized-light')).toBe('tamandua');
+    expect(renamedThemeId('tamandua')).toBe('tamandua');
+    expect(renamedThemeId('future-dark')).toBe('future-dark');
+    expect(themeIdOf('future-dark')).toBe('solarized');
+    expect(themeIdOf('solarized-light')).toBe('tamandua');
   });
 });

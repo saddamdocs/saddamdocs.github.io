@@ -6,13 +6,16 @@
   pauses, and another note when another tab comes to the front.
 
   A heading's step is how many headings it sits under, so a `###` right after a `#` is one step in,
-  not two, and a note that starts at `##` starts at the left edge.
+  not two, and a note that starts at `##` starts at the left edge. The space above a heading
+  shrinks with its step (Felipe, M10f gate round 2): `OUTLINE_GAPS_PX`, so each level's group
+  reads apart from the next.
 
-  Talks to: `app/session.svelte.ts`, `editor/outline.ts` (through the session), `strings.ts`,
+  Talks to: `app/session.svelte.ts`, `config.ts`, `editor/outline.ts` (through the session), `strings.ts`,
   `workspace/model.ts`.
 -->
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
+  import { OUTLINE_GAPS_PX } from '../config.ts';
   import type { Heading } from '../editor/outline.ts';
   import { sidebar as t } from '../strings.ts';
   import { activeTab } from '../workspace/model.ts';
@@ -25,6 +28,10 @@
 
   /** Indent per step, in px, as the tree's (FileTree.svelte). */
   const INDENT = 16;
+  /** The space above a row: none for the first. */
+  function gapAbove(step: number, index: number): number {
+    return index === 0 ? 0 : (OUTLINE_GAPS_PX[Math.min(step, OUTLINE_GAPS_PX.length - 1)] ?? 0);
+  }
 
   let itemId = $derived(activeTab(session.workspace)?.itemId ?? null);
   let headings = $derived(itemId === null ? null : session.headingsOf(itemId));
@@ -49,8 +56,8 @@
     <p class="empty">{t.outlineEmpty}</p>
   {:else}
     <ul aria-label={t.outline}>
-      {#each rows as { heading, step } (heading.from)}
-        <li>
+      {#each rows as { heading, step }, index (heading.from)}
+        <li style:margin-top="{gapAbove(step, index)}px">
           <button
             type="button"
             class="row"

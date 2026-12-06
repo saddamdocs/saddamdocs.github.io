@@ -53,11 +53,11 @@ try {
   await shot(page, 'm9-calendar-2027');
   await page.getByTestId('calendar-today').click();
   await page.keyboard.press('Control+,');
-  await page.getByTestId('theme-solarized-light').click();
+  await page.getByTestId('theme-tamandua').click();
   await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).last().click();
   await shot(page, 'm9-calendar-solarized');
   await page.keyboard.press('Control+,');
-  await page.getByTestId('theme-tamandua-light').click();
+  await page.getByTestId('theme-solarized').click();
   await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).last().click();
   // The Calendar beside a note, in the right pane.
   await page.getByRole('tab', { name: /Calendar/ }).click({ button: 'right' });

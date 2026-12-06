@@ -168,7 +168,7 @@
 }
 
 .print-root a {
-  color: var(--text);
+  color: var(--link);
   text-decoration: underline 2px var(--accent);
   text-underline-offset: 3px;
 }
@@ -316,8 +316,8 @@
 }
 
 .print-root .task-box.checked {
-  border-color: var(--dark);
-  background: var(--dark);
+  border-color: var(--check);
+  background: var(--check);
 }
 
 /*
