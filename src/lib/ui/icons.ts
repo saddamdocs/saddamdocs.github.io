@@ -70,6 +70,14 @@ export const ICON_PATHS = {
     'm5.082 11.09 8.828 8.828',
   ],
   list: ['M3 5h.01', 'M3 12h.01', 'M3 19h.01', 'M8 5h13', 'M8 12h13', 'M8 19h13'],
+  // Lucide "list-tree": the table of contents (M10f gate).
+  'list-tree': [
+    'M8 5h13',
+    'M13 12h8',
+    'M13 19h8',
+    'M3 10a2 2 0 0 0 2 2h3',
+    'M3 5v12a2 2 0 0 0 2 2h3',
+  ],
   'list-ordered': [
     'M11 5h10',
     'M11 12h10',

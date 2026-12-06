@@ -53,6 +53,7 @@ import { DEFAULT_MATCH_OPTIONS, type MatchOptions } from '../search/match.ts';
 import { CALENDAR_YEARS, FONT_SIZE_STEP } from '../config.ts';
 import { Today } from '../calendar/today.svelte.ts';
 import type { ChipState, SyncDetails, SyncEngine, SyncNotice } from '../sync/engine.ts';
+import { headingsOf, type Heading } from '../editor/outline.ts';
 import { countWords } from '../editor/words.ts';
 import { countCheckedTasks, deleteCheckedTasks } from '../editor/tasks.ts';
 import { isolateHistory, undo } from '@codemirror/commands';
@@ -238,7 +239,7 @@ export class Session {
   syncDetails: SyncDetails | null = $state.raw(null);
   confirmation: Confirmation | null = $state(null);
   /** What the sidebar shows below its buttons: search results replace the tree (PLAN 4.1). */
-  sidebarView: 'tree' | 'trash' | 'search' = $state('tree');
+  sidebarView: 'tree' | 'trash' | 'search' | 'outline' = $state('tree');
   /** The all-notes search's query (PLAN 4.7); kept while the tree shows, for the next search. */
   searchQuery = $state('');
   /** The all-notes search's options. */
@@ -2008,6 +2009,39 @@ export class Session {
   paneEditorView(pane: number): EditorView | undefined {
     const id = this.paneNote(pane);
     return id === null ? undefined : this.editors.get(id)?.view;
+  }
+
+  /**
+   * The headings of an open note, for the table of contents (Felipe, M10f gate). The sidebar reads
+   * them again whenever the note's status changes, which follows typing once it pauses.
+   *
+   * @param itemId - The note, or a file outside the vault.
+   * @returns Its headings, or null when no editor shows it.
+   */
+  headingsOf(itemId: string): Heading[] | null {
+    // Read so that the caller runs again when typing pauses (`WORD_COUNT_DELAY_MS`).
+    void this.noteStatus[itemId];
+    const view = this.editors.get(itemId)?.view;
+    return view === undefined ? null : headingsOf(view.state);
+  }
+
+  /**
+   * Shows a heading of the table of contents: the cursor goes to the end of its line, which is
+   * scrolled to the top of the editor, and the editor takes the focus.
+   *
+   * @param itemId - The note.
+   * @param from - Where the heading starts.
+   */
+  goToHeading(itemId: string, from: number): void {
+    const view = this.editors.get(itemId)?.view;
+    if (view === undefined) return;
+    const line = view.state.doc.lineAt(Math.min(from, view.state.doc.length));
+    view.dispatch({
+      selection: EditorSelection.cursor(line.to),
+      effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 16 }),
+      userEvent: 'select',
+    });
+    view.focus();
   }
 
   /**
