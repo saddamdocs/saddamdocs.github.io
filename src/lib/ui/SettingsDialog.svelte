@@ -8,28 +8,37 @@
   warning that it is not encrypted, the date of the last export and the export reminder; import of
   Markdown from files, a `.zip` or a folder; "Remove all data from this device"); and Sync (start
   or connect; then the key, this device's name, the last sync, the size estimate, Check
-  passphrase, Repair sync, Forget the passphrase, Disconnect; or, while paused, the passphrase to
-  resume). M11 adds "Move to a new key" and About.
+  passphrase, Repair sync, Forget the passphrase, Disconnect, Move to a new key; while paused, the
+  passphrase to resume; after the vault moved on another device, the form for the new key).
 
-  Talks to: `app/session.svelte.ts`, `app/boot.ts` for the sync flows, `transfer/importFiles.ts` for
+  Talks to: `app/session.svelte.ts`, `app/boot.ts` for the sync flows, `app/install.svelte.ts`,
+  `app/diagnostics.ts` and `app/resetFiles.ts` for About, `transfer/importFiles.ts` for
   folder picks, `settings/fonts.ts` and `settings/themes.ts` for the choices, `strings.ts`.
 -->
 <script lang="ts">
   import type { Session, SettingsSection } from '../app/session.svelte.ts';
   import { readFolderPick, type SourceFile } from '../transfer/importFiles.ts';
   import { READABLE_WIDTH_PX } from '../config.ts';
-  import { settingsText as t, syncText as st } from '../strings.ts';
+  import { aboutText as at, settingsText as t, syncText as st } from '../strings.ts';
+  import { build } from '../build.ts';
+  import { channel } from '../channel.ts';
+  import { collectDiagnostics, diagnosticsText } from '../app/diagnostics.ts';
+  import { install, promptInstall } from '../app/install.svelte.ts';
+  import { resetAppFiles } from '../app/resetFiles.ts';
   import {
     checkPassphrase,
     connectHere,
     disconnectDevice,
+    finishKeyMove,
     forgetPassphrase,
+    moveVaultToNewKey,
     removeAllData,
     resumeSync,
     startSyncedVault,
   } from '../app/boot.ts';
   import { formatSyncKey, readSyncKey } from '../sync/keys.ts';
   import { RestFailure } from '../sync/rest.ts';
+  import type { OldKeyState } from '../sync/moveKey.ts';
   import { FONTS, NOTE_FONT_IDS, registerFont } from '../settings/fonts.ts';
   import { DEFAULT_SETTINGS, RANGES } from '../settings/schema.ts';
   import { THEMES, themeIdOf, type ThemeId } from '../settings/themes.ts';
@@ -47,7 +56,7 @@
   let folderInput: HTMLInputElement | undefined = $state();
 
   const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-  const sections: SettingsSection[] = ['appearance', 'editor', 'files', 'data', 'sync'];
+  const sections: SettingsSection[] = ['appearance', 'editor', 'files', 'data', 'sync', 'about'];
   const themeIds = Object.keys(THEMES) as ThemeId[];
   /** The reminder's days when "Never" is turned off again. */
   const DEFAULT_REMINDER_DAYS = DEFAULT_SETTINGS.exportReminderDays;
@@ -106,6 +115,9 @@
   let resumeResult = $state('');
   let repairing = $state(false);
   let repairStatus = $state('');
+  let moving = $state(false);
+  let moveProgress = $state('');
+  let moveStatus = $state('');
 
   /** A size in bytes as KB, MB or GB. */
   function size(bytes: number): string {
@@ -173,6 +185,99 @@
       repairStatus = errorText(error);
     } finally {
       repairing = false;
+    }
+  }
+
+  /** The words for what became of the old key's marker (PLAN 6.3, "Move to a new key" step 4). */
+  function oldKeyText(state: OldKeyState): string {
+    return { marked: st.movedDone, already: st.movedAlready, pending: st.movePending }[state];
+  }
+
+  /** "Move to a new key" (PLAN 4.5, 6.3): the new key is shown with Copy once everything is up. */
+  async function moveKey(values: { passphrase: string }): Promise<string | null> {
+    try {
+      const result = await moveVaultToNewKey(
+        session,
+        session.vault.db,
+        values.passphrase,
+        (done, total) => (moveProgress = st.moveUploading(done, total)),
+      );
+      moveProgress = '';
+      moving = false;
+      moveStatus = oldKeyText(result.old);
+      newKey = result.key;
+      return null;
+    } catch (error) {
+      moveProgress = '';
+      return errorText(error);
+    }
+  }
+
+  async function finishMove(): Promise<void> {
+    try {
+      moveStatus = oldKeyText(await finishKeyMove(session, session.vault.db));
+    } catch (error) {
+      moveStatus = errorText(error);
+    }
+  }
+
+  let storageUsed: number | null = $state(null);
+  let installStatus = $state('');
+  let resetStatus = $state('');
+  let diagnosticsStatus = $state('');
+  let online = $state(navigator.onLine);
+
+  // About: the browser's estimate of what this site stores, read when the section opens.
+  $effect(() => {
+    if (session.settingsSection !== 'about') return;
+    navigator.storage
+      .estimate()
+      .then((e) => (storageUsed = e.usage ?? null))
+      .catch(() => (storageUsed = null));
+  });
+
+  $effect(() => {
+    const update = (): void => {
+      online = navigator.onLine;
+    };
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  });
+
+  async function installApp(): Promise<void> {
+    const outcome = await promptInstall();
+    installStatus = outcome === 'dismissed' ? at.installDismissed : '';
+  }
+
+  function resetFiles(): void {
+    session.confirmation = {
+      text: at.resetConfirm,
+      confirmLabel: at.resetButton,
+      run: () => {
+        session.confirmation = null;
+        resetAppFiles(() => session.saves.flushAll(), session.vault.db).catch((error: unknown) => {
+          resetStatus = at.resetFailed + (error instanceof Error ? error.message : String(error));
+        });
+      },
+    };
+  }
+
+  async function copyDiagnostics(): Promise<void> {
+    try {
+      const facts = await collectDiagnostics(
+        session.vault.db,
+        session.persistState,
+        install.installed,
+      );
+      await navigator.clipboard.writeText(diagnosticsText(facts));
+      diagnosticsStatus = at.diagnosticsCopied;
+    } catch (error) {
+      diagnosticsStatus =
+        at.diagnosticsFailed + (error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -259,6 +364,10 @@
         {#if session.settingsSection === 'sync'}
           {#if newKey !== null}
             <KeyReveal syncKey={newKey} onDone={() => (newKey = null)} />
+            {#if moveStatus}
+              <p role="status" data-testid="move-status">{moveStatus}</p>
+              <p class="muted">{st.moveKeyOldData}</p>
+            {/if}
           {:else if session.syncKey === null}
             <p>{st.settingsLocal}</p>
             {#if connecting}
@@ -282,6 +391,18 @@
                 </button>
               </p>
             {/if}
+          {:else if session.chip.kind === 'moved'}
+            <h3>{st.movedTitle}</h3>
+            <p>{st.movedHint}</p>
+            <SyncForm
+              mode="connect"
+              onSubmit={connectFromHere}
+              progress={connectProgress}
+              currentName={session.deviceName}
+            />
+            <p class="buttons">
+              <button type="button" class="secondary" onclick={disconnect}>{st.disconnect}</button>
+            </p>
           {:else if session.chip.kind === 'paused'}
             <h3>{st.pausedTitle}</h3>
             <p>{st.resumeHint}</p>
@@ -398,17 +519,143 @@
               </button>
             </p>
 
+            <h3>{st.moveKey}</h3>
+            {#if session.pendingMove}
+              <p role="status" data-testid="move-pending">{moveStatus || st.movePending}</p>
+              <p>
+                <button
+                  type="button"
+                  class="secondary"
+                  onclick={() => void finishMove()}
+                  data-testid="move-finish"
+                >
+                  {st.moveFinish}
+                </button>
+              </p>
+            {:else if moving}
+              <p class="muted">{st.moveKeyHint}</p>
+              <SyncForm
+                mode="move"
+                onSubmit={moveKey}
+                onCancel={() => (moving = false)}
+                progress={moveProgress}
+              />
+            {:else}
+              <p class="muted">{st.moveKeyHint}</p>
+              <p class="muted">{st.moveKeyOldData}</p>
+              <p>
+                <button
+                  type="button"
+                  class="secondary"
+                  onclick={() => (moving = true)}
+                  data-testid="move-key"
+                >
+                  {st.moveKey}
+                </button>
+              </p>
+            {/if}
+
             <h3>{st.disconnect}</h3>
             <p class="muted">{st.disconnectHint}</p>
             <p class="buttons">
               <button type="button" class="secondary" onclick={disconnect} data-testid="disconnect">
                 {st.disconnect}
               </button>
-              <button type="button" class="secondary" disabled title={st.moveKeyLater}>
-                {st.moveKey}
-              </button>
             </p>
           {/if}
+        {:else if session.settingsSection === 'about'}
+          <h3>{channel.appName}</h3>
+          <p data-testid="about-version">
+            {at.version(
+              build.version,
+              channel.name,
+              build.commit,
+              build.date === '' ? '' : dateFormat.format(new Date(build.date)),
+            )}
+          </p>
+
+          <h3>{at.storageTitle}</h3>
+          <p data-testid="about-persist">{at.persist[session.persistState]}</p>
+          {#if storageUsed !== null}
+            <p class="muted" data-testid="about-usage">{at.usage(size(storageUsed))}</p>
+          {/if}
+          {#each at.braveAdvice as advice (advice)}
+            <p class="muted">{advice}</p>
+          {/each}
+
+          <h3>{at.installTitle}</h3>
+          {#if install.installed}
+            <p data-testid="about-installed">{at.installed}</p>
+          {:else}
+            <p class="muted">{at.installHint}</p>
+            {#if install.available}
+              <p>
+                <button
+                  type="button"
+                  class="primary"
+                  onclick={() => void installApp()}
+                  data-testid="install-app"
+                >
+                  {at.installButton}
+                </button>
+              </p>
+            {:else}
+              <p class="muted" data-testid="install-menu">{at.installMenu}</p>
+            {/if}
+            {#if installStatus}<p role="status">{installStatus}</p>{/if}
+          {/if}
+
+          <h3>{at.guidesTitle}</h3>
+          <p class="muted">{at.guidesHint}</p>
+          <p>
+            <button
+              type="button"
+              class="secondary"
+              onclick={() => void session.addGuideNotes()}
+              data-testid="add-guides"
+            >
+              {at.guidesButton}
+            </button>
+          </p>
+
+          <h3>{at.resetTitle}</h3>
+          <p class="muted">{at.resetHint}</p>
+          <p>
+            <button
+              type="button"
+              class="secondary"
+              disabled={!online}
+              title={online ? undefined : at.resetOffline}
+              onclick={resetFiles}
+              data-testid="reset-files"
+            >
+              {at.resetButton}
+            </button>
+          </p>
+          {#if !online}<p class="muted">{at.resetOffline}</p>{/if}
+          {#if resetStatus}<p role="alert">{resetStatus}</p>{/if}
+
+          <h3>{at.diagnosticsTitle}</h3>
+          <p class="muted">{at.diagnosticsHint}</p>
+          <p>
+            <button
+              type="button"
+              class="secondary"
+              onclick={() => void copyDiagnostics()}
+              data-testid="copy-diagnostics"
+            >
+              {at.diagnosticsButton}
+            </button>
+          </p>
+          {#if diagnosticsStatus}
+            <p role="status" data-testid="diagnostics-status">{diagnosticsStatus}</p>
+          {/if}
+
+          <h3>{at.licencesTitle}</h3>
+          <p class="muted">
+            {at.licencesHint}
+            <a href="/third-party-licenses.txt" target="_blank" rel="noopener">{at.licencesLink}</a>
+          </p>
         {:else if session.settingsSection === 'files'}
           <label class="row">
             <input

@@ -2,9 +2,9 @@
  * The shape of everything stored in IndexedDB (PLAN 5.3): the record types of each object store
  * and the typed schema `idb` uses.
  *
- * Owns the field names and their meaning. Every sync field of 5.3 exists from M1, although nothing
- * uploads until M3a (PLAN 7, "Build it right the first time"): every local change marks its item
- * dirty, so the first upload finds everything waiting.
+ * Owns the field names and their meaning. Every sync field of 5.3 has existed since M1, before sync
+ * did (PLAN 7, "Build it right the first time"): every local change marks its item dirty, so a vault
+ * used only on this device finds everything waiting when sync starts.
  *
  * Talks to: nothing. Imported by `store/db.ts` and by every module that reads or writes records.
  */
@@ -139,7 +139,13 @@ export type StateName =
   | 'schemaVersion'
   | 'vaultMode'
   /** SHA-256 of the sync key this device last used, kept after Disconnect (PLAN 6.3). */
-  | 'lastKeyHash';
+  | 'lastKeyHash'
+  /**
+   * The old key and salt after "Move to a new key", until the old key's `moved` marker is written
+   * (PLAN 6.3, "Move to a new key" step 4). Its derived key stays in `keys` until then. Absent
+   * otherwise; an older version ignores it.
+   */
+  | 'movedFrom';
 
 /** One record of the `keys` store: the derived AES key, non-extractable (PLAN 4.5). */
 export interface KeyRecord {

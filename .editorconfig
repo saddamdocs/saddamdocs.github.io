@@ -1,3 +1,5 @@
+# Editor defaults for every file: UTF-8, LF line endings, two-space indents. The test fixtures
+# keep their own bytes (.gitattributes); Prettier formats the code (.prettierrc.json).
 root = true
 
 [*]

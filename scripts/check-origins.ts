@@ -30,6 +30,10 @@ const ALLOWED: readonly { readonly prefix: string; readonly why: string }[] = [
     why: 'markdown-it and linkify-it put `http://` before a `www.` address written in the note, to make that link in the PDF; no origin of their own, never fetched',
   },
   {
+    prefix: 'https://example.com',
+    why: 'the example link in the guide note "Writing in Markdown" (a reserved example domain); opened only by the user\'s Ctrl+click, never fetched by the app',
+  },
+  {
     prefix: 'https://*.firebasedatabase.app',
     why: 'the connect-src wildcard of the content security policy (PLAN 5.9 rule 1)',
   },

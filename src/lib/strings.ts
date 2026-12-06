@@ -490,7 +490,7 @@ export const transfer = {
   close: 'Close',
 } as const;
 
-/** Texts of the Settings dialog (PLAN 4.13, 4.15). M8 adds the other sections. */
+/** Texts of the Settings dialog (PLAN 4.13, 4.15, 4.16). */
 export const settingsText = {
   title: 'Settings',
   close: 'Close',
@@ -500,6 +500,7 @@ export const settingsText = {
     files: 'Files',
     data: 'Data',
     sync: 'Sync',
+    about: 'About',
   },
   saveFailed: 'The settings could not be saved on this device. They apply until you reload.',
   themeTitle: 'Theme',
@@ -568,6 +569,58 @@ export const settingsText = {
   busy: 'Working…',
 } as const;
 
+/** The names of the guide notes (PLAN 7, M11). Their texts are in `vault/guides/`. */
+export const guideNames = {
+  manual: 'Tamanduá manual',
+  markdown: 'Writing in Markdown',
+} as const;
+
+/** Texts of Settings → About (PLAN 4.16, 5.9 rule 7). */
+export const aboutText = {
+  version: (version: string, channel: string, commit: string, date: string) =>
+    `Version ${version}${channel === 'next' ? ', test version (next)' : ''} · commit ${commit} · built ${date}`,
+  storageTitle: 'Storage on this device',
+  persist: {
+    persistent: 'Storage is persistent: the browser will not remove your notes to free space.',
+    'not-yet':
+      'Storage is not persistent yet. Brave decides by itself, from how much you use Tamanduá and whether it is installed; Tamanduá asks again at every start.',
+    unsupported: 'This browser cannot say whether its storage is persistent.',
+  },
+  usage: (used: string) => `Tamanduá uses about ${used} on this device.`,
+  braveAdvice: [
+    'Your notes live in Brave\'s storage for this site. In the Shields panel for this site, keep "Forget me when I close this site" off, and keep the site off any "clear data on exit" list.',
+    '"Clear browsing data" with "Cookies and other site data" ticked erases the notes on this device, whatever else is set. Export first (Settings → Data), or leave that box unticked.',
+  ],
+  installTitle: 'Install as an app',
+  installHint:
+    'Installed, Tamanduá opens in its own window from the desktop or the Start menu, and works offline like any other app.',
+  installButton: 'Install as an app',
+  installed: 'Tamanduá is installed as an app on this device.',
+  installMenu: 'To install it, use Brave\'s menu: "Install Tamanduá".',
+  installDismissed: "Not installed. You can install it later from here or from Brave's menu.",
+  resetTitle: 'Reset app files',
+  resetHint:
+    'If Tamanduá misbehaves after an update, this removes its files from the browser and loads them again from the internet. Your notes and settings stay on this device.',
+  resetButton: 'Reset app files',
+  resetOffline: 'Needs a connection: the files are loaded again from the internet.',
+  resetConfirm:
+    'Reset the app files? Everything is saved first, then Tamanduá reloads from the internet. Your notes and settings stay on this device.',
+  resetFailed: 'The app files could not be reset: ',
+  diagnosticsTitle: 'Diagnostics',
+  diagnosticsHint:
+    'Copies the version, the browser, the storage state and the recent log, for a bug report. Never any note text, name, key or passphrase.',
+  diagnosticsButton: 'Copy diagnostics',
+  diagnosticsCopied: 'Copied.',
+  diagnosticsFailed: 'The clipboard refused the text: ',
+  guidesTitle: 'Guide notes',
+  guidesHint:
+    'Opens "Tamanduá manual" and "Writing in Markdown": from the Trash if they are there, as new notes if they were deleted forever. Notes you changed are left as they are.',
+  guidesButton: 'Add the guide notes',
+  licencesTitle: 'Licences',
+  licencesHint: 'Tamanduá is built with open-source software and fonts.',
+  licencesLink: 'Third-party licences',
+} as const;
+
 /** Texts of sync: setting up, the key, the chip and its details (PLAN 4.5). */
 export const syncText = {
   startTitle: 'Start a new synced vault',
@@ -629,7 +682,22 @@ export const syncText = {
   disconnectConfirm:
     'Disconnect this device? Sync stops and the key is forgotten here; the notes stay on this device and in the database.',
   moveKey: 'Move to a new key',
-  moveKeyLater: 'Arrives in a later version.',
+  moveKeyHint:
+    'Makes a new sync key and passphrase, and uploads everything on this device under them. Your other devices then show "Moved · new key needed" until you give them the new key and passphrase. This is also how to change the passphrase.',
+  moveKeyOldData:
+    "The old key's data stays in the database until you delete /tamandua/<old key> in the Firebase console.",
+  moveSubmit: 'Move to the new key',
+  moveUploading: (done: number, total: number) =>
+    `Uploading under the new key… ${String(done)} of ${String(total)}`,
+  movedDone: 'The vault is under the new key, and your other devices will be told.',
+  movedAlready:
+    'The vault is under the new key. The old key was already marked as moved, so your other devices will not be told by themselves: give them the new key and passphrase.',
+  movePending:
+    'The vault is under the new key, but some changes have not uploaded yet, so your other devices have not been told. Try again once this device is online.',
+  moveFinish: 'Tell the other devices now',
+  movedTitle: 'Your vault moved to a new key',
+  movedHint:
+    'Another device moved this vault to a new key. Enter the new key and passphrase from that device: the notes here merge with the vault under the new key, and nothing is deleted on either side.',
   thisDevice: 'This device',
   lastSync: (when: string | null) => (when === null ? 'Not synced yet' : `Last sync: ${when}`),
   chip: {

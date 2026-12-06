@@ -1,7 +1,8 @@
 /**
  * The whole-vault flows of PLAN 8 against the emulator: a device that already has notes connects
  * to a vault (reconcile), "Repair sync" brings back what a device missed, and a page closed in the
- * middle of uploading 50 notes finishes later without duplicates.
+ * middle of uploading 50 notes finishes later without duplicates, and two vaults that both started
+ * with the guide notes (PLAN 7, M11) join without copies of them.
  *
  * Run with `npm run test:sync` (inside the emulator).
  */
@@ -12,6 +13,7 @@ import { rest } from '../support/emulator.ts';
 import { device, ok, sameEverywhere, settle, useSyncVault } from './devices.ts';
 import { SyncEngine } from '../../src/lib/sync/engine.ts';
 import { FAST } from './devices.ts';
+import { loadGuides, MANUAL_ID, MARKDOWN_GUIDE_ID } from '../../src/lib/vault/guides/index.ts';
 
 const vault = useSyncVault('whole');
 const realFetch = globalThis.fetch;
@@ -50,6 +52,38 @@ describe('whole-vault flows (PLAN 8)', () => {
     expect(notes(a)).toBe(130);
     expect(notes(b)).toBe(130);
     expect(await remoteIds()).toHaveLength(130);
+    await sameEverywhere(a, b);
+  });
+
+  it('two new vaults join: one copy of each guide; an edited guide keeps both texts', async () => {
+    const GUIDE_NOTES = await loadGuides();
+    const a = await device('A');
+    await a.vault.addGuides(GUIDE_NOTES);
+    await settle(a);
+    // B started on its own, also with the guides, and changed the manual before connecting.
+    const b = await device('B');
+    await b.vault.addGuides(GUIDE_NOTES);
+    await b.vault.saveText(MANUAL_ID, `${GUIDE_NOTES[0]?.text ?? ''}\nMy own line.\n`);
+    await b.engine.reconcile();
+    await settle(a, b);
+    // The untouched guide merged into one note, with no conflict copy.
+    expect(notes(a)).toBeGreaterThanOrEqual(2);
+    expect(await a.vault.readText(MARKDOWN_GUIDE_ID)).toBe(GUIDE_NOTES[1]?.text);
+    const named = (d: typeof a, name: string): number =>
+      [...d.vault.index.byId.values()].filter(
+        (i) => !i.gone && i.kind === 'note' && i.name.startsWith(name),
+      ).length;
+    expect(named(a, 'Writing in Markdown')).toBe(1);
+    // B's line is not lost, and neither is A's version.
+    const texts = await Promise.all(
+      [...a.vault.index.byId.values()]
+        .filter((i) => !i.gone && i.kind === 'note')
+        .map((i) => a.vault.readText(i.id)),
+    );
+    expect(texts.some((t) => t?.includes('My own line.'))).toBe(true);
+    // It is the manual itself (B's version, with no common ancestor); A's text is the copy (I5).
+    expect(await a.vault.readText(MANUAL_ID)).toContain('My own line.');
+    expect(texts.filter((t) => t === GUIDE_NOTES[0]?.text)).toHaveLength(1);
     await sameEverywhere(a, b);
   });
 

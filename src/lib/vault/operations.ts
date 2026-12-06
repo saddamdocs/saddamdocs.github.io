@@ -256,6 +256,49 @@ export class Vault {
   }
 
   /**
+   * The guide notes (PLAN 7, M11): for a new vault, and for Settings → About → "Add the guide
+   * notes". A guide that is live is left as it is; one in the Trash is restored; one this vault
+   * has never had is created at the root with its fixed id, so two vaults that both have it merge
+   * it when they join; one deleted forever is created again with a new id. A guide is an ordinary
+   * note: a later version of the app never changes one that exists.
+   *
+   * @param guides - The guides, each with its fixed id, name and text.
+   * @returns The id of each guide's live note, in the order given.
+   */
+  async addGuides(
+    guides: readonly { readonly id: string; readonly name: string; readonly text: string }[],
+  ): Promise<string[]> {
+    const ids: string[] = [];
+    for (const guide of guides) {
+      const existing = this.items.get(guide.id);
+      if (existing !== undefined && !existing.gone && existing.kind === 'note') {
+        if (this.idx.inTrash(guide.id)) {
+          const restored = await this.restore(guide.id);
+          if (!restored.ok) throw new Error(`addGuides: ${restored.problem}`);
+        }
+        ids.push(guide.id);
+        continue;
+      }
+      ids.push(
+        await this.run(async () => {
+          const now = this.clock();
+          // Deleted forever (a local tombstone): the fixed id is spent; a new note takes its place.
+          const id = existing === undefined ? guide.id : newId(now);
+          const name = suffixedName(guide.name, 'note', this.siblings(''));
+          const record = newRecord(
+            { id, kind: 'note', name, parent: '', size: utf8Size(guide.text) },
+            now,
+            this.device(),
+          );
+          await this.commit([record], [{ id, text: guide.text, baseText: null }]);
+          return id;
+        }),
+      );
+    }
+    return ids;
+  }
+
+  /**
    * Renames an item (PLAN 4.3). Renaming a folder is one change: paths are computed.
    *
    * @param id - The item.
@@ -278,7 +321,8 @@ export class Vault {
 
   /**
    * Moves an item into a folder (PLAN 4.3). A folder cannot move into itself or below itself, and
-   * the name must not clash in the target. M2 adds the rewrite of a moved note's image links.
+   * the name must not clash in the target. A moved note's image links are rewritten to still
+   * point at the same files (`links.ts`, PLAN 4.3).
    *
    * @param id - The item.
    * @param parent - Target folder id, or `""` for the root.
@@ -511,7 +555,8 @@ export class Vault {
 
   /**
    * Deletes forever the Trash entries older than the limit, by the device clock. This is the rule
-   * for a vault with sync off (PLAN 4.3); M3b adds the database-time rule for synced vaults.
+   * for a vault with sync off (PLAN 4.3); a synced vault goes by the database's time instead
+   * (`sync/purge.ts`, I9).
    *
    * @param days - The "Keep items in the Trash for" setting (PLAN 4.13).
    * @returns The number of items deleted, contents included.
