@@ -139,7 +139,13 @@ export type StateName =
   | 'schemaVersion'
   | 'vaultMode'
   /** SHA-256 of the sync key this device last used, kept after Disconnect (PLAN 6.3). */
-  | 'lastKeyHash';
+  | 'lastKeyHash'
+  /**
+   * The old key and salt after "Move to a new key", until the old key's `moved` marker is written
+   * (PLAN 6.3, "Move to a new key" step 4). Its derived key stays in `keys` until then. Absent
+   * otherwise; an older version ignores it.
+   */
+  | 'movedFrom';
 
 /** One record of the `keys` store: the derived AES key, non-extractable (PLAN 4.5). */
 export interface KeyRecord {

@@ -629,7 +629,22 @@ export const syncText = {
   disconnectConfirm:
     'Disconnect this device? Sync stops and the key is forgotten here; the notes stay on this device and in the database.',
   moveKey: 'Move to a new key',
-  moveKeyLater: 'Arrives in a later version.',
+  moveKeyHint:
+    'Makes a new sync key and passphrase, and uploads everything on this device under them. Your other devices then show "Moved · new key needed" until you give them the new key and passphrase. This is also how to change the passphrase.',
+  moveKeyOldData:
+    "The old key's data stays in the database until you delete /tamandua/<old key> in the Firebase console.",
+  moveSubmit: 'Move to the new key',
+  moveUploading: (done: number, total: number) =>
+    `Uploading under the new key… ${String(done)} of ${String(total)}`,
+  movedDone: 'The vault is under the new key, and your other devices will be told.',
+  movedAlready:
+    'The vault is under the new key. The old key was already marked as moved, so your other devices will not be told by themselves: give them the new key and passphrase.',
+  movePending:
+    'The vault is under the new key, but some changes have not uploaded yet, so your other devices have not been told. Try again once this device is online.',
+  moveFinish: 'Tell the other devices now',
+  movedTitle: 'Your vault moved to a new key',
+  movedHint:
+    'Another device moved this vault to a new key. Enter the new key and passphrase from that device: the notes here merge with the vault under the new key, and nothing is deleted on either side.',
   thisDevice: 'This device',
   lastSync: (when: string | null) => (when === null ? 'Not synced yet' : `Last sync: ${when}`),
   chip: {

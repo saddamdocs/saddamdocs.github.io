@@ -8,8 +8,8 @@
   warning that it is not encrypted, the date of the last export and the export reminder; import of
   Markdown from files, a `.zip` or a folder; "Remove all data from this device"); and Sync (start
   or connect; then the key, this device's name, the last sync, the size estimate, Check
-  passphrase, Repair sync, Forget the passphrase, Disconnect; or, while paused, the passphrase to
-  resume). M11 adds "Move to a new key" and About.
+  passphrase, Repair sync, Forget the passphrase, Disconnect, Move to a new key; while paused, the
+  passphrase to resume; after the vault moved on another device, the form for the new key).
 
   Talks to: `app/session.svelte.ts`, `app/boot.ts` for the sync flows, `transfer/importFiles.ts` for
   folder picks, `settings/fonts.ts` and `settings/themes.ts` for the choices, `strings.ts`.
@@ -23,13 +23,16 @@
     checkPassphrase,
     connectHere,
     disconnectDevice,
+    finishKeyMove,
     forgetPassphrase,
+    moveVaultToNewKey,
     removeAllData,
     resumeSync,
     startSyncedVault,
   } from '../app/boot.ts';
   import { formatSyncKey, readSyncKey } from '../sync/keys.ts';
   import { RestFailure } from '../sync/rest.ts';
+  import type { OldKeyState } from '../sync/moveKey.ts';
   import { FONTS, NOTE_FONT_IDS, registerFont } from '../settings/fonts.ts';
   import { DEFAULT_SETTINGS, RANGES } from '../settings/schema.ts';
   import { THEMES, themeIdOf, type ThemeId } from '../settings/themes.ts';
@@ -106,6 +109,9 @@
   let resumeResult = $state('');
   let repairing = $state(false);
   let repairStatus = $state('');
+  let moving = $state(false);
+  let moveProgress = $state('');
+  let moveStatus = $state('');
 
   /** A size in bytes as KB, MB or GB. */
   function size(bytes: number): string {
@@ -173,6 +179,39 @@
       repairStatus = errorText(error);
     } finally {
       repairing = false;
+    }
+  }
+
+  /** The words for what became of the old key's marker (PLAN 6.3, "Move to a new key" step 4). */
+  function oldKeyText(state: OldKeyState): string {
+    return { marked: st.movedDone, already: st.movedAlready, pending: st.movePending }[state];
+  }
+
+  /** "Move to a new key" (PLAN 4.5, 6.3): the new key is shown with Copy once everything is up. */
+  async function moveKey(values: { passphrase: string }): Promise<string | null> {
+    try {
+      const result = await moveVaultToNewKey(
+        session,
+        session.vault.db,
+        values.passphrase,
+        (done, total) => (moveProgress = st.moveUploading(done, total)),
+      );
+      moveProgress = '';
+      moving = false;
+      moveStatus = oldKeyText(result.old);
+      newKey = result.key;
+      return null;
+    } catch (error) {
+      moveProgress = '';
+      return errorText(error);
+    }
+  }
+
+  async function finishMove(): Promise<void> {
+    try {
+      moveStatus = oldKeyText(await finishKeyMove(session, session.vault.db));
+    } catch (error) {
+      moveStatus = errorText(error);
     }
   }
 
@@ -259,6 +298,10 @@
         {#if session.settingsSection === 'sync'}
           {#if newKey !== null}
             <KeyReveal syncKey={newKey} onDone={() => (newKey = null)} />
+            {#if moveStatus}
+              <p role="status" data-testid="move-status">{moveStatus}</p>
+              <p class="muted">{st.moveKeyOldData}</p>
+            {/if}
           {:else if session.syncKey === null}
             <p>{st.settingsLocal}</p>
             {#if connecting}
@@ -282,6 +325,18 @@
                 </button>
               </p>
             {/if}
+          {:else if session.chip.kind === 'moved'}
+            <h3>{st.movedTitle}</h3>
+            <p>{st.movedHint}</p>
+            <SyncForm
+              mode="connect"
+              onSubmit={connectFromHere}
+              progress={connectProgress}
+              currentName={session.deviceName}
+            />
+            <p class="buttons">
+              <button type="button" class="secondary" onclick={disconnect}>{st.disconnect}</button>
+            </p>
           {:else if session.chip.kind === 'paused'}
             <h3>{st.pausedTitle}</h3>
             <p>{st.resumeHint}</p>
@@ -398,14 +453,47 @@
               </button>
             </p>
 
+            <h3>{st.moveKey}</h3>
+            {#if session.pendingMove}
+              <p role="status" data-testid="move-pending">{moveStatus || st.movePending}</p>
+              <p>
+                <button
+                  type="button"
+                  class="secondary"
+                  onclick={() => void finishMove()}
+                  data-testid="move-finish"
+                >
+                  {st.moveFinish}
+                </button>
+              </p>
+            {:else if moving}
+              <p class="muted">{st.moveKeyHint}</p>
+              <SyncForm
+                mode="move"
+                onSubmit={moveKey}
+                onCancel={() => (moving = false)}
+                progress={moveProgress}
+              />
+            {:else}
+              <p class="muted">{st.moveKeyHint}</p>
+              <p class="muted">{st.moveKeyOldData}</p>
+              <p>
+                <button
+                  type="button"
+                  class="secondary"
+                  onclick={() => (moving = true)}
+                  data-testid="move-key"
+                >
+                  {st.moveKey}
+                </button>
+              </p>
+            {/if}
+
             <h3>{st.disconnect}</h3>
             <p class="muted">{st.disconnectHint}</p>
             <p class="buttons">
               <button type="button" class="secondary" onclick={disconnect} data-testid="disconnect">
                 {st.disconnect}
-              </button>
-              <button type="button" class="secondary" disabled title={st.moveKeyLater}>
-                {st.moveKey}
               </button>
             </p>
           {/if}
