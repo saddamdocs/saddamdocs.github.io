@@ -1,12 +1,14 @@
 <!--
   @component
   The sidebar (PLAN 4.1): the buttons new note, new folder, search, calendar, Trash and settings;
-  below them the vault's name and its tree, the search across all notes (PLAN 4.7), or the Trash.
+  below them the files open from outside the vault (`OutsideFiles.svelte`, while there are any),
+  the vault's name and its tree, the search across all notes (PLAN 4.7), or the Trash.
   The calendar button opens the Calendar tab (PLAN 4.8). Resizable from 180 to 480 px by its right
   edge. At the right end of the row of buttons, "Collapse sidebar" (PLAN-ADDENDUM-1 8.3) runs the
   registry's `toggle-sidebar` command; collapsed, the sidebar is `SidebarBar.svelte`.
 
-  Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `FileTree.svelte`, `SearchView.svelte`,
+  Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `FileTree.svelte`,
+  `OutsideFiles.svelte`, `SearchView.svelte`,
   `TrashView.svelte`, `strings.ts`, `workspace/model.ts` for the width limits.
 -->
 <script lang="ts">
@@ -17,6 +19,7 @@
   import { SIDEBAR_LIMITS } from '../workspace/model.ts';
   import FileTree from './FileTree.svelte';
   import Icon, { type IconName } from './Icon.svelte';
+  import OutsideFiles from './OutsideFiles.svelte';
   import SearchView from './SearchView.svelte';
   import TrashView from './TrashView.svelte';
 
@@ -150,6 +153,10 @@
     <h2 class="title">{t.searchTitle}</h2>
     <SearchView {session} />
   {:else}
+    <!-- PLAN-ADDENDUM-1 10, M10f gate: open files from outside the vault, only while there are. -->
+    {#if Object.keys(session.external).length > 0}
+      <OutsideFiles {session} />
+    {/if}
     <h2 class="title">{t.vaultName}</h2>
     <FileTree {session} />
   {/if}

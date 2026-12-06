@@ -1,7 +1,7 @@
 <!--
   @component
   One editor pane (PLAN 4.1, 4.6): its tab bar, the banners about its note (a failed save, a merge
-  that kept both versions, a note opened from the computer, PLAN-ADDENDUM-1 10), and the active tab's note, image, History view or the Calendar (PLAN
+  that kept both versions, a file outside the vault, PLAN-ADDENDUM-1 10), and the active tab's note, image, History view or the Calendar (PLAN
   4.8), whose code loads the first time it shows. A pointer press or
   the keyboard focus inside the pane focuses it, so the status bar and the window title follow.
 
@@ -105,7 +105,7 @@
   onpointerdown={() => session.focusPane(index)}
 >
   <TabBar {session} {pane} {index} />
-  {#if tab && session.noteStatus[tab.itemId]?.save.status === 'failed'}
+  {#if tab && session.noteStatus[tab.itemId]?.save.status === 'failed' && session.external[tab.itemId] === undefined}
     {@const itemId = tab.itemId}
     <!-- PLAN 4.4: a failed save keeps the text, retries, and offers Retry and Export now. -->
     <Banner
@@ -135,20 +135,41 @@
       />
     {/if}
   {/if}
-  {#if tab && session.openedFiles[tab.itemId] !== undefined}
+  {#if tab && session.external[tab.itemId] !== undefined}
     {@const itemId = tab.itemId}
-    <!-- PLAN-ADDENDUM-1 10: the note is a copy; the file on the computer does not change. -->
-    <Banner
-      kind="info"
-      testid="opened-file-banner"
-      text={session.openedFiles[itemId]?.images === true
-        ? openedText.bannerImages
-        : openedText.banner}
-      actions={[
-        { label: openedText.download, run: () => void session.downloadNote(itemId) },
-        { label: openedText.dismiss, run: () => session.dismissOpened(itemId) },
-      ]}
-    />
+    {@const file = session.external[itemId]}
+    {@const copy = { label: openedText.makeCopy, run: () => void session.copyExternal(itemId) }}
+    <!-- PLAN-ADDENDUM-1 10, M10f gate: the file is edited where it is; a copy is offered. -->
+    {#if file?.changed === true}
+      <Banner
+        kind="error"
+        testid="external-banner"
+        text={openedText.bannerChanged}
+        actions={[
+          { label: openedText.overwrite, run: () => session.overwriteExternal(itemId) },
+          copy,
+        ]}
+      />
+    {:else if file?.access === 'ask'}
+      <Banner
+        kind="info"
+        testid="external-banner"
+        text={openedText.bannerAsk}
+        actions={[
+          { label: openedText.allowSaving, run: () => void session.allowSaving(itemId) },
+          copy,
+        ]}
+      />
+    {:else if file?.access === 'none'}
+      <Banner kind="error" testid="external-banner" text={openedText.bannerNone} actions={[copy]} />
+    {:else if file?.dismissed !== true}
+      <Banner
+        kind="info"
+        testid="external-banner"
+        text={openedText.banner}
+        actions={[copy, { label: openedText.dismiss, run: () => session.dismissExternal(itemId) }]}
+      />
+    {/if}
   {/if}
   <div class="body">
     {#if tab?.itemId === CALENDAR_ID}

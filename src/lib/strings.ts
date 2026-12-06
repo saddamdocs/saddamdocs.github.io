@@ -40,19 +40,34 @@ export const probe = {
   back: 'Back',
 } as const;
 
-/** Texts of `.md` files opened with the installed app (PLAN-ADDENDUM-1 section 10). */
+/** Texts of `.md` files opened from the computer, outside the vault (PLAN-ADDENDUM-1 10). */
 export const openedFiles = {
-  /** The folder at the vault's top that holds the copies; an ordinary folder, synced. */
+  /** The sidebar's heading over them, drawn in capitals like the vault's. */
+  sidebarTitle: 'Outside the vault',
+  /** The folder at the vault's top that holds copies; an ordinary folder, synced. */
   folder: 'Opened files',
-  banner: 'Imported from your computer. Changes are saved in Tamanduá, not in the original file.',
-  bannerImages:
-    'Imported from your computer. Changes are saved in Tamanduá, not in the original file. To bring images too, import the folder (Settings → Data).',
-  download: 'Download .md',
+  banner: 'This file is outside the vault. Changes are saved to the file on your computer.',
+  bannerAsk:
+    'This file is outside the vault. Allow saving to change the file on your computer, or make a copy in the vault.',
+  bannerNone:
+    'This file is outside the vault, and this browser cannot save to it. Make a copy in the vault to keep your changes.',
+  bannerChanged:
+    'Another program changed this file after Tamanduá opened it. Overwrite it with the text here, or make a copy in the vault.',
+  makeCopy: 'Make a copy in the vault',
+  allowSaving: 'Allow saving',
+  overwrite: 'Overwrite the file',
   dismiss: 'Dismiss',
-  /** Snackbar for files that did not become notes. */
+  copied: (name: string) =>
+    `“${name}” is now a note in “Opened files”. The file on your computer stays as it is.`,
+  /** The status bar's path for such a file. */
+  status: (fileName: string) => `${fileName} (outside the vault)`,
+  keepsName: 'A file outside the vault keeps its own name. Make a copy in the vault to rename it.',
+  noImages:
+    'Images cannot be pasted into a file outside the vault. Make a copy in the vault first.',
+  /** Snackbar for files that could not be opened. */
   skipped: (count: number, names: string) =>
     `${count === 1 ? 'A file was' : `${String(count)} files were`} not opened: ${names}. Only UTF-8 Markdown files (.md, .markdown) can be opened.`,
-  failed: 'The files could not be opened. Your notes are unchanged.',
+  copyFailed: 'The copy could not be made. The file and your notes are unchanged.',
 } as const;
 
 /** Texts of the start-up screens (PLAN 4.1, 4.16, 5.10). */

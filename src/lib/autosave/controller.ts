@@ -37,14 +37,14 @@ export class NoteSaver {
 
   /**
    * @param itemId - The note.
-   * @param vault - Writes the text.
+   * @param vault - Writes the text: the vault, or a file outside it (`session.textStore`).
    * @param getText - Returns the editor's current text.
    * @param onState - Called after every state change, for the status bar and the error banner.
    * @param clock - Device time in ms.
    */
   constructor(
     readonly itemId: string,
-    private readonly vault: Vault,
+    private readonly vault: Pick<Vault, 'saveText' | 'db'>,
     private readonly getText: () => string,
     private readonly onState: (state: SaveState) => void,
     private readonly clock: () => number = Date.now,

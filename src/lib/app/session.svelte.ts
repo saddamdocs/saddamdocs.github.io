@@ -30,8 +30,20 @@ import { dateStamp, downloadBlob } from '../transfer/download.ts';
 import { planExport, readExport } from '../transfer/exportZip.ts';
 import { planImport, type ImportReport, type SourceFile } from '../transfer/importFiles.ts';
 import { zip, unzip } from '../transfer/zip.ts';
-import { exportName, nameKey, normalizeName, validateName, type Sibling } from '../vault/names.ts';
-import { copyName, earlierCopies, linksLocalImages, noteFromFile } from './openFiles.ts';
+import { exportName, nameKey, normalizeName, validateName } from '../vault/names.ts';
+import {
+  copyName,
+  decodeText,
+  earlierCopies,
+  encodeText,
+  EXTERNAL_PREFIX,
+  isExternal,
+  isMarkdownName,
+  shownName,
+  writeAccess,
+  type LaunchHandle,
+  type TextFormat,
+} from './openFiles.ts';
 import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state';
 import type { MenuTarget } from '../editor/contextMenu.ts';
 import { EditorView } from '@codemirror/view';
@@ -87,6 +99,7 @@ import {
   openNote,
   rememberPosition,
   setTabMode,
+  replaceItem,
   setExpanded,
   splitRight,
   type Workspace,
@@ -100,6 +113,28 @@ const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', time
 
 /** The sections of the Settings dialog. M8 adds Appearance and the rest; M3c completes Sync. */
 export type SettingsSection = 'appearance' | 'editor' | 'files' | 'data' | 'sync';
+
+/** A file outside the vault, as the interface shows it (PLAN-ADDENDUM-1 10, M10f gate). */
+export interface ExternalInfo {
+  /** The name shown: the file's, without its extension. */
+  readonly name: string;
+  /** The file's own name. */
+  readonly fileName: string;
+  /** Whether the app may write it, may ask to, or never can in this browser. */
+  readonly access: 'granted' | 'ask' | 'none';
+  /** Another program changed it since Tamanduá read or wrote it. */
+  readonly changed: boolean;
+  /** The banner was dismissed. */
+  readonly dismissed: boolean;
+}
+
+/** Counts the files outside the vault opened in this page, for their ids. */
+let externalCounter = 0;
+
+/** The name of an error, for the log; never its message, which could hold a path. */
+function errorName(error: unknown): string {
+  return error instanceof Error || error instanceof DOMException ? error.name : 'Error';
+}
 
 /** What the status bar shows of an open note (PLAN 4.1). */
 export interface NoteStatus {
@@ -178,11 +213,16 @@ export class Session {
   /** The summary of the last import, shown in a dialog, or null (PLAN 4.15). */
   importResult: { report: ImportReport; created: string[]; undone: boolean } | null = $state(null);
   /**
-   * Notes opened from the computer in this session (PLAN-ADDENDUM-1 10), each with whether it
-   * links to images that could not come along: their tabs show the "Imported from your computer"
-   * banner until dismissed.
+   * Files outside the vault open in tabs (PLAN-ADDENDUM-1 10, M10f gate), by their `ext:` ids: the
+   * name shown, the file's name, whether the app may write it, whether another program changed it,
+   * and whether the banner was dismissed. Listed in the sidebar while a tab shows them.
    */
-  openedFiles: Record<string, { images: boolean }> = $state({});
+  external: Record<string, ExternalInfo> = $state({});
+  /** The handles of those files, with their format and last known change time; never drawn. */
+  private readonly externalFiles: Record<
+    string,
+    { handle: LaunchHandle; format: TextFormat; lastModified: number | null }
+  > = {};
   /** An export or import is running. */
   transferBusy = $state(false);
   /** Folder a new import lands in, chosen in Settings → Data or by "Import here". */
@@ -253,6 +293,7 @@ export class Session {
     // PLAN 4.6: a tab whose note no longer exists is skipped silently on start-up.
     this.workspace = closeMissing(
       workspace,
+      // A file outside the vault was open in the last session only: its tab goes too.
       (id) => vault.index.isLive(id),
       (id) => exists(vault.index, id),
     ).workspace;
@@ -262,7 +303,7 @@ export class Session {
       const before = this.workspace;
       const { workspace: next, closed } = closeMissing(
         this.workspace,
-        (id) => this.index.isLive(id),
+        (id) => this.index.isLive(id) || this.external[id] !== undefined,
         (id) => exists(this.index, id),
       );
       if (
@@ -296,6 +337,8 @@ export class Session {
       const open = new Set(ws.panes.flatMap((p) => p.tabs.map((t) => t.id)));
       for (const id of this.tabStates.keys()) if (!open.has(id)) this.tabStates.delete(id);
     }
+    // A file outside the vault is listed only while a tab shows it (Felipe, M10f gate).
+    if (Object.keys(this.external).length > 0) this.forgetClosedFiles(ws);
     // Tabs and folders change rarely and matter on the next start: write them almost at once.
     this.wsSaver.schedule(ws, WORKSPACE_PROMPT_SAVE_MS);
   }
@@ -939,98 +982,272 @@ export class Session {
   }
 
   /**
-   * Opens `.md` files from the computer (PLAN-ADDENDUM-1 10): each becomes a copy in the folder
-   * "Opened files" at the vault's top, made if missing, and opens in a new tab with a banner. A
-   * file opened again with the same text opens its earlier copy; with other text, a new copy
-   * with ` (2)`. Files that are not UTF-8 Markdown are listed in the snackbar. Only counts are
-   * logged, never names or text.
+   * Opens `.md` files from the computer as themselves, outside the vault (PLAN-ADDENDUM-1 10, as
+   * Felipe changed it at the M10f gate): each opens in a new tab, its changes are saved to the
+   * file, and the sidebar lists it under "Outside the vault" while its tab is open. A file already
+   * open has its tab brought to the front. Files that are not UTF-8 Markdown are listed in the
+   * snackbar. Only counts are logged, never names or text.
    *
-   * @param files - The files, as `readLaunchFiles` gives them; `bytes` null for an unreadable one.
-   * @returns Resolves when the notes are open, or the failure was reported.
+   * @param handles - The files, as `launchQueue` delivers them.
+   * @returns Resolves when the files are open.
    */
-  async openFiles(
-    files: readonly { name: string; bytes: Uint8Array<ArrayBuffer> | null }[],
-  ): Promise<void> {
-    const read = files.map((f) => noteFromFile(f.name, f.bytes));
-    const notes = read.flatMap((r) => (r.ok ? [r] : []));
-    const skipped = read.flatMap((r) => (r.ok ? [] : [r.file]));
+  async openFiles(handles: readonly LaunchHandle[]): Promise<void> {
+    const skipped: string[] = [];
+    let ws = this.workspace;
+    let opened = 0;
+    for (const handle of handles) {
+      if (handle.kind !== 'file' || handle.getFile === undefined || !isMarkdownName(handle.name)) {
+        skipped.push(handle.name);
+        continue;
+      }
+      const known = await this.externalOf(handle);
+      if (known !== null) {
+        ws = openNote(ws, known, { newTab: true, mode: this.settings.newTabMode });
+        opened += 1;
+        continue;
+      }
+      let decoded: ReturnType<typeof decodeText>;
+      let lastModified = 0;
+      try {
+        const file = await handle.getFile();
+        lastModified = file.lastModified;
+        decoded = decodeText(new Uint8Array(await file.arrayBuffer()));
+      } catch {
+        decoded = null;
+      }
+      if (decoded === null) {
+        skipped.push(handle.name);
+        continue;
+      }
+      externalCounter += 1;
+      const id = `${EXTERNAL_PREFIX}${Date.now().toString(36)}${String(externalCounter)}`;
+      this.externalFiles[id] = { handle, format: decoded.format, lastModified };
+      this.external = {
+        ...this.external,
+        [id]: {
+          name: shownName(handle.name),
+          fileName: handle.name,
+          access: await writeAccess(handle),
+          changed: false,
+          dismissed: false,
+        },
+      };
+      ws = openNote(ws, id, { newTab: true, mode: this.settings.newTabMode });
+      opened += 1;
+    }
+    if (opened > 0) this.setWorkspace(ws);
+    void logEvent(
+      this.vault.db,
+      'info',
+      'files-opened',
+      `${String(opened)} opened, ${String(skipped.length)} skipped`,
+    );
+    if (skipped.length > 0) this.notify(openedText.skipped(skipped.length, skipped.join(', ')));
+  }
+
+  /** The id of a file outside the vault that is already open, or null. */
+  private async externalOf(handle: LaunchHandle): Promise<string | null> {
+    for (const [id, entry] of Object.entries(this.externalFiles)) {
+      try {
+        if (entry.handle === handle || (await entry.handle.isSameEntry?.(handle)) === true) {
+          return id;
+        }
+      } catch {
+        // A handle that cannot be compared is another file.
+      }
+    }
+    return null;
+  }
+
+  /**
+   * The name a tab, the window title and the status bar show for an item: a note's, a file
+   * outside the vault's (without its extension), or ''.
+   *
+   * @param itemId - A tab's item.
+   * @returns The name.
+   */
+  itemName(itemId: string): string {
+    return this.external[itemId]?.name ?? this.index.get(itemId)?.name ?? '';
+  }
+
+  /**
+   * Whether a tab shows text: a note of the vault, or a file outside it.
+   *
+   * @param itemId - A tab's item.
+   * @returns True for text.
+   */
+  isText(itemId: string): boolean {
+    return this.external[itemId] !== undefined || this.index.get(itemId)?.kind === 'note';
+  }
+
+  /**
+   * The text of a note, or of a file outside the vault, as stored now.
+   *
+   * @param itemId - The note or file.
+   * @returns The text, or null when there is none.
+   */
+  async readText(itemId: string): Promise<string | null> {
+    const entry = this.externalFiles[itemId];
+    if (entry === undefined) return this.vault.readText(itemId);
+    const file = await entry.handle.getFile?.();
+    if (file === undefined) return null;
+    const decoded = decodeText(new Uint8Array(await file.arrayBuffer()));
+    if (decoded === null) return null;
+    entry.format = decoded.format;
+    entry.lastModified = file.lastModified;
+    return decoded.text;
+  }
+
+  /**
+   * Where a note's saver writes (PLAN 6.2): the vault, or the file itself for a file outside the
+   * vault.
+   *
+   * @param itemId - The note or file.
+   * @returns What the saver needs.
+   */
+  textStore(itemId: string): Pick<Vault, 'saveText' | 'db'> {
+    if (!isExternal(itemId)) return this.vault;
+    return { db: this.vault.db, saveText: (id, text) => this.writeExternal(id, text) };
+  }
+
+  /**
+   * Writes a file outside the vault: refused while the app may not write it, or when another
+   * program changed it since it was read or written here; the banner then says what to do.
+   */
+  private async writeExternal(id: string, text: string): Promise<boolean> {
+    const entry = this.externalFiles[id];
+    const info = this.external[id];
+    if (entry === undefined || info === undefined) throw new DOMException('Gone', 'NotFoundError');
+    if (info.access !== 'granted' || entry.handle.createWritable === undefined) {
+      throw new DOMException('No permission to write', 'NotAllowedError');
+    }
+    const before = await entry.handle.getFile?.();
+    if (
+      before !== undefined &&
+      entry.lastModified !== null &&
+      before.lastModified !== entry.lastModified
+    ) {
+      this.external = { ...this.external, [id]: { ...info, changed: true } };
+      throw new DOMException('Changed by another program', 'InvalidStateError');
+    }
+    const writable = await entry.handle.createWritable();
+    await writable.write(encodeText(text, entry.format));
+    await writable.close();
+    entry.lastModified = (await entry.handle.getFile?.())?.lastModified ?? null;
+    return true;
+  }
+
+  /**
+   * "Allow saving": asks for permission to write a file outside the vault, then saves it.
+   *
+   * @param id - The file.
+   * @returns Resolves when answered.
+   */
+  async allowSaving(id: string): Promise<void> {
+    const entry = this.externalFiles[id];
+    const info = this.external[id];
+    if (entry === undefined || info === undefined) return;
+    let state: PermissionState = 'denied';
     try {
+      state = (await entry.handle.requestPermission?.({ mode: 'readwrite' })) ?? 'granted';
+    } catch (error) {
+      void logEvent(this.vault.db, 'warn', 'file-permission-failed', errorName(error));
+    }
+    const access = state === 'granted' ? 'granted' : 'ask';
+    this.external = { ...this.external, [id]: { ...info, access } };
+    if (access === 'granted') this.saverOf(id)?.flush();
+  }
+
+  /**
+   * "Overwrite the file": writes the text here over another program's change.
+   *
+   * @param id - The file.
+   */
+  overwriteExternal(id: string): void {
+    const entry = this.externalFiles[id];
+    const info = this.external[id];
+    if (entry === undefined || info === undefined) return;
+    entry.lastModified = null;
+    this.external = { ...this.external, [id]: { ...info, changed: false } };
+    const saver = this.saverOf(id);
+    saver?.edit();
+    saver?.flush();
+  }
+
+  /**
+   * Hides the banner of a file outside the vault while nothing needs an answer.
+   *
+   * @param id - The file.
+   */
+  dismissExternal(id: string): void {
+    const info = this.external[id];
+    if (info !== undefined)
+      this.external = { ...this.external, [id]: { ...info, dismissed: true } };
+  }
+
+  /**
+   * "Make a copy in the vault": the text as it is in the editor becomes a note in "Opened files" at
+   * the vault's top, made if missing, and the file's tabs show the copy from then on; the file on
+   * the computer no longer changes. A copy already there with the same name and text is reused.
+   *
+   * @param id - The file.
+   * @returns Resolves when the tabs show the copy, or the failure was reported.
+   */
+  async copyExternal(id: string): Promise<void> {
+    const info = this.external[id];
+    if (info === undefined) return;
+    try {
+      const text = this.editorText(id) ?? (await this.readText(id)) ?? '';
       const folderKey = nameKey(openedText.folder);
       const folder = this.index
         .liveChildren('')
         .find((c) => c.kind === 'folder' && nameKey(c.name) === folderKey);
-      const siblings: Sibling[] = folder === undefined ? [] : this.index.liveChildren(folder.id);
-      const items: ImportItem[] = [];
-      if (folder === undefined && notes.length > 0) {
-        items.push({ kind: 'folder', name: openedText.folder, parent: -1 });
-      }
-      const parent = folder === undefined ? 0 : -1;
-      /** Per note: an existing id, or the index of the item that makes its copy. */
-      const targets: ({ id: string } | { item: number })[] = [];
-      /** The texts of the copies made in this launch, by their placeholder ids. */
-      const newTexts: Record<string, string> = {};
-      for (const note of notes) {
-        let found: string | null = null;
-        for (const id of earlierCopies(note.name, siblings)) {
-          const text = newTexts[id] ?? this.editorText(id) ?? (await this.vault.readText(id));
-          if (text === note.text) {
-            found = id;
-            break;
-          }
+      const siblings = folder === undefined ? [] : this.index.liveChildren(folder.id);
+      let noteId: string | null = null;
+      for (const candidate of earlierCopies(info.name, siblings)) {
+        const existing = this.editorText(candidate) ?? (await this.vault.readText(candidate));
+        if (existing === text) {
+          noteId = candidate;
+          break;
         }
-        if (found !== null) {
-          targets.push(found in newTexts ? { item: Number(found.slice(4)) } : { id: found });
-          continue;
-        }
-        const name = copyName(note.name, siblings);
-        const placeholder = `new:${String(items.length)}`;
-        siblings.push({ id: placeholder, name, kind: 'note' });
-        newTexts[placeholder] = note.text;
-        targets.push({ item: items.length });
-        items.push({ kind: 'note', name, parent, text: note.text });
       }
-      const ids = items.length > 0 ? await this.vault.importItems(folder?.id ?? '', items) : [];
-      let ws = this.workspace;
-      const folderId = folder?.id ?? ids[0];
-      if (folderId !== undefined && notes.length > 0) ws = setExpanded(ws, folderId, true);
-      const opened = { ...this.openedFiles };
-      notes.forEach((note, i) => {
-        const target = targets[i];
-        const id = target === undefined ? undefined : 'id' in target ? target.id : ids[target.item];
-        if (id === undefined) return;
-        opened[id] = { images: linksLocalImages(note.text) };
-        ws = openNote(ws, id, { newTab: true, mode: this.settings.newTabMode });
-      });
-      this.openedFiles = opened;
+      if (noteId === null) {
+        const items: ImportItem[] = [];
+        if (folder === undefined)
+          items.push({ kind: 'folder', name: openedText.folder, parent: -1 });
+        const name = copyName(info.name, siblings);
+        items.push({ kind: 'note', name, parent: folder === undefined ? 0 : -1, text });
+        const ids = await this.vault.importItems(folder?.id ?? '', items);
+        noteId = ids[ids.length - 1] ?? null;
+      }
+      if (noteId === null) return;
+      // Whatever the file's editor still holds goes to the file before the tabs move on.
+      await this.saverOf(id)?.flushAndWait();
+      const folderId = this.index.get(noteId)?.parent ?? '';
+      let ws = replaceItem(this.workspace, id, noteId);
+      if (folderId !== '') ws = setExpanded(ws, folderId, true);
       this.setWorkspace(ws);
-      void logEvent(
-        this.vault.db,
-        'info',
-        'files-opened',
-        `${String(notes.length)} opened, ${String(items.filter((i) => i.kind === 'note').length)} new, ${String(skipped.length)} skipped`,
-      );
+      this.notify(openedText.copied(this.index.get(noteId)?.name ?? info.name));
     } catch (error) {
-      void logEvent(
-        this.vault.db,
-        'error',
-        'open-files-failed',
-        error instanceof Error ? error.name : 'Error',
-      );
-      this.notify(openedText.failed);
-      return;
+      void logEvent(this.vault.db, 'error', 'copy-file-failed', errorName(error));
+      this.notify(openedText.copyFailed);
     }
-    if (skipped.length > 0) this.notify(openedText.skipped(skipped.length, skipped.join(', ')));
   }
 
-  /**
-   * Hides the "Imported from your computer" banner of a note (PLAN-ADDENDUM-1 10).
-   *
-   * @param itemId - The note.
-   */
-  dismissOpened(itemId: string): void {
-    const next = { ...this.openedFiles };
-    delete next[itemId];
-    this.openedFiles = next;
+  /** Forgets the files outside the vault that no tab shows, once their last save is done. */
+  private forgetClosedFiles(ws: Workspace): void {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local lookup, never drawn
+    const shown = new Set(ws.panes.flatMap((p) => p.tabs.map((t) => t.itemId)));
+    for (const id of Object.keys(this.external)) {
+      if (shown.has(id)) continue;
+      void this.settled(id).then(() => {
+        if (this.workspace.panes.some((p) => p.tabs.some((t) => t.itemId === id))) return;
+        const next = { ...this.external };
+        delete next[id];
+        this.external = next;
+        delete this.externalFiles[id];
+      });
+    }
   }
 
   /** "Undo import": moves everything the last import created to the Trash (PLAN 4.15). */

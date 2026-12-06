@@ -1,27 +1,27 @@
 /**
- * Opening `.md` files from the computer (PLAN-ADDENDUM-1 section 10, M10f): the installed app is
- * offered under "Open with" for Markdown (`file_handlers` in the manifest, `vite.config.ts`), and
- * Chromium hands each launch to `window.launchQueue`. This module reads a launch into plain files
- * and decides, for each, which note it becomes. `session.openFiles` writes and opens them.
+ * Files outside the vault (PLAN-ADDENDUM-1 section 10, changed at the M10f gate): the installed app
+ * is offered under "Open with" for Markdown (`file_handlers` in the manifest, `vite.config.ts`),
+ * and Chromium hands each launch to `window.launchQueue` as file handles. Felipe: a clicked file
+ * opens as itself, outside the vault, and changes are saved to it, unless he makes a copy in the
+ * vault. This module holds the pure parts: reading a file's text and its format, writing the text
+ * back in that format, telling whether a handle can be written, and naming a copy.
  *
- * - A file is imported as a copy, a note in the folder "Opened files" at the vault's top, named
- *   after the file by the import rules of PLAN 4.15 (UTF-8 only, `\r\n` to `\n`, no byte-order
- *   mark, names made valid). Writing back to the file is not possible in Brave.
- * - The same file opened again, with the same text, opens its existing copy: a note in "Opened
- *   files" named as the file (or that name with ` (n)`) whose text is the same. Otherwise the new
- *   copy takes the first free name, with ` (2)`, ` (3)`…
+ * - The text is read as UTF-8; the editor works with `\n`. A file that had `\r\n` line endings or a
+ *   byte-order mark gets them back when it is written.
+ * - A copy goes to the folder "Opened files" at the vault's top. A copy with the same name (or that
+ *   name with ` (n)`) and the same text is opened instead of made again; otherwise the new copy
+ *   takes the first free name, with ` (2)`, ` (3)`…
  * - Names and text are never logged.
  *
- * `launchQueue` is not in TypeScript's DOM types, so the few shapes read are declared here, narrowly
- * enough for the unit tests to hand in plain objects.
+ * `launchQueue` and the File System Access methods are not all in TypeScript's DOM types, so the
+ * shapes used are declared here, narrowly enough for tests to hand in plain objects.
  *
- * Talks to: `vault/names.ts`, `vault/links.ts`. Pure but for reading the files of a launch.
+ * Talks to: `vault/names.ts`. Pure but for the handles' own methods.
  */
 
-import { findImageLinks, isVaultPath } from '../vault/links.ts';
 import { exportName, fixName, nameKey, suffixedName, type Sibling } from '../vault/names.ts';
 
-/** A file or folder handle as `launchQueue` delivers it: only what is read. */
+/** A file or folder handle as `launchQueue` delivers it: what the app uses of it. */
 export interface LaunchHandle {
   /** "file" or "directory". */
   readonly kind: string;
@@ -29,6 +29,19 @@ export interface LaunchHandle {
   readonly name: string;
   /** Present on file handles: the file's current bytes. */
   readonly getFile?: () => Promise<File>;
+  /** Present where the browser can write files (Chromium, Brave). */
+  readonly createWritable?: () => Promise<{
+    write(data: string | Uint8Array<ArrayBuffer>): Promise<void>;
+    close(): Promise<void>;
+  }>;
+  /** The permission to read or to write, without asking. */
+  readonly queryPermission?: (options: { mode: 'read' | 'readwrite' }) => Promise<PermissionState>;
+  /** Asks the user for the permission; needs a click or a key press. */
+  readonly requestPermission?: (options: {
+    mode: 'read' | 'readwrite';
+  }) => Promise<PermissionState>;
+  /** Whether two handles are the same file. */
+  readonly isSameEntry?: (other: LaunchHandle) => Promise<boolean>;
 }
 
 /** What one launch delivers (`LaunchParams` in the File Handling specification). */
@@ -43,19 +56,29 @@ export interface LaunchQueueLike {
   setConsumer(consumer: (params: LaunchParamsLike) => void): void;
 }
 
-/** A file opened with the app: its name and its bytes. */
-export interface OpenedFile {
-  readonly name: string;
-  readonly bytes: Uint8Array<ArrayBuffer>;
+/** How a file's text was stored, so that it is written back the same way. */
+export interface TextFormat {
+  /** The file used `\r\n` line endings. */
+  readonly crlf: boolean;
+  /** The file started with a byte-order mark. */
+  readonly bom: boolean;
 }
 
-/** Why an opened file did not become a note. */
+/** Why an opened file cannot be shown. */
 export type OpenProblem = 'not-markdown' | 'not-utf8' | 'unreadable';
 
-/** One opened file read as a note, or the reason it cannot be one. */
-export type OpenedNote =
-  | { readonly ok: true; readonly file: string; readonly name: string; readonly text: string }
-  | { readonly ok: false; readonly file: string; readonly problem: OpenProblem };
+/** The prefix of the ids of files outside the vault, in tabs and in the session. */
+export const EXTERNAL_PREFIX = 'ext:';
+
+/**
+ * Whether an id names a file outside the vault.
+ *
+ * @param id - A tab's item id.
+ * @returns True for a file outside the vault.
+ */
+export function isExternal(id: string): boolean {
+  return id.startsWith(EXTERNAL_PREFIX);
+}
 
 /**
  * The `launchQueue` of a window.
@@ -68,56 +91,80 @@ export function launchQueueOf(win: Window): LaunchQueueLike | null {
 }
 
 /**
- * Reads the files of one launch. A handle that is not a file, or cannot be read, is kept with no
- * bytes, so it is reported rather than lost.
+ * Whether a file's name is a Markdown file's.
  *
- * @param params - The launch.
- * @returns The files, in the order given; `bytes` is null for one that could not be read.
+ * @param name - The file's name, with its extension.
+ * @returns True for `.md` and `.markdown`, in any case.
  */
-export async function readLaunchFiles(
-  params: LaunchParamsLike,
-): Promise<{ name: string; bytes: Uint8Array<ArrayBuffer> | null }[]> {
-  return Promise.all(
-    params.files.map(async (handle) => {
-      if (handle.kind !== 'file' || handle.getFile === undefined) {
-        return { name: handle.name, bytes: null };
-      }
-      try {
-        const file = await handle.getFile();
-        return { name: handle.name, bytes: new Uint8Array(await file.arrayBuffer()) };
-      } catch {
-        return { name: handle.name, bytes: null };
-      }
-    }),
-  );
+export function isMarkdownName(name: string): boolean {
+  return /\.(?:md|markdown)$/i.test(name);
 }
 
 /**
- * Reads an opened file as a note, by the import rules of PLAN 4.15.
+ * The name a file shows: without its extension, made valid as a note's name would be.
  *
- * @param name - The file's name, with its extension.
- * @param bytes - Its bytes, or null when they could not be read.
- * @returns The note's name and text, or the problem.
+ * @param fileName - The file's name.
+ * @returns The name.
  */
-export function noteFromFile(name: string, bytes: Uint8Array<ArrayBuffer> | null): OpenedNote {
-  if (bytes === null) return { ok: false, file: name, problem: 'unreadable' };
-  const ext = /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? '';
-  if (ext !== 'md' && ext !== 'markdown') return { ok: false, file: name, problem: 'not-markdown' };
-  let text: string;
+export function shownName(fileName: string): string {
+  return fixName(fileName.replace(/\.(?:md|markdown)$/i, ''), 'note');
+}
+
+/**
+ * Reads a file's bytes as the editor's text.
+ *
+ * @param bytes - The file's bytes.
+ * @returns The text with `\n` line endings and its format, or null when it is not UTF-8.
+ */
+export function decodeText(
+  bytes: Uint8Array<ArrayBuffer>,
+): { text: string; format: TextFormat } | null {
+  let raw: string;
   try {
-    // A byte-order mark is dropped by the decoder (ignoreBOM is false).
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/\r\n/g, '\n');
+    raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
-    return { ok: false, file: name, problem: 'not-utf8' };
+    return null;
   }
-  return { ok: true, file: name, name: fixName(name.slice(0, -(ext.length + 1)), 'note'), text };
+  const bom = raw.startsWith('\uFEFF');
+  const body = bom ? raw.slice(1) : raw;
+  return { text: body.replace(/\r\n/g, '\n'), format: { crlf: body.includes('\r\n'), bom } };
+}
+
+/**
+ * The text to write to a file: the editor's, in the file's format.
+ *
+ * @param text - The editor's text.
+ * @param format - How the file stored it.
+ * @returns The file's new content.
+ */
+export function encodeText(text: string, format: TextFormat): string {
+  const body = format.crlf ? text.replace(/\r?\n/g, '\r\n') : text;
+  return format.bom ? `\uFEFF${body}` : body;
+}
+
+/**
+ * Whether the app may write to a file: yes, after asking, or never (a browser without the write
+ * methods).
+ *
+ * @param handle - The file.
+ * @returns The answer.
+ */
+export async function writeAccess(handle: LaunchHandle): Promise<'granted' | 'ask' | 'none'> {
+  if (handle.createWritable === undefined) return 'none';
+  if (handle.queryPermission === undefined) return 'granted';
+  try {
+    const state = await handle.queryPermission({ mode: 'readwrite' });
+    return state === 'granted' ? 'granted' : 'ask';
+  } catch {
+    return 'ask';
+  }
 }
 
 /**
  * The notes of "Opened files" that may be an earlier copy of a file: named as it, or as it with
  * ` (n)`, ignoring case as names clash.
  *
- * @param name - The note's name, from `noteFromFile`.
+ * @param name - The note's name, from `shownName`.
  * @param siblings - The live items of "Opened files".
  * @returns Their ids, the plain name first.
  */
@@ -136,24 +183,12 @@ export function earlierCopies(name: string, siblings: readonly Sibling[]): strin
 /**
  * The name of a new copy: the file's name if free, otherwise with ` (2)`, ` (3)`…
  *
- * @param name - The note's name, from `noteFromFile`.
- * @param siblings - The live items of "Opened files", copies made earlier in the same launch
- *   included.
+ * @param name - The note's name, from `shownName`.
+ * @param siblings - The live items of "Opened files".
  * @returns The name.
  */
 export function copyName(name: string, siblings: readonly Sibling[]): string {
   return suffixedName(name, 'note', siblings);
-}
-
-/**
- * Whether a note links to images by relative paths, which an opened file cannot bring along: the
- * banner then says how to import them (addendum 10).
- *
- * @param text - The note's text.
- * @returns True when one image link points into a folder.
- */
-export function linksLocalImages(text: string): boolean {
-  return findImageLinks(text).some((link) => isVaultPath(link.path));
 }
 
 /** Escapes a text for use inside a regular expression. */
