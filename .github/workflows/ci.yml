@@ -4,7 +4,7 @@
 #   the size budgets;
 # - emulator-ui: rules tests in the Realtime Database emulator, then Playwright (Chromium) against
 #   the built next channel and the emulator build.
-# Also the sync tests in the emulator; M3b adds the simulation. No secrets are used.
+# Also the sync tests in the emulator and the sync simulation (2,000 seeds). No secrets are used.
 name: CI
 
 on:

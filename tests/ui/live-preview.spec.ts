@@ -282,7 +282,7 @@ test.describe('live preview (PLAN 4.2, 6.1)', () => {
   });
 });
 
-/** Applies a theme's colours to the page, as `settings/apply.ts` does (M8 adds the setting). */
+/** Applies a theme's colours to the page, as `settings/apply.ts` does, without the setting. */
 async function applyThemeColours(page: Page, theme: Theme): Promise<void> {
   await page.evaluate((values) => {
     for (const [name, value] of Object.entries(values))

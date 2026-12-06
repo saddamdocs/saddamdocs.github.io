@@ -44,7 +44,7 @@ function check(dir: string): boolean {
   const sw = readFileSync(join(dir, 'sw.js'), 'utf8');
   const urls = [...sw.matchAll(/url:"([^"]+)"/g)].map((m) => m[1] ?? '');
   const precache = urls.reduce((sum, url) => sum + statSync(join(dir, url)).size, 0);
-  // Fonts are the precached `.woff2` files, KaTeX's included once M10 adds them.
+  // Fonts are the precached `.woff2` files, KaTeX's included.
   const fontUrls = urls.filter((url) => url.endsWith('.woff2'));
   const fonts = fontUrls.reduce((sum, url) => sum + statSync(join(dir, url)).size, 0);
 
