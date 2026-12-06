@@ -519,6 +519,72 @@ test('Settings → Sync: check, forget and resume the passphrase, then disconnec
   await a.context.close();
 });
 
+test('Move to a new key: A moves, B shows Moved, connects with the new key and merges (PLAN 6.3)', async ({
+  browser,
+}) => {
+  const NEW_PASSPHRASE = 'outra frase secreta para a nova chave';
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  const key = await startVault(a);
+  await a.page.getByTestId('new-note').click();
+  await typeName(a.page, 'Antes da mudança');
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await connect(b, key);
+  await expect(treeRow(b.page, 'Antes da mudança')).toBeVisible();
+
+  await openSyncSettings(a.page);
+  const dialog = a.page.getByTestId('settings-dialog');
+  await dialog.getByTestId('move-key').click();
+  await dialog.getByTestId('passphrase').fill(NEW_PASSPHRASE);
+  await dialog.getByTestId('passphrase-again').fill(NEW_PASSPHRASE);
+  if (process.env.SCREENSHOT_DIR !== undefined)
+    await a.page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/move-key-form.png` });
+  await dialog.getByTestId('sync-submit').click();
+  const newKey = (
+    (await dialog.getByTestId('sync-key').textContent({ timeout: 15_000 })) ?? ''
+  ).replace(/\s/g, '');
+  expect(newKey).toMatch(/^[A-Za-z0-9]{32}$/);
+  expect(newKey).not.toBe(key);
+  await expect(dialog.getByTestId('move-status')).toHaveText(
+    'The vault is under the new key, and your other devices will be told.',
+  );
+  if (process.env.SCREENSHOT_DIR !== undefined)
+    await a.page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/move-key-done.png` });
+  await dialog.getByTestId('key-done').click();
+  await expect(dialog.getByTestId('settings-key')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+
+  // B learns of the move at its next catch-up and stops; a note made now waits on B.
+  await b.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(b.page.getByTestId('sync-chip')).toHaveText('Moved · new key needed', {
+    timeout: 10_000,
+  });
+  await b.page.getByTestId('new-note').click();
+  await typeName(b.page, 'Feita no B depois');
+  await openSyncSettings(b.page);
+  const form = b.page.getByTestId('settings-dialog');
+  await expect(form.getByText('Your vault moved to a new key')).toBeVisible();
+  if (process.env.SCREENSHOT_DIR !== undefined)
+    await b.page.screenshot({ path: `${process.env.SCREENSHOT_DIR}/moved-connect.png` });
+  await form.getByTestId('sync-key-input').fill(newKey);
+  await form.getByTestId('passphrase').fill(NEW_PASSPHRASE);
+  await form.getByTestId('device-name').fill('Device B');
+  await form.getByTestId('sync-submit').click();
+  await expect(form.getByTestId('settings-key')).toBeVisible({ timeout: 15_000 });
+  await form.getByRole('button', { name: 'Close' }).click();
+  await expect(b.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await expect(treeRow(b.page, 'Antes da mudança')).toHaveCount(1);
+  await a.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(treeRow(a.page, 'Feita no B depois')).toBeVisible({ timeout: 10_000 });
+  await expect(treeRow(a.page, 'Antes da mudança')).toHaveCount(1);
+  // A reload keeps A on the new key.
+  await a.page.reload();
+  await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
+  await a.context.close();
+  await b.context.close();
+});
+
 test('Settings → Data: Remove all data from this device brings back the welcome screen', async ({
   browser,
 }) => {

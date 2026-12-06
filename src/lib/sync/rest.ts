@@ -259,6 +259,20 @@ export class Rest {
   }
 
   /**
+   * Writes `moved` under this (old) key when the vault moves to a new key (PLAN 5.8, 6.3 "Move to
+   * a new key" step 4). The rules refuse it if a marker is already there.
+   *
+   * @param check - The marker, sealed with the old vault's key (`makeMovedCheck`).
+   * @throws RestFailure; kind `refused` when a marker already exists.
+   */
+  async putMoved(check: string): Promise<void> {
+    await this.request('PUT', this.url('moved', { print: 'silent' }), 'PUT moved', {
+      ts: SV,
+      check,
+    });
+  }
+
+  /**
    * Reads `head`, used when the stream keeps failing (PLAN 5.8) to show the cause.
    *
    * @returns The head, or null.

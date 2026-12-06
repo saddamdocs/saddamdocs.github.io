@@ -254,6 +254,17 @@ export class SyncEngine {
     }, PURGE_INTERVAL_MS);
   }
 
+  /**
+   * Stops syncing and waits for a run in progress to end, so no upload of this engine can change
+   * the vault afterwards ("Move to a new key" resets every revision next, PLAN 6.3).
+   *
+   * @returns Resolves once nothing of this engine is running.
+   */
+  async stopAndWait(): Promise<void> {
+    this.stop();
+    while (this.running) await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+
   /** Stops syncing: closes the stream and every timer. The vault stays as it is. */
   stop(): void {
     this.stopped = true;
@@ -525,7 +536,7 @@ export class SyncEngine {
     // An item that could not upload this round (its bytes are missing) is not tried again in it.
     const tried = new Set<string>();
     for (;;) {
-      const next = this.moved ? undefined : this.nextToPush(tried);
+      const next = this.moved || this.stopped ? undefined : this.nextToPush(tried);
       if (next === undefined) return;
       tried.add(next.id);
       await this.pushOne(next.id);

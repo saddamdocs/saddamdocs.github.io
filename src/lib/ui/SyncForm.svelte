@@ -1,8 +1,9 @@
 <!--
   @component
-  The two sync forms of PLAN 4.5. "start": device name and the passphrase twice, then creates the
+  The sync forms of PLAN 4.5. "start": device name and the passphrase twice, then creates the
   vault. "connect": the sync key, the passphrase and the device name; the passphrase is checked
-  against `info` before anything else, then the vault downloads with a progress line.
+  against `info` before anything else, then the vault downloads with a progress line. "move": the
+  new passphrase twice, for "Move to a new key" (PLAN 6.3), with a progress line while uploading.
 
   The fields carry `autocomplete` values, and the key sits in a username field, so a password
   manager can save the key and the passphrase together (PLAN 5.9 rule 5). Neither is ever logged.
@@ -18,7 +19,7 @@
 
   interface Props {
     /** Which form. */
-    mode: 'start' | 'connect';
+    mode: 'start' | 'connect' | 'move';
     /** Runs the flow; resolves to an error message, or null on success. */
     onSubmit: (values: {
       key: string;
@@ -29,8 +30,10 @@
     onCancel?: () => void;
     /** A progress line while connecting, set by the parent. */
     progress?: string;
+    /** The device name to propose, when this device already has one; else the default. */
+    currentName?: string;
   }
-  let { mode, onSubmit, onCancel, progress = '' }: Props = $props();
+  let { mode, onSubmit, onCancel, progress = '', currentName = '' }: Props = $props();
 
   let deviceName = $state('');
   let key = $state('');
@@ -40,6 +43,10 @@
   let busy = $state(false);
 
   onMount(() => {
+    if (currentName !== '') {
+      deviceName = currentName;
+      return;
+    }
     void defaultDeviceName().then((name) => {
       if (deviceName === '') deviceName = name;
     });
@@ -57,7 +64,7 @@
       error = t.tooShort;
       return;
     }
-    if (mode === 'start' && passphrase !== again) {
+    if (mode !== 'connect' && passphrase !== again) {
       error = t.mismatch;
       return;
     }
@@ -76,7 +83,7 @@
 </script>
 
 <form class="sync-form" onsubmit={(e) => void submit(e)} data-testid="sync-form-{mode}">
-  <h2>{mode === 'start' ? t.startTitle : t.connectTitle}</h2>
+  {#if mode !== 'move'}<h2>{mode === 'start' ? t.startTitle : t.connectTitle}</h2>{/if}
   {#if mode === 'connect'}
     <label>
       <span>{t.syncKey}</span>
@@ -96,12 +103,12 @@
     <input
       type="password"
       name="password"
-      autocomplete={mode === 'start' ? 'new-password' : 'current-password'}
+      autocomplete={mode === 'connect' ? 'current-password' : 'new-password'}
       bind:value={passphrase}
       data-testid="passphrase"
     />
   </label>
-  {#if mode === 'start'}
+  {#if mode !== 'connect'}
     <label>
       <span>{t.passphraseAgain}</span>
       <input
@@ -113,10 +120,12 @@
     </label>
   {/if}
   <p class="advice">{t.passphraseAdvice}</p>
-  <label>
-    <span>{t.deviceName}</span>
-    <input type="text" autocomplete="off" bind:value={deviceName} data-testid="device-name" />
-  </label>
+  {#if mode !== 'move'}
+    <label>
+      <span>{t.deviceName}</span>
+      <input type="text" autocomplete="off" bind:value={deviceName} data-testid="device-name" />
+    </label>
+  {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if progress}<p class="progress" role="status">{progress}</p>{/if}
   <div class="buttons">
@@ -124,7 +133,7 @@
       <button type="button" class="secondary" disabled={busy} onclick={onCancel}>{t.cancel}</button>
     {/if}
     <button type="submit" class="primary" disabled={busy} data-testid="sync-submit">
-      {busy ? t.working : mode === 'start' ? t.start : t.connect}
+      {busy ? t.working : { start: t.start, connect: t.connect, move: t.moveSubmit }[mode]}
     </button>
   </div>
 </form>
