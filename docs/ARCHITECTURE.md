@@ -50,7 +50,7 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/updates.ts` | Service worker registration, hourly update check; Reload saves, activates, and reloads with a fallback |
 | `src/lib/app/boot.ts` | Start-up order; "Use only on this device for now" |
 | `src/lib/app/session.svelte.ts` | Running state and actions; the open editors by note; runs shortcuts; the all-notes search's query; opening a note at a match; reports refusals and failures |
-| `src/lib/app/openFiles.ts` | `.md` files opened with the app (A1 10): reading a `launchQueue` launch, the note each file becomes, earlier copies |
+| `src/lib/app/openFiles.ts` | `.md` files opened with the app (A1 10, M10f gate): files outside the vault, their text and its format (`\r\n`, byte-order mark), write access, naming a copy in the vault. The session holds the open files (`external`), saves to them and makes copies |
 | `src/lib/app/notices.svelte.ts` | The snackbar's state |
 | `src/lib/app/keys.ts` | Key combinations: parsing and matching (PLAN 4.12, spike B) |
 | `src/lib/app/shortcuts.ts` | The app-wide shortcuts and their actions (PLAN 4.12), find and search included |
@@ -105,6 +105,7 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/editor/pasteImages.ts` | Paste and drop of image files: the waiting place, the link, one undoable edit |
 | `src/lib/vault/pasted.ts` | Names and folder of pasted images, the accepted types and the 7 MB limit (pure) |
 | `src/lib/editor/words.ts` | Word count |
+| `src/lib/editor/outline.ts` | The headings of a note for the table of contents (M10f gate), from the syntax tree, without Markdown |
 | `src/lib/editor/find.ts` | Find and replace in the note: CodeMirror's search with Tamanduá's bar, Ctrl+F, Ctrl+H, the match count |
 | `src/lib/editor/FindBar.svelte` | The find bar: field, count, options, previous and next, the replace row |
 | `src/lib/search/match.ts` | The match options of PLAN 4.7: literal, match case, whole word, regular expression (pure) |
@@ -138,7 +139,7 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/sync/folders.ts` | F1 to F4 (F3 with `deletionSeen`), the cycle repair, the upload order around deleted folders |
 | `src/lib/sync/purge.ts` | Which Trash entries are past their time by the database's clock (I9) |
 | `src/lib/probe/` | Spike B and D probe page (next channel only); the PLAN 4.12 table with its fallbacks |
-| `src/lib/ui/` | Components: Shell, Sidebar, SidebarBar (the collapsed sidebar), FileTree, SearchView, TrashView, SplitView, EditorPane, TabBar, ColorPalette, NoteEditor, QuickSwitcher, StatusBar, Welcome, Screen, Snackbar, ConfirmDialog, ContextMenu, Icon, SettingsDialog (Appearance, Editor, Files, Data, Sync) |
+| `src/lib/ui/` | Components: Shell, Sidebar, SidebarBar (the collapsed sidebar), FileTree, OutsideFiles (files outside the vault), OutlineView (table of contents), SearchView, TrashView, SplitView, EditorPane, TabBar, ColorPalette, NoteEditor, QuickSwitcher, StatusBar, Welcome, Screen, Snackbar, ConfirmDialog, ContextMenu, Icon, SettingsDialog (Appearance, Editor, Files, Data, Sync) |
 | `scripts/` | Icons, origin and size checks, release notes, screenshots |
 | `database.rules.json` | Appendix B, byte for byte |
 | `tests/unit/` | Vitest, pure logic and the vault on fake-indexeddb |

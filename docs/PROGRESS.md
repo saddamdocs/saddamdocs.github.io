@@ -24,7 +24,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10c | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`, released as `v0.7.0` |
 | M10d | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0` |
 | M10e | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e` |
-| M10f | At the gate, waiting for Felipe |
+| M10f | Gate fixes at the gate, waiting for Felipe; then the Solarized change |
 | M11 | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md |
 
 ## M0: environment, skeleton and deploy
@@ -361,10 +361,23 @@ Branch `m10f-open-files`.
 
 At the gate: screenshot in `docs/screenshots/m10f/`; DECISIONS "Addendum 1, M10f"; Felipe's checks in MANUAL_TESTS M10f (Fedora and Windows).
 
+### M10f gate fixes (Felipe, 6 December 2026)
+
+Branch `m10f-gate-fixes`. Felipe passed every M10f check and asked for three changes (DECISIONS "Addendum 1, M10f", at the gate).
+
+| # | Task | State |
+| --- | --- | --- |
+| 1 | Markdown files without hard line breaks (Prettier `proseWrap: never`, files rewritten) | done |
+| 2 | Files open as themselves, outside the vault: saved to the file, banner, copy in the vault | done |
+| 3 | Sidebar "Outside the vault" above the tree, only while such files are open | done |
+| 4 | Table of contents: button left of the Trash, headings of the note in front | done |
+| 5 | Unit and UI tests (`openFiles.test.ts`, `outline.test.ts`, `open-files.spec.ts`, `outline.spec.ts`), screenshots, docs and gate | done |
+| 6 | Solarized theme change, as Felipe describes it | waiting for Felipe |
+
 ## Next
 
 - Stable is on `v0.7.0` (M10a to M10d), deployed by Felipe on 5 December 2026.
-- M10f is at its gate, waiting for Felipe (MANUAL_TESTS M10f, Fedora and Windows; the permission prompt's wording is asked there, as F-M10a-G left it unrecorded). Then the addendum's last gate on Windows (W-M10e-1 and the other W- checks left for it), the addendum is folded into PLAN.md (addendum section 12), and M11 follows.
+- M10f's gate fixes (files outside the vault, the table of contents) are at the gate, waiting for Felipe (MANUAL_TESTS M10f, F-M10f-7 to 12 and W-M10f-2). Next, the Solarized theme change Felipe will describe. Then the addendum's last gate on Windows (W-M10e-1 and the other W- checks left for it), the addendum is folded into PLAN.md (addendum section 12), and M11 follows.
 - F-M10e-2 (spelling in Brave) was skipped by Felipe; he checks it later.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report if a problem shows.
 - Notes for the next session:
