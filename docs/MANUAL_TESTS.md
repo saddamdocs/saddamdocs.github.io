@@ -863,6 +863,37 @@ Screenshots of what to expect are in `docs/screenshots/m10e/`; compare them with
       last. Ctrl+Z restores the order in one step, and History (right-click the tab) has the text
       from before the sort.
 
+### Fedora, the fixes from the first gate (6 December 2026)
+
+Screenshots in `docs/screenshots/m10e/` (`m10e-gate-*.png`).
+
+- [ ] **F-M10e-9 Reload.** This version is installed by the old Reload, so Ctrl+F5 may be needed
+      once. At the next "A new version is ready", press Reload with a note open and just edited:
+      the window reloads within about 3 seconds, and the note has your last change. If it does not:
+      before pressing Reload, open the console (Ctrl+Shift+I, Console, tick "Preserve log"), then
+      press Reload and send me the lines starting with `Tamanduá update-`; they say where it
+      stopped.
+- [ ] **F-M10e-2 Spelling, again.** First, in Brave, open `brave://settings/languages`: is "Check for
+      spelling errors" on, and are your languages (Portuguese, English) ticked under it? Then type
+      a new misspelt word, such as `cassa recieve`, in a note: is it underlined in red? Is the same
+      word underlined in another site's text box (any web form)? Tell me the three answers. Then
+      hold Shift and right-click the word: Brave's menu, with its suggestions.
+- [ ] **F-M10e-10 Footnotes.** Write `Text[^1]` and, below, `[^1]: Explanation`. With the cursor
+      elsewhere: a raised `[1]` and, below, `[1] Explanation`, with no `^` and no `:`. Click on each:
+      its full source shows. Ctrl+E: the source everywhere.
+- [ ] **F-M10e-11 Tables stay drawn.** Click a cell: the table stays drawn and you type in the cell.
+      Add words with spaces, a `|` and accents; Ctrl+Z undoes; Ctrl+B makes a selected word bold.
+      Tab, Shift+Tab, Enter and the arrows move between cells; Tab in the last cell and Enter in
+      the last row add a row; Up from the top row, Down from the last and Escape leave the table.
+      From the line above, Down enters the first cell. Ctrl+E shows the table's text, and Ctrl+E
+      again draws it.
+- [ ] **F-M10e-12 Add a row or a column.** Hover the table's bottom edge: a strip with `+`, "Add row
+      below"; click it: a new row, the cursor in it. The right edge does the same for a column.
+      A new empty row is as tall as the others.
+- [ ] **F-M10e-13 Without a header.** Right-click a cell ▸ Remove header: the header's text becomes
+      the first ordinary row and no header is drawn. Ctrl+P: the PDF shows no header either.
+      Right-click ▸ Use first row as header: it is back.
+
 ### Windows (at the addendum's last gate)
 
 - [x] **W-M10e-1** F-M10e-1, F-M10e-2 and F-M10e-7 in the installed window on Windows.

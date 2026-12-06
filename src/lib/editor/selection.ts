@@ -162,7 +162,9 @@ export function lineSelectionBoxes(
 /** Whether `from..to` (a block widget's range, a point when equal) lies in a selection range. */
 function widgetSelected(from: number, to: number, selFrom: number, selTo: number): boolean {
   if (from === to) return (selFrom < from && selTo >= from) || (selFrom <= from && selTo > from);
-  return selFrom < to && selTo > from;
+  // A selection inside a drawn table's cell is the cell editor's to draw, not the whole table's.
+  const inside = selFrom >= from && selTo <= to && (selFrom > from || selTo < to);
+  return selFrom < to && selTo > from && !inside;
 }
 
 /** The document range a block widget's element stands for. */
@@ -250,7 +252,10 @@ function selectionMarkers(view: EditorView): RectangleMarker[] {
       if (start > last) return false;
       if (child.classList.contains('cm-line')) {
         for (const r of ranges) for (const b of lineBoxes(view, child, r.from, r.to)) add(b);
-      } else if (child.querySelector('.cm-line') !== null) {
+      } else if (
+        child.querySelector('.cm-line') !== null &&
+        child.querySelector('.cm-lp-cell-editor') === null
+      ) {
         if (!walk(child)) return false;
       } else {
         const { from, to } = widgetRange(view, child);

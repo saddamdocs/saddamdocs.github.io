@@ -8,8 +8,9 @@
  *   the images while untouched. In any other line, each untouched image's source is hidden and the
  *   line's images are drawn below it. A touched image shows its source with the image still below
  *   (PLAN 4.2: "Source line shown above the image").
- * - **Tables.** An untouched table is replaced by its rendered widget; while the cursor is inside,
- *   its source shows (in monospace, from `buildInline`). A click on a cell puts the cursor there.
+ * - **Tables.** A table is always replaced by its rendered widget, the cursor in it or not (M10e
+ *   gate); its cells are edited where they are drawn (`tableEditing.ts`). In source mode no
+ *   decoration is made at all, so a table is its text.
  * - **Block math** (PLAN 4.2, 4.10). An untouched `$$` block that starts its line is replaced by
  *   the formula, centred. While touched, its source shows and the formula stays drawn below it, so
  *   the text does not jump when the cursor arrives. A block that starts after a list marker, or
@@ -19,7 +20,7 @@
  * When the field rebuilds (PLAN 6.1, "Performance"): on a change to the document, only the
  * top-level blocks the edit reached (`updateAfterEdit`); on a change to the syntax tree alone (the
  * background parse), on `refreshBlocks` (the vault's images changed), on `katexReady` (formulas
- * can be drawn), or when the selection moves into or out of an image, a table or a block formula,
+ * can be drawn), or when the selection moves into or out of an image or a block formula,
  * everything. A cursor moving through ordinary text costs one
  * pass over the field's list of touchable ranges. During an input-method composition decorations
  * are only mapped (PLAN 4.2).
@@ -282,15 +283,14 @@ export function buildBlocks(
       // A neighbour that only touches the range belongs to another part.
       if (range !== undefined && (ref.from > range.to || ref.to < range.from)) return false;
       if (ref.name === 'Table') {
+        // Always drawn, the cursor in it or not: its cells are edited where they are drawn
+        // (M10e gate, `tableEditing.ts`).
         const node = ref.node;
         const from = state.doc.lineAt(node.from).from;
         const to = state.doc.lineAt(node.to).to;
-        touchables.push({ from: node.from, to: node.to });
-        if (!isTouched(state.doc, selection, node.from, node.to, 'block')) {
-          out.push(
-            Decoration.replace({ widget: tableWidget(state, node), block: true }).range(from, to),
-          );
-        }
+        out.push(
+          Decoration.replace({ widget: tableWidget(state, node), block: true }).range(from, to),
+        );
         return false;
       }
       if (ref.name === 'BlockMath') {
@@ -596,24 +596,11 @@ export function renderedCellAt(view: EditorView, target: EventTarget | null): Re
   return { tablePos: node.from, row: bodyRow + 1, col: column, from: found.from };
 }
 
-/** A click on a rendered table's cell: put the cursor at the start of that cell's text. */
-const tableClicks = EditorView.domEventHandlers({
-  mousedown(event, view) {
-    if (event.button !== 0) return false;
-    const cell = renderedCellAt(view, event.target);
-    if (cell === null) return false;
-    view.dispatch({ selection: EditorSelection.cursor(cell.from), scrollIntoView: false });
-    view.focus();
-    event.preventDefault();
-    return true;
-  },
-});
-
 /**
  * Block decorations for live preview.
  *
- * @returns The extension: the field and the table's click handler.
+ * @returns The extension: the field.
  */
 export function blockPreview(): Extension {
-  return [blockField, tableClicks];
+  return [blockField];
 }

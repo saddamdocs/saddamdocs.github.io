@@ -286,3 +286,10 @@ export const CHECKED_COUNT_PARSE_BUDGET_MS = 100;
  * slow. Range: 100 to 400 ms.
  */
 export const MENU_SUBMENU_DELAY_MS = 200;
+
+/**
+ * The width of the strips along a drawn table's right and bottom edges that add a column or a
+ * row (M10e gate), in px. The room is kept whether or not the strip shows, so hovering never moves
+ * the text. Range: 10 to 24 px.
+ */
+export const TABLE_ADD_STRIP_PX = 14;

@@ -1769,3 +1769,70 @@ None. Cut, Copy, Paste, Paste as plain text, Select all and Comment are left out
 The 10,000-line note, live preview, 150 key presses per place, with the coloured highlight's parser
 in. Work p95: 11.5 ms at the start, 9.9 ms in the middle, 11.5 ms at the end (latency p95 18.1,
 18.3 and 18.1 ms), within the 16 ms budget.
+
+### Fixes from Felipe's gate (6 December 2026)
+
+1. **Reload after "A new version is ready".** Felipe pressed Reload and nothing happened for a
+   couple of versions. It could not be reproduced here, in Chromium or Brave: with a version found
+   while the app is open or already waiting at start, with a note open and edited, with sync on.
+   What was seen: a page that the service worker does not control (as after Ctrl+F5) never hears
+   that the new worker took over, which is what the reload waited for. Reload now runs in order
+   (`updates.ts`, `reloadForUpdate`): it saves every open note, waiting up to
+   `UPDATE_SAVE_WAIT_MS` (10 s; if the save is slower it says so and Reload can be pressed again);
+   it asks the waiting worker to take over; and if the page has not reloaded
+   `UPDATE_RELOAD_FALLBACK_MS` (3 s) later, it reloads itself. Each step is in the diagnostic log
+   (`update-activate`, `update-reload-fallback`, `update-activate-failed`, `update-save-slow`).
+   The version that brings this is installed by the old Reload, so Ctrl+F5 may be needed once
+   more.
+2. **Footnotes show `[1]`.** Away from the cursor, the `^` of a reference `[^1]` is hidden, and the
+   `^` and the `:` of a definition `[^1]:`; the reference stays raised and the definition does
+   not. At the cursor, or in source mode, the whole source shows. In table cells and in print it
+   is `[1]` the same way.
+3. **An empty row is as tall as one with text**: an empty cell draws a zero-width space.
+4. **A table without a header.** GFM has no table without a header row, so "Remove header" (on the
+   table menu, after Column) moves the header's cells down into a new first row and leaves the
+   header row empty (`|  |  |`). A table whose header has no text is drawn without one, in the
+   editor and in print; the menu then offers "Use first row as header", which puts the first row
+   back up. Other apps show the empty header as an empty row.
+5. **Tables are always drawn in live preview, even with the cursor in them** (Felipe: "They should
+   always be rendered, except when on Source code mode. Even if the user clicks on it."). Their
+   cells are edited where they are drawn (`livePreview/tableEditing.ts`):
+   - The cell with the note's cursor holds a small editor of its own over that cell's text, with
+     live preview, spellcheck and the note's fonts. The note stays the one truth: a change in the
+     cell is passed on at once as the same change to the note, with the same kind (typing,
+     deleting, pasting), so undo, saving, sync, History and the word count see ordinary typing. A
+     change from elsewhere (undo, another device, a menu command) is copied into the cell.
+   - The note's selection follows the cell's, so the right-click menu, Ctrl+B, Ctrl+K and Alt+T act
+     on what is selected in the cell. Keys the cell does not use (Ctrl+Z, Ctrl+B, Ctrl+E, Ctrl+F,
+     Ctrl+S…) go to the note.
+   - A cell holds the text between its pipes but one space of padding at each end, so spaces typed
+     between words stay. A typed or pasted `|` is stored as `\|` and a line break as a space,
+     since a cell is one line.
+   - Tab and Shift+Tab go to the next and previous cell, Enter to the cell below. Tab in the last
+     cell and Enter in the last row add a row. Left and Right at a cell's edge go to the next cell;
+     Up and Down at its first or last line go to the cell above or below, and out of the table at
+     its top and bottom. Escape leaves the table below it. A line is added when there is none to go
+     to.
+   - Coming with the arrows from the line above, the cursor goes into the first cell; from below,
+     into the last row. A cursor put on a pipe or on the alignment row goes to the nearest cell.
+   - A click on a cell edits it at the click. A drawn cell missing from a short row is added first.
+   - In source mode a table is its text, as before.
+   - The menu's table items on a cell being edited act on that cell. Every operation still
+     rewrites the table in one shape (decision 9); the cursor then lands in the cell it names.
+   - The cell's language is the note's without the block parsers (`language.ts`), so a cell
+     starting with `#` or `-` stays text, as GFM reads it.
+   - What is lost: Find highlights its current match in a table, but not the others. The cell
+     editor needs the text inside a cell to stay on one line, which GFM requires anyway.
+6. **Strips to add a row and a column** (Felipe's `docs/reference/Table.png`). A thin strip along a
+   drawn table's bottom edge, "Add row below", and one along its right edge, "Add column to the
+   right", each `TABLE_ADD_STRIP_PX` (14 px) wide, show a `+` on hover. A click adds the row or
+   the column and puts the cursor in the new row's first cell or the new column's top cell.
+7. **Spellcheck.** The editor still asks the browser to check spelling (`spellcheck="true"`, as in
+   M1), and in Chromium and headless Brave a misspelt word typed in a note is underlined. Text
+   that was already there is not underlined in headless browsers even in a plain text box, so that
+   cannot be checked here. Felipe's Brave settings are to be checked next (MANUAL_TESTS
+   F-M10e-2).
+
+Typing budget after the fixes, measured on 6 December 2026 as above: work p95 12.1 ms at the
+start, 10.9 ms in the middle, 12.5 ms at the end (latency p95 17.8, 18.9 and 17.9 ms), within the
+16 ms budget.
