@@ -6,8 +6,9 @@
   pauses, and another note when another tab comes to the front.
 
   A heading's step is how many headings it sits under, so a `###` right after a `#` is one step in,
-  not two, and a note that starts at `##` starts at the left edge. The space above a heading
-  shrinks with its step (Felipe, M10f gate round 2): `OUTLINE_GAPS_PX`, so each level's group
+  not two, and a note that starts at `##` starts at the left edge. Rows are compact
+  (`OUTLINE_ROW_PX`), and a row's highlight starts at its indentation, as in the tree (round 3).
+  The space above a heading shrinks with its step (Felipe, M10f gate round 2): `OUTLINE_GAPS_PX`, so each level's group
   reads apart from the next.
 
   Talks to: `app/session.svelte.ts`, `config.ts`, `editor/outline.ts` (through the session), `strings.ts`,
@@ -15,7 +16,7 @@
 -->
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
-  import { OUTLINE_GAPS_PX } from '../config.ts';
+  import { OUTLINE_GAPS_PX, OUTLINE_ROW_PX } from '../config.ts';
   import type { Heading } from '../editor/outline.ts';
   import { sidebar as t } from '../strings.ts';
   import { activeTab } from '../workspace/model.ts';
@@ -28,6 +29,15 @@
 
   /** Indent per step, in px, as the tree's (FileTree.svelte). */
   const INDENT = 16;
+  /** The row's padding before its text at step 0, in px. */
+  const PAD = 8;
+  /** How far left of the text a row's highlight starts, in px, as the tree's chevron lead. */
+  const HIGHLIGHT_LEAD = 4;
+
+  /** Where a row's highlight starts: at its indentation, as in the tree (Felipe, round 3). */
+  function highlightLeft(step: number): number {
+    return step === 0 ? 0 : PAD + step * INDENT - HIGHLIGHT_LEAD;
+  }
   /** The space above a row: none for the first. */
   function gapAbove(step: number, index: number): number {
     return index === 0 ? 0 : (OUTLINE_GAPS_PX[Math.min(step, OUTLINE_GAPS_PX.length - 1)] ?? 0);
@@ -62,7 +72,9 @@
             type="button"
             class="row"
             class:top={step === 0}
-            style:padding-left="{8 + step * INDENT}px"
+            style:padding-left="{PAD + step * INDENT}px"
+            style:min-height="{OUTLINE_ROW_PX}px"
+            style:--highlight-left="{highlightLeft(step)}px"
             data-level={heading.level}
             onclick={() => {
               if (itemId !== null) session.goToHeading(itemId, heading.from);
@@ -98,8 +110,10 @@
     display: flex;
     align-items: center;
     width: 100%;
-    min-height: var(--tree-row-height);
+    padding-top: 0;
+    padding-bottom: 0;
     padding-right: 8px;
+    line-height: 1.3;
     border: none;
     background: none;
     color: var(--text);
@@ -111,11 +125,12 @@
   .row.top {
     font-weight: 600;
   }
+  /* The highlight, from the row's indentation to the right edge, as the tree's. */
   .row::after {
     content: '';
     position: absolute;
     z-index: -1;
-    inset: 0;
+    inset: 0 0 0 var(--highlight-left);
     border-radius: 4px;
     pointer-events: none;
   }

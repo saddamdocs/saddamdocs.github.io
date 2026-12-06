@@ -12,10 +12,8 @@
 
 import { applyFonts } from './fonts.ts';
 import type { Settings } from './schema.ts';
+import { READABLE_WIDTH_PX } from '../config.ts';
 import { THEMES, applyTheme, themeIdOf } from './themes.ts';
-
-/** The widest text column when "Readable line width" is on, in px (PLAN 4.9). */
-const READABLE_WIDTH_PX = 700;
 
 /**
  * Sets every appearance variable from the settings.
