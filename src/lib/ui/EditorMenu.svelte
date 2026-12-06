@@ -1,6 +1,6 @@
 <!--
   @component
-  The right-click menu in a note (PLAN-ADDENDUM-1 9.1, 9.2): the app's menu with the entries of
+  The right-click menu in a note (PLAN 4.18, 4.19): the app's menu with the entries of
   `editorMenu.ts`, open while the session holds a target for it. Closing it without running an
   entry puts the keyboard focus back in the note; an entry's command takes the focus where it
   needs it (the note, or the colour palette).

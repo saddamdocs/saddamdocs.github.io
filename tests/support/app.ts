@@ -37,7 +37,7 @@ function escapeRegExp(text: string): string {
 
 /**
  * Types a name into the field that is open for it and presses Enter: the tree's rename field, or
- * a new note's title above its text (PLAN-ADDENDUM-1 8.6, "New notes").
+ * a new note's title above its text (PLAN 4.21, "New notes").
  *
  * @param page - The page.
  * @param name - The new name.

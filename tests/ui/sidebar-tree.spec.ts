@@ -1,5 +1,5 @@
 /**
- * M10d UI tests of the sidebar and the tree (PLAN-ADDENDUM-1 8.3, 8.4): the sidebar collapses to a
+ * M10d UI tests of the sidebar and the tree (PLAN 4.22): the sidebar collapses to a
  * 36 px bar with the button and with Ctrl+\, comes back at its width, stays collapsed after a
  * reload, expands for Ctrl+Shift+F, and the keyboard reaches the bar's button. Tree rows are 13 px,
  * and a row's hover and selection highlight starts 4 px left of its chevron, with the gold bar and
@@ -48,7 +48,7 @@ async function dragEdge(page: Page, by: number): Promise<void> {
   await page.mouse.up();
 }
 
-test('the sidebar collapses to a bar and comes back at its width, also after a reload (8.3)', async ({
+test('the sidebar collapses to a bar and comes back at its width, also after a reload (PLAN 4.22)', async ({
   page,
 }) => {
   await startLocal(page);
@@ -79,7 +79,9 @@ test('the sidebar collapses to a bar and comes back at its width, also after a r
   await expect.poll(() => sidebarWidth(page)).toBe(312);
 });
 
-test('Ctrl+Shift+F expands the sidebar; the keyboard reaches the bar (8.3)', async ({ page }) => {
+test('Ctrl+Shift+F expands the sidebar; the keyboard reaches the bar (PLAN 4.22)', async ({
+  page,
+}) => {
   await startLocal(page);
   await newNote(page, 'Note');
   // From the keyboard: Enter on the collapse button, then the bar's button has the focus.
@@ -134,7 +136,7 @@ async function highlight(
   });
 }
 
-test('tree rows are smaller, and highlights start at the item indentation (8.4)', async ({
+test('tree rows are smaller, and highlights start at the item indentation (PLAN 4.22)', async ({
   page,
 }) => {
   await startLocal(page);

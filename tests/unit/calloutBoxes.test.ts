@@ -1,5 +1,5 @@
 /**
- * The callout boxes after an edit (`livePreview/calloutBoxes.ts`, PLAN-ADDENDUM-1 7.1 and PLAN 8):
+ * The callout boxes after an edit (`livePreview/calloutBoxes.ts`, PLAN 4.17 and PLAN 8):
  * the incremental update, which looks again only at the blocks around an edit, must give the same
  * boxes as finding them in the whole note, for edits that make, join, split, nest, lengthen and
  * end callouts.

@@ -1,5 +1,5 @@
 /**
- * Deleting checked tasks (PLAN-ADDENDUM-1 8.2): every case the addendum lists, the tidying of
+ * Deleting checked tasks (PLAN 4.20): every case PLAN 4.20 lists, the tidying of
  * blank lines and numbers, and the count the button shows.
  */
 

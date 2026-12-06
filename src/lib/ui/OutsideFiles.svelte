@@ -1,6 +1,6 @@
 <!--
   @component
-  The files outside the vault that are open in tabs (PLAN-ADDENDUM-1 10, Felipe at the M10f gate):
+  The files outside the vault that are open in tabs (PLAN 4.23, Felipe at the M10f gate):
   under the heading "Outside the vault", drawn like the vault's "Notes", above the tree. Each row is
   one file, drawn like a note of the tree; a click shows its tab, and its right-click menu makes a
   copy in the vault or closes it. A file leaves the list when its last tab closes; with none, the

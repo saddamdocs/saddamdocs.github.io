@@ -74,7 +74,7 @@
   font-size: 1.802em;
 }
 
-/* The note's name, first on the page (PLAN-ADDENDUM-1 8.6). */
+/* The note's name, first on the page (PLAN 4.21). */
 .print-root h1.note-title {
   margin-top: 0;
 }
@@ -104,7 +104,7 @@
   border-left: 3px solid var(--accent);
 }
 
-/* Callouts (PLAN-ADDENDUM-1 7.1), as in the editor: a 4 px bar, the family's tint, rounded
+/* Callouts (PLAN 4.17), as in the editor: a 4 px bar, the family's tint, rounded
    corners, a bold title in the family's colour. */
 .print-root .callout {
   padding: 0.5em 0.75em;
@@ -141,7 +141,7 @@
   margin-bottom: 0;
 }
 
-/* One em further in than before, as in the editor (PLAN-ADDENDUM-1 6.2). */
+/* One em further in than before, as in the editor (PLAN 4.2). */
 .print-root :is(ul, ol) {
   padding-left: 2.6em;
 }
@@ -239,7 +239,7 @@
 /*
  * Tables: rows are kept whole across pages. A table never grows past the page: its columns share
  * the page's width, cells wrap their text, and a word too long for its cell breaks, so every
- * column is printed (PLAN-ADDENDUM-1 7.3).
+ * column is printed (PLAN 4.19).
  */
 .print-root table {
   max-width: 100%;
@@ -321,7 +321,7 @@
 }
 
 /*
- * A checked item's own text (PLAN-ADDENDUM-1 6.3): lighter, and struck through when the setting is
+ * A checked item's own text (PLAN 4.2): lighter, and struck through when the setting is
  * on (`--done-decoration` from the app's root). Nested items follow their own state.
  */
 .print-root .task-text.done {

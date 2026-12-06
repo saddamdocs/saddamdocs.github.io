@@ -32,21 +32,21 @@ const CODE_SIZE_EM = 0.9;
 
 /**
  * How much further right every list item starts than its source's columns put it, in em of the
- * text: Felipe asked for lists set in a little (PLAN-ADDENDUM-1 6.2, request C2). The step between
+ * text: Felipe asked for lists set in a little (PLAN 4.2, request C2). The step between
  * nesting levels and the hanging indent of wrapped lines are unchanged.
  */
 const LIST_OFFSET_EM = 1;
 
 /**
  * The gap between a drawn checkbox's right edge and its text, in em of the text, at every size
- * (PLAN-ADDENDUM-1 6.2, request C6). `buildInline.ts` gives the space after `]` this width.
+ * (PLAN 4.2, request C6). `buildInline.ts` gives the space after `]` this width.
  */
 const TASK_GAP_EM = 0.35;
 
-/** The width of the shadow at the edge of a box that scrolls sideways, in px (addendum 7.3). */
+/** The width of the shadow at the edge of a box that scrolls sideways, in px (PLAN 4.19). */
 const SCROLL_SHADOW_PX = 14;
 
-/** A callout's bar, in px (PLAN-ADDENDUM-1 7.1). */
+/** A callout's bar, in px (PLAN 4.17). */
 const CALLOUT_BAR_PX = 4;
 
 /** The space between a callout's bar and its text, in em. */
@@ -109,7 +109,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-em': { fontStyle: 'italic' },
   '.cm-lp-strike': { textDecoration: 'line-through' },
   // Backgrounds inside notes are translucent (`--panel-note`, `--highlight-note`), so a selection
-  // drawn behind the text shows through them (PLAN-ADDENDUM-1 6.1).
+  // drawn behind the text shows through them (PLAN 4.9).
   '.cm-lp-highlight': { backgroundColor: 'var(--highlight-note)' },
   '.cm-lp-code': {
     fontFamily: 'var(--font-mono)',
@@ -140,7 +140,7 @@ export const livePreviewTheme = EditorView.theme({
     borderInlineStart: '3px solid var(--accent)',
     marginInlineStart: `${String(LINE_PADDING_PX)}px`,
   },
-  // Callouts (PLAN-ADDENDUM-1 7.1): a box around the callout's lines (`calloutBoxes.ts`), the
+  // Callouts (PLAN 4.17): a box around the callout's lines (`calloutBoxes.ts`), the
   // width of the text column, with a 4 px bar, a translucent tint (so a selection shows through,
   // 6.1), rounded corners, and 0.5em above and below. The text of every line starts 0.75em right
   // of the bar: the box's padding plus the line's own.
@@ -216,7 +216,7 @@ export const livePreviewTheme = EditorView.theme({
       transform: 'rotate(45deg)',
     },
   },
-  // Checked tasks (PLAN-ADDENDUM-1 6.3): their own text in `--text-done`, struck through when the
+  // Checked tasks (PLAN 4.2): their own text in `--text-done`, struck through when the
   // setting is on (`--done-decoration`, from `settings/apply.ts`). Bold and links take that colour;
   // user colours keep theirs, through their own inline style.
   '.cm-lp-task-done': {
@@ -272,7 +272,7 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-table': { borderCollapse: 'collapse', lineHeight: 'var(--line-height)' },
   // Cells wrap between words only (the editor's own wrapping would break words anywhere and
   // squeeze a wide table into narrow columns); a table wider than the column scrolls instead
-  // (PLAN-ADDENDUM-1 7.3).
+  // (PLAN 4.19).
   '.cm-lp-table th, .cm-lp-table td': {
     border: '1px solid var(--border)',
     padding: '4px 10px',

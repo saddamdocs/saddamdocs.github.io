@@ -119,7 +119,7 @@
     {#if session.workspace.sidebarVisible}
       <Sidebar {session} />
     {:else}
-      <!-- PLAN-ADDENDUM-1 8.3: collapsed, the sidebar is a bar with one button. -->
+      <!-- PLAN 4.22: collapsed, the sidebar is a bar with one button. -->
       <SidebarBar {session} />
     {/if}
     <section class="editor-area">

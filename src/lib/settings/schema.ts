@@ -37,9 +37,9 @@ export interface Settings {
   showAllFiles: boolean;
   /** Mode of new tabs (PLAN 4.13). */
   newTabMode: 'preview' | 'source';
-  /** Checked tasks are also struck through, in the editor and in print (PLAN-ADDENDUM-1 6.3). */
+  /** Checked tasks are also struck through, in the editor and in print (PLAN 4.2). */
   strikeCheckedItems: boolean;
-  /** The note's name above its text, and at the top of the PDF (PLAN-ADDENDUM-1 8.6). */
+  /** The note's name above its text, and at the top of the PDF (PLAN 4.21). */
   showNoteTitle: boolean;
   /** Where pasted images go (PLAN 4.2, 4.13). */
   pastedImagesTo: 'note-folder' | 'attachments';

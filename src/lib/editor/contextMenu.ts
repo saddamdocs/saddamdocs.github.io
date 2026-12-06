@@ -1,5 +1,5 @@
 /**
- * Opening Tamanduá's right-click menu in a note (PLAN-ADDENDUM-1 9.1): the CodeMirror side. The
+ * Opening Tamanduá's right-click menu in a note (PLAN 4.18): the CodeMirror side. The
  * menu itself is the app's (`ui/EditorMenu.svelte`); this extension decides where it opens and
  * what it acts on, and asks the app to open it.
  *

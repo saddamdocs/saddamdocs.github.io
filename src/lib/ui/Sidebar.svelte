@@ -5,7 +5,7 @@
   while there are any), the vault's name and its tree, the search across all notes (PLAN 4.7), the
   table of contents of the note in front (`OutlineView.svelte`, M10f gate), or the Trash.
   The calendar button opens the Calendar tab (PLAN 4.8). Resizable from 180 to 480 px by its right
-  edge. At the right end of the row of buttons, "Collapse sidebar" (PLAN-ADDENDUM-1 8.3) runs the
+  edge. At the right end of the row of buttons, "Collapse sidebar" (PLAN 4.22) runs the
   registry's `toggle-sidebar` command; collapsed, the sidebar is `SidebarBar.svelte`.
 
   Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `FileTree.svelte`,
@@ -166,7 +166,7 @@
     <h2 class="title">{t.outlineTitle}</h2>
     <OutlineView {session} />
   {:else}
-    <!-- PLAN-ADDENDUM-1 10, M10f gate: open files from outside the vault, only while there are. -->
+    <!-- PLAN 4.23, M10f gate: open files from outside the vault, only while there are. -->
     {#if Object.keys(session.external).length > 0}
       <OutsideFiles {session} />
     {/if}

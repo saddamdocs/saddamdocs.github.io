@@ -1,8 +1,8 @@
 /**
- * One list of commands (PLAN-ADDENDUM-1 8.1): every user action that more than one place offers is
+ * One list of commands (PLAN 4.18): every user action that more than one place offers is
  * one entry here, with an id, its label from `strings.ts`, its shortcut if it has one,
  * `isEnabled(context)` and `run(context)`. The tab bar's buttons, the app-wide shortcuts and the
- * right-click menu in notes (9.1, 9.2) call these entries, never copies of their own. The menu's
+ * right-click menu in notes (PLAN 4.18, 4.19) call these entries, never copies of their own. The menu's
  * editing commands live in `commands/editor.ts` and are merged here. This is not a command
  * palette, which stays a non-goal.
  *
@@ -27,7 +27,7 @@ export interface CommandContext {
   readonly pane: number;
   /** Started from the keyboard (a shortcut, or Enter on a button). */
   readonly keyboard: boolean;
-  /** Started from the right-click menu in a note: where it was opened and on what (9.1). */
+  /** Started from the right-click menu in a note: where it was opened and on what (PLAN 4.18). */
   readonly menu?: MenuTarget;
 }
 
@@ -76,7 +76,7 @@ const ALL: { readonly [id in CommandId]: Command } = {
   'text-color': {
     id: 'text-color',
     shortcut: 'Alt+T',
-    /** The tab bar's tooltip carries the shortcut; the menu shows it apart (9.1). */
+    /** The tab bar's tooltip carries the shortcut; the menu shows it apart (PLAN 4.18). */
     label: (c) => (c.menu === undefined ? tabText.textColor : menuText.textColor),
     tooltip: (c) =>
       c.session.paneHasSelection(c.pane) ? tabText.textColor : tabText.textColorNoSelection,
@@ -106,7 +106,7 @@ const ALL: { readonly [id in CommandId]: Command } = {
     /** The same, with the shortcut. */
     tooltip: (c) =>
       c.session.workspace.sidebarVisible ? sidebarText.collapse : sidebarText.expand,
-    /** Always: the sidebar is either expanded or a bar (PLAN-ADDENDUM-1 8.3). */
+    /** Always: the sidebar is either expanded or a bar (PLAN 4.22). */
     isEnabled: () => true,
     /** Collapses or expands it. */
     run: (c) => {

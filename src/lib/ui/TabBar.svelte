@@ -9,12 +9,12 @@
 
   Tabs shrink down to `--tab-min-width`; below that the row of tabs scrolls sideways, the mouse
   wheel scrolls it too, and the active tab is always scrolled fully into view: after it is
-  activated, opened, closed, moved or renamed, and when the row changes size (PLAN-ADDENDUM-1 8.5).
+  activated, opened, closed, moved or renamed, and when the row changes size (PLAN 4.6).
   When not all tabs fit, an "All tabs" button lists them, the active one marked.
 
   After the row of tabs, outside it so it never covers a tab, a button makes a new note in a new
-  tab. At the right end sit three commands of the registry (`commands/registry.ts`, addendum 8.1):
-  "Delete checked items" (addendum 8.2), Text colour, which opens the palette
+  tab. At the right end sit three commands of the registry (`commands/registry.ts`, PLAN 4.18):
+  "Delete checked items" (PLAN 4.20), Text colour, which opens the palette
   (`ColorPalette.svelte`) for the pane's selected text (PLAN 4.14), and Split (PLAN 4.1, 4.6).
 
   Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `ColorPalette.svelte`,
@@ -60,7 +60,7 @@
   let split = $derived(session.workspace.panes.length > 1);
   let paletteOpen = $derived(session.colorPalette?.pane === index);
   let colorButton: HTMLButtonElement | undefined = $state();
-  /** Whether not all tabs fit in the row (addendum 8.5). */
+  /** Whether not all tabs fit in the row (PLAN 4.6). */
   let overflowing = $state(false);
   let allTabsButton: HTMLButtonElement | undefined = $state();
 
@@ -69,7 +69,7 @@
     return { session, pane: index, keyboard };
   }
 
-  /** The buttons at the right end, in order (addendum 8.2). */
+  /** The buttons at the right end, in order (PLAN 4.20). */
   const ACTIONS: readonly { id: CommandId; icon: 'tasks-delete' | 'text-color' | 'split' }[] = [
     { id: 'delete-checked', icon: 'tasks-delete' },
     { id: 'text-color', icon: 'text-color' },
@@ -184,7 +184,7 @@
       x: event.clientX,
       y: event.clientY,
       entries: [
-        // A file outside the vault (PLAN-ADDENDUM-1 10): its copy in the vault.
+        // A file outside the vault (PLAN 4.23): its copy in the vault.
         ...(session.external[itemId] !== undefined
           ? [{ label: openedText.makeCopy, run: () => void session.copyExternal(itemId) }, null]
           : []),
@@ -358,7 +358,7 @@
     font-family: var(--font-ui);
     font-size: 13px;
     user-select: none;
-    /* PLAN-ADDENDUM-1 8.5: how narrow a tab gets before the row scrolls. */
+    /* PLAN 4.6: how narrow a tab gets before the row scrolls. */
     --tab-min-width: 96px;
   }
   .tabs {

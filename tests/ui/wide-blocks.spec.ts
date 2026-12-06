@@ -1,5 +1,5 @@
 /**
- * M10c UI tests of wide tables and formulas (PLAN-ADDENDUM-1 7.3): in a 750 px column, a 12-column
+ * M10c UI tests of wide tables and formulas (PLAN 4.19): in a 750 px column, a 12-column
  * table and a 400-character formula each scroll sideways in their own box while the note never
  * does; a shadow marks the side with hidden columns; Shift+wheel and a sideways swipe scroll the
  * box; the position is kept while the table is unchanged, even after the cursor showed its source;
@@ -59,7 +59,7 @@ async function wideNote(page: Page): Promise<void> {
   ).toBeCloseTo(750, 0);
 }
 
-test('a wide table and a wide formula scroll in their own boxes, not the note (7.3)', async ({
+test('a wide table and a wide formula scroll in their own boxes, not the note (PLAN 4.19)', async ({
   page,
 }) => {
   await wideNote(page);
@@ -90,7 +90,7 @@ test('a wide table and a wide formula scroll in their own boxes, not the note (7
   await gateShot(page, 'm10c-wide-scrolled');
 });
 
-test('Shift+wheel and a sideways swipe scroll the box (7.3)', async ({ page }) => {
+test('Shift+wheel and a sideways swipe scroll the box (PLAN 4.19)', async ({ page }) => {
   await wideNote(page);
   const box = await page.locator(TABLE_BOX).boundingBox();
   await page.mouse.move((box?.x ?? 0) + 100, (box?.y ?? 0) + 40);
@@ -107,7 +107,9 @@ test('Shift+wheel and a sideways swipe scroll the box (7.3)', async ({ page }) =
   expect(await page.locator('.cm-scroller').evaluate((e) => e.scrollLeft)).toBe(0);
 });
 
-test('the position is kept while the table is unchanged, edited or not (7.3)', async ({ page }) => {
+test('the position is kept while the table is unchanged, edited or not (PLAN 4.19)', async ({
+  page,
+}) => {
   await wideNote(page);
   const scrollLeft = (): Promise<number> => page.locator(TABLE_BOX).evaluate((e) => e.scrollLeft);
   await page.locator(TABLE_BOX).evaluate((e) => {
@@ -130,7 +132,7 @@ test('the position is kept while the table is unchanged, edited or not (7.3)', a
   await expect.poll(scrollLeft).toBe(150);
 });
 
-test('the printed page shows every column of a wide table (7.3)', async ({ page }) => {
+test('the printed page shows every column of a wide table (PLAN 4.19)', async ({ page }) => {
   await wideNote(page);
   await page.evaluate(() => {
     const w = window as unknown as { printedTable: number[] | null };

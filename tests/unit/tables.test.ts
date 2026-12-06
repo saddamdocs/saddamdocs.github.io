@@ -1,6 +1,6 @@
 /**
- * Table operations (PLAN-ADDENDUM-1 9.2, `editor/tables.ts`): reading and writing a table, every
- * operation of the menu, sorting, and the cases the addendum lists (escaped pipes, empty cells and
+ * Table operations (PLAN 4.19, `editor/tables.ts`): reading and writing a table, every
+ * operation of the menu, sorting, and the cases PLAN 4.19 lists (escaped pipes, empty cells and
  * alignments, rows without outer pipes, short and long rows, a one-column table, tables in a quote
  * and in a callout).
  */

@@ -1,12 +1,12 @@
 /**
- * The entries of the right-click menu in notes (PLAN-ADDENDUM-1 9.1, 9.2), in the order Felipe
+ * The entries of the right-click menu in notes (PLAN 4.18, 4.19), in the order Felipe
  * approved at the M10a gate (DECISIONS A1 items 4 and 6; `docs/reference/Right_click_menu.png`,
  * `Table_menu_1.png`, `Table_menu_2.png`):
  *
  * Format ▸, Paragraph ▸, Insert ▸ | Delete checked items | inside a table: Row ▸, Column ▸,
  * Remove header (or Use first row as header) | Sort by column (A to Z), (Z to A), Delete table.
  *
- * Every entry runs a command of the registry (8.1); an entry that does not apply is disabled, not
+ * Every entry runs a command of the registry (PLAN 4.18); an entry that does not apply is disabled, not
  * hidden. Icons are Lucide's shapes (`Icon.svelte`); the highlight colours show a swatch.
  *
  * Talks to: `commands/registry.ts`, `commands/editor.ts`, `settings/themes.ts`, `strings.ts`.

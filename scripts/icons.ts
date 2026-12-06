@@ -14,7 +14,7 @@ import { chromium } from '@playwright/test';
 const ROOT = new URL('../', import.meta.url);
 const ICON = new URL('docs/reference/icon.svg', ROOT);
 const MASKABLE = new URL('public/icons/icon-maskable.svg', ROOT);
-/** The `.md` file's icon of the manifest's file handler (PLAN-ADDENDUM-1 10), drawn on 32 px. */
+/** The `.md` file's icon of the manifest's file handler (PLAN 4.23), drawn on 32 px. */
 const FILE_NOTE = new URL('docs/reference/tamandua-file-note-small.svg', ROOT);
 const OUT = new URL('public/icons/', ROOT);
 

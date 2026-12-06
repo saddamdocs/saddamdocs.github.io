@@ -118,7 +118,7 @@ describe('live preview golden files (PLAN 6.1)', () => {
       );
       const head = inline === '\n' ? '' : inline;
       const withBlocks = blocks === '\n' ? inline : `${head}-- blocks --\n${blocks}`;
-      // Callout boxes (PLAN-ADDENDUM-1 7.1), only for fixtures that have any.
+      // Callout boxes (PLAN 4.17), only for fixtures that have any.
       const boxes = findCalloutBoxes(state).map(
         (b) =>
           `box ${at(state, b.from)}-${at(state, b.to)} .${b.className} depth ${String(b.depth)}`,

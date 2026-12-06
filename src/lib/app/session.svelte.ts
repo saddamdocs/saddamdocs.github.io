@@ -115,7 +115,7 @@ const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', time
 /** The sections of the Settings dialog. M8 adds Appearance and the rest; M3c completes Sync. */
 export type SettingsSection = 'appearance' | 'editor' | 'files' | 'data' | 'sync';
 
-/** A file outside the vault, as the interface shows it (PLAN-ADDENDUM-1 10, M10f gate). */
+/** A file outside the vault, as the interface shows it (PLAN 4.23, M10f gate). */
 export interface ExternalInfo {
   /** The name shown: the file's, without its extension. */
   readonly name: string;
@@ -145,7 +145,7 @@ export interface NoteStatus {
   readonly words: number;
   /** Whether text is selected in its editor (PLAN 4.14: the text-colour button needs some). */
   readonly selected: boolean;
-  /** How many checked tasks it has (PLAN-ADDENDUM-1 8.2: "Delete checked items"). */
+  /** How many checked tasks it has (PLAN 4.20: "Delete checked items"). */
   readonly checked: number;
 }
 
@@ -214,7 +214,7 @@ export class Session {
   /** The summary of the last import, shown in a dialog, or null (PLAN 4.15). */
   importResult: { report: ImportReport; created: string[]; undone: boolean } | null = $state(null);
   /**
-   * Files outside the vault open in tabs (PLAN-ADDENDUM-1 10, M10f gate), by their `ext:` ids: the
+   * Files outside the vault open in tabs (PLAN 4.23, M10f gate), by their `ext:` ids: the
    * name shown, the file's name, whether the app may write it, whether another program changed it,
    * and whether the banner was dismissed. Listed in the sidebar while a tab shows them.
    */
@@ -250,7 +250,7 @@ export class Session {
   renaming: string | null = $state(null);
   /**
    * A new note whose name is typed in its title, above its text, when its editor opens
-   * (PLAN-ADDENDUM-1 8.6); null otherwise.
+   * (PLAN 4.21); null otherwise.
    */
   titleFocus: string | null = $state(null);
   /** The tab being dragged, or null; while set, the panes show where it can be dropped. */
@@ -263,7 +263,7 @@ export class Session {
    */
   colorPalette: { readonly pane: number; readonly keyboard: boolean } | null = $state(null);
   /**
-   * The right-click menu open in a note (PLAN-ADDENDUM-1 9.1): its pane, and where it opened and
+   * The right-click menu open in a note (PLAN 4.18): its pane, and where it opened and
    * what it acts on (`editor/contextMenu.ts`); null when closed.
    */
   editorMenu: (MenuTarget & { readonly pane: number; readonly itemId: string }) | null =
@@ -437,7 +437,7 @@ export class Session {
 
   /**
    * Creates a note in the target folder, opens it, and starts editing its name (PLAN 4.3): in its
-   * title, with "Untitled" selected, while "Show note title" is on (PLAN-ADDENDUM-1 8.6); in the
+   * title, with "Untitled" selected, while "Show note title" is on (PLAN 4.21); in the
    * tree otherwise.
    *
    * @param parent - A folder id; the selection decides when omitted.
@@ -450,7 +450,7 @@ export class Session {
     let ws = folder === '' ? this.workspace : setExpanded(this.workspace, folder, true);
     ws = openNote(ws, note.id, { mode: this.settings.newTabMode, newTab });
     if (this.settings.showNoteTitle) {
-      // The name is typed in the title; a collapsed sidebar stays collapsed (addendum 8.3).
+      // The name is typed in the title; a collapsed sidebar stays collapsed (PLAN 4.22).
       this.setWorkspace(ws);
       this.titleFocus = note.id;
       return;
@@ -983,7 +983,7 @@ export class Session {
   }
 
   /**
-   * Opens `.md` files from the computer as themselves, outside the vault (PLAN-ADDENDUM-1 10, as
+   * Opens `.md` files from the computer as themselves, outside the vault (PLAN 4.23, as
    * Felipe changed it at the M10f gate): each opens in a new tab, its changes are saved to the
    * file, and the sidebar lists it under "Outside the vault" while its tab is open. A file already
    * open has its tab brought to the front. Files that are not UTF-8 Markdown are listed in the
@@ -1797,7 +1797,7 @@ export class Session {
   }
 
   /**
-   * Runs a command of the registry (PLAN-ADDENDUM-1 8.1) from the keyboard, on the focused pane.
+   * Runs a command of the registry (PLAN 4.18) from the keyboard, on the focused pane.
    *
    * @param id - Which command.
    */
@@ -1806,8 +1806,8 @@ export class Session {
   }
 
   /**
-   * Collapses the sidebar to its bar, or expands it again at the width it had (PLAN-ADDENDUM-1
-   * 8.3: Ctrl+\, the sidebar's collapse button, the bar's expand button). The state is kept with
+   * Collapses the sidebar to its bar, or expands it again at the width it had (PLAN
+   * 4.22: Ctrl+\, the sidebar's collapse button, the bar's expand button). The state is kept with
    * the workspace, on this device.
    */
   toggleSidebar(): void {
@@ -1815,7 +1815,7 @@ export class Session {
   }
 
   /**
-   * How many checked tasks the note a pane shows has (PLAN-ADDENDUM-1 8.2), as its editor last
+   * How many checked tasks the note a pane shows has (PLAN 4.20), as its editor last
    * counted them.
    *
    * @param pane - The pane's index.
@@ -1827,7 +1827,7 @@ export class Session {
   }
 
   /**
-   * Deletes the checked tasks of the note a pane shows (PLAN-ADDENDUM-1 8.2, `editor/tasks.ts`):
+   * Deletes the checked tasks of the note a pane shows (PLAN 4.20, `editor/tasks.ts`):
    * a snapshot of the note first, whatever the 10-minute rule, then one undoable edit, saved and
    * synced like typing, and a notice with Undo.
    *
@@ -1846,7 +1846,7 @@ export class Session {
       // History keeps the text from before; "after editing" is what it is (DECISIONS A1).
       await this.vault.snapshot(id, view.state.doc.toString(), 'idle', true);
     } catch (error) {
-      // No snapshot, no deletion: the user can still undo, but History is the promise (8.2).
+      // No snapshot, no deletion: the user can still undo, but History is the promise (PLAN 4.20).
       void logEvent(
         this.vault.db,
         'error',
@@ -1860,7 +1860,7 @@ export class Session {
     const now = deleteCheckedTasks(view.state);
     if (now.deleted === 0) return;
     // Its own step in the history, never joined to the typing just before or after it: Ctrl+Z
-    // and the snackbar's Undo restore exactly what it took (A1 8.2).
+    // and the snackbar's Undo restore exactly what it took (PLAN 4.20).
     view.dispatch({
       changes: now.changes,
       userEvent: 'delete.checked',
@@ -1977,7 +1977,7 @@ export class Session {
   }
 
   /**
-   * Opens the right-click menu in a note (PLAN-ADDENDUM-1 9.1); its pane becomes the focused one.
+   * Opens the right-click menu in a note (PLAN 4.18); its pane becomes the focused one.
    *
    * @param itemId - The note.
    * @param pane - The pane its editor is in.
@@ -2045,7 +2045,7 @@ export class Session {
   }
 
   /**
-   * A bulk edit of a pane's note (PLAN-ADDENDUM-1 section 3: sorting a table): a History snapshot
+   * A bulk edit of a pane's note (PLAN 4.3: sorting a table): a History snapshot
    * of the note first, whatever the 10-minute rule, then the edit as one undo step of its own.
    * When the snapshot cannot be written nothing changes, as for "Delete checked items".
    *

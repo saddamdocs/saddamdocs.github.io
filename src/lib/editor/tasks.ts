@@ -1,5 +1,5 @@
 /**
- * Checked tasks (PLAN-ADDENDUM-1 8.2, request C1): counting them, and the change that deletes them.
+ * Checked tasks (PLAN 4.20, request C1): counting them, and the change that deletes them.
  * Pure: both read the editor state's syntax tree, never the text with a regular expression, so a
  * `- [x]` in a code block, front matter or math is never touched.
  *

@@ -21,7 +21,7 @@ describe('renderNote', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 
-  it("starts with the note's name as an escaped h1, before front matter (PLAN-ADDENDUM-1 8.6)", () => {
+  it("starts with the note's name as an escaped h1, before front matter (PLAN 4.21)", () => {
     expect(renderNote('---\na: 1\n---\nText.', null, 'R&D <notes>')).toBe(
       '<h1 class="note-title">R&amp;D &lt;notes&gt;</h1>\n' +
         '<pre class="front-matter">a: 1</pre>\n<p>Text.</p>\n',
@@ -86,7 +86,7 @@ describe('renderNote', () => {
     );
   });
 
-  it('keeps a checked item’s own text apart from its nested items (PLAN-ADDENDUM-1 6.3)', () => {
+  it('keeps a checked item’s own text apart from its nested items (PLAN 4.2)', () => {
     const html = renderNote('- [x] done **bold**\n  - [ ] open\n  - plain\n- [x] last\n', null);
     expect(html).toContain('<span class="task-text done"> done <strong>bold</strong></span>\n<ul>');
     expect(html).toContain('<span class="task-text"> open</span>');

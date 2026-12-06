@@ -14,7 +14,7 @@
  *   next frame, up to one frame interval (16.7 ms at 60 Hz) even with no work at all, so it cannot
  *   tell a slow editor from the display's clock; it is reported, not checked.
  *
- * `PERF_CALLOUTS=1` uses the variant with 510 callouts (PLAN-ADDENDUM-1 7.1). `PERF_MODE=source`
+ * `PERF_CALLOUTS=1` uses the variant with 510 callouts (PLAN 4.17). `PERF_MODE=source`
  * measures source mode; `PERF_TRACE=1` keeps each place's Chromium trace in
  * `test-results/` for the DevTools Performance panel. Results go to `test-results/typing.json`. Run with `npm run test:perf`; not part of CI. Felipe's
  * laptop is the reference machine (PLAN 8); this measures the machine it runs on.

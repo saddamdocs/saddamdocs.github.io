@@ -1,5 +1,5 @@
 /**
- * The boxes of callouts in live preview (PLAN-ADDENDUM-1 7.1): each callout's lines, and the
+ * The boxes of callouts in live preview (PLAN 4.17): each callout's lines, and the
  * block widgets among them (a rendered table, a drawn formula, images), are wrapped in one element,
  * `<div class="cm-lp-callout cm-lp-callout-note">`, through CodeMirror's block wrappers. The box's
  * bar, tint, rounded corners and padding are that element's CSS (`theme.ts`), so they do not

@@ -1,5 +1,5 @@
 /**
- * The text transforms of the right-click menu (PLAN-ADDENDUM-1 9.1) that no key had before:
+ * The text transforms of the right-click menu (PLAN 4.18) that no key had before:
  * Format ▸ Strikethrough, Inline code, Inline math and Clear formatting; Paragraph ▸ (lists,
  * headings 1 to 3, body text, quote) with the type of the cursor's line for the menu's tick; and
  * Insert ▸ Footnote, Table, Horizontal rule, Code block and Math block. Bold and italic are
@@ -71,7 +71,7 @@ function mapRange(range: SelectionRange, changes: ChangeSet): SelectionRange {
 }
 
 /**
- * Format ▸ Strikethrough, Inline code and Inline math (9.1): toggles the marker around every
+ * Format ▸ Strikethrough, Inline code and Inline math (PLAN 4.18): toggles the marker around every
  * selection range. A range inside such an element, or holding exactly one, removes its markers;
  * otherwise each line's part of the range, trimmed of white space, is wrapped. An empty range
  * inside such an element unwraps it, and elsewhere gets the two markers with the cursor between.
@@ -126,7 +126,7 @@ export function toggleInline(state: EditorState, format: InlineFormat): Transact
   return { ...spec, scrollIntoView: true, userEvent: 'input.format' };
 }
 
-/** The formatting Clear formatting removes, by node and its markers (9.1). */
+/** The formatting Clear formatting removes, by node and its markers (PLAN 4.18). */
 const CLEARED: Readonly<Record<string, string>> = {
   Emphasis: 'EmphasisMark',
   StrongEmphasis: 'EmphasisMark',
@@ -139,7 +139,7 @@ const CLEARED: Readonly<Record<string, string>> = {
 };
 
 /**
- * Format ▸ Clear formatting (9.1): removes `**`, `*`, `_`, `~~`, `==`, backticks, `$`, colour
+ * Format ▸ Clear formatting (PLAN 4.18): removes `**`, `*`, `_`, `~~`, `==`, backticks, `$`, colour
  * spans and coloured highlights from the selection. An element the selection only touches loses
  * both its markers, so none is left unpaired.
  *
@@ -167,7 +167,7 @@ export function clearFormatting(state: EditorState): TransactionSpec | null {
   return { changes, scrollIntoView: true, userEvent: 'delete.format' };
 }
 
-/** What a line is, for Paragraph ▸ and its tick (9.1). */
+/** What a line is, for Paragraph ▸ and its tick (PLAN 4.18). */
 export type LineType =
   'bullet' | 'numbered' | 'task' | 'heading1' | 'heading2' | 'heading3' | 'body' | 'quote';
 
@@ -236,7 +236,7 @@ function inNonParagraph(tree: Tree, line: { from: number; to: number }): boolean
 }
 
 /**
- * The type of the line that holds a position, for the tick of Paragraph ▸ (9.1): its innermost
+ * The type of the line that holds a position, for the tick of Paragraph ▸ (PLAN 4.18): its innermost
  * structure, so `> - item` is a bullet and `> text` a quote.
  *
  * @param state - The editor state.
@@ -289,7 +289,7 @@ function numberAbove(state: EditorState, lineNumber: number, prefix: string): nu
 }
 
 /**
- * Paragraph ▸ (9.1): turns the selected lines into body text, a heading, a list of a kind or a
+ * Paragraph ▸ (PLAN 4.18): turns the selected lines into body text, a heading, a list of a kind or a
  * quote, keeping their indentation. Lines in code, math, tables and front matter are left alone,
  * and so are blank lines, except that a quote takes them in (`>`). When every line already is of
  * that type, the type is taken off instead (a quote loses one level), as a toggle.
@@ -370,7 +370,7 @@ function taskBox(list: string): string {
 }
 
 /**
- * Where a block goes (9.2, "Insert table", and the other blocks of Insert ▸): in place of the
+ * Where a block goes (PLAN 4.19, "Insert table", and the other blocks of Insert ▸): in place of the
  * cursor's line when it is blank, or on new lines after it; with a blank line before it when the
  * line above holds text, and one after it when the line below does, so the block stands apart
  * and a paragraph cannot run into it (a `---` under text would make a heading).
@@ -430,7 +430,7 @@ function insertBlock(
 }
 
 /**
- * Insert ▸ Table (9.2): a header row of three columns and one empty row, with the first header
+ * Insert ▸ Table (PLAN 4.19): a header row of three columns and one empty row, with the first header
  * cell selected for typing over.
  *
  * @param state - The editor state.
@@ -448,7 +448,7 @@ export function insertTable(state: EditorState): TransactionSpec {
 }
 
 /**
- * Insert ▸ Horizontal rule (9.1): `---` on its own line, the cursor on the line after it.
+ * Insert ▸ Horizontal rule (PLAN 4.18): `---` on its own line, the cursor on the line after it.
  *
  * @param state - The editor state.
  * @returns The transaction spec.
@@ -467,7 +467,7 @@ export function insertRule(state: EditorState): TransactionSpec {
 }
 
 /**
- * Insert ▸ Code block or Math block (9.1): the fences around the selected lines, the cursor after
+ * Insert ▸ Code block or Math block (PLAN 4.18): the fences around the selected lines, the cursor after
  * the opening fence (for a code block's language); or an empty block with the cursor inside. The
  * fences take the first line's quote markers and indentation, so a block made in a quote or a list
  * stays there.
@@ -502,7 +502,7 @@ export function insertFenced(state: EditorState, fence: '```' | '$$'): Transacti
 const NUMBERED_FOOTNOTE = /\[\^(\d{1,9})\]/g;
 
 /**
- * Insert ▸ Footnote (9.1): `[^n]` at the cursor (after a selection) and `[^n]: ` on a line of its
+ * Insert ▸ Footnote (PLAN 4.18): `[^n]` at the cursor (after a selection) and `[^n]: ` on a line of its
  * own at the end of the note, with the next free number; the cursor goes to the definition, to
  * write the note.
  *

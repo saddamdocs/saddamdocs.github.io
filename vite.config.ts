@@ -76,7 +76,7 @@ function htmlPlaceholders(values: Readonly<Record<string, string>>): Plugin {
 }
 
 /**
- * The manifest's file handler for Markdown (PLAN-ADDENDUM-1 10), with the icon the system shows
+ * The manifest's file handler for Markdown (PLAN 4.23), with the icon the system shows
  * for `.md` files (`docs/reference/tamandua-file-note-small.svg`, rendered by `npm run icons`).
  * vite-plugin-pwa's type has no `icons` on a file handler, which the File Handling specification
  * has; the manifest is written as JSON, so a variable (no excess-property check) carries it.
@@ -246,7 +246,7 @@ export default defineConfig(({ mode }) => {
           // PLAN 4.16: the tab bar's cream, so an installed window's title bar blends in.
           theme_color: DEFAULT_THEME.panel,
           background_color: DEFAULT_THEME.paper,
-          // PLAN-ADDENDUM-1 10: the installed app offers to open Markdown files (App.svelte takes
+          // PLAN 4.23: the installed app offers to open Markdown files (App.svelte takes
           // them from `launchQueue`), and Brave hands a file to the open window rather than
           // opening a second one. Chromium resets the user's permission whenever `file_handlers`
           // changes, so it is not changed casually.

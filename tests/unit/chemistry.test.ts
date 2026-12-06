@@ -1,7 +1,7 @@
 /**
- * Chemistry in formulas (PLAN-ADDENDUM-1 7.2): KaTeX as the app loads it (`math/katexChemistry.ts`)
+ * Chemistry in formulas (PLAN 4.10): KaTeX as the app loads it (`math/katexChemistry.ts`)
  * has mhchem's `\ce` and `\pu`, on the very `katex` module the app renders with; the cases of the
- * addendum render on screen (`renderMath`) and in print (`renderNote`); a broken one comes back as
+ * addendum (now `docs/plan/addendum-1.md` 7.2) render on screen (`renderMath`) and in print (`renderNote`); a broken one comes back as
  * an error, shown as red source, without throwing.
  */
 

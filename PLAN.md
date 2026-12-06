@@ -1,10 +1,10 @@
 # Tamanduá: development plan for an offline-first Markdown notes web app
 
-18 November 2026 · Felipe Pavan · revision 2 (first version: 17 November 2026)
+18 November 2026 · Felipe Pavan · revision 3, 6 December 2026: addendum 1 folded in (revision 2: 18 November 2026; first version: 17 November 2026)
 
 This plan replaces the desktop plan of 11 November 2026 (Tauri). Tamanduá becomes a web app: it opens in the browser at an address of its own (`STABLE_URL`, section 1.4), installs as an app from Brave on Fedora and Windows, works with no network, and syncs through its own Firebase database when the network returns. It keeps the desktop plan's editor, live preview, calendar, text colour and working rules, gives the app a look of its own (4.9), and is complete on its own: the agent needs no other document.
 
-Revision 2 follows a review of the first version. Section 1.11 lists what changed.
+Revision 2 follows a review of the first version. Section 1.11 lists what changed. Revision 3 folds in addendum 1, the seventeen changes Felipe asked for after M10, built as milestones M10a to M10f, with the changes he made at their gates. Section 1.12 lists them; the addendum itself is kept for the record in `docs/plan/addendum-1.md`.
 
 Section 1 is for Felipe. Sections 2 to 13 and the appendices are for the implementing agent.
 
@@ -172,6 +172,29 @@ M0 releases two skeletons, `v0.0.1` and `v0.0.2`, to prove that path. From M3c o
 | Reference for Obsidian | The agent's memory | Screenshots in `docs/reference/obsidian/` |
 | Search across notes | A copy of every note kept in a worker, with no rule for keeping it current | The worker reads the notes afresh for each search, sized for the expected vault of about 200 notes (4.7) |
 
+### 1.12 What changed in revision 3
+
+Addendum 1 (5 December 2026) added seventeen changes between M10 and M11, built as M10a to M10f and accepted on 5 and 6 December 2026. Revision 3 writes them into this plan as they were finally accepted, with the changes Felipe made at the gates.
+
+| Area | Revision 2 | Revision 3 |
+|---|---|---|
+| Selection | Hidden behind code blocks, inline code and highlights | Visible everywhere: backgrounds inside notes are translucent, and a selection covers each line's text only (4.2, 4.9) |
+| Lists and tasks | Lists flush with the text; checked items dimmed | Lists 1em further in, a checkbox close to its text; checked items in a lighter green, optionally struck through (4.2, 4.13) |
+| Callouts | A non-goal | Obsidian's `> [!NOTE] Title`, drawn as boxes in three families, nested ones too, on screen and in the PDF (4.17) |
+| Math | KaTeX | KaTeX with chemistry, `\ce{...}` (4.10) |
+| Tables | Rendered off the cursor, edited as source | Always drawn in live preview and edited cell by cell; a menu to add, move, sort and delete rows and columns; strips to add a row or a column; wide tables scroll sideways (4.19) |
+| Right-click in a note | The browser's menu | Tamanduá's own, with Format, Paragraph, Insert and the table items; Shift+right-click for the browser's (4.18) |
+| Highlights | Gold only | Gold, green, yellow and red (4.14) |
+| Footnotes | `[^1]` raised | `[1]`, the `^` hidden off the cursor (4.2) |
+| Tasks | — | "Delete checked items" on the tab bar (4.20) |
+| The note's name | Only in the tree and the tab | Also as an editable title above the text (4.21) |
+| Sidebar | Hidden by Ctrl+\ | Collapses to a thin bar; a table of contents of the note in front (4.22) |
+| Tabs | — | Shrink, then scroll; the active tab always shows; an "All tabs" list (4.6) |
+| `.md` files on the computer | Only through import | "Open with" Tamanduá edits the file where it is, outside the vault, with a copy into the vault on request (4.23) |
+| Themes | Tamanduá Light (default, from the icon) and Solarized Light | The icon's cream theme is now called Solarized Light and stays the default; Tamanduá Light is a new, brighter theme (4.9) |
+| Readable line width | 700 px | 750 px (4.9) |
+| M11 | As planned | Adds two guide notes, and comments and an overview of the code (section 7) |
+
 ## 2. Brief for the LLM
 
 Build a fast, offline-first web app for writing Markdown notes with Obsidian-style live preview. It runs in Brave on Fedora 45 and Windows 10 and 11, installs as a progressive web app, keeps every note on the device, and syncs encrypted copies through its own Firebase Realtime Database when online. It is a static site on GitHub Pages: there is no server code.
@@ -194,8 +217,8 @@ The names `NEXT_ORG`, `STABLE_ORG`, `NEXT_URL`, `STABLE_URL`, `NEXT_DB` and `STA
 | R6 | Privacy: note text, names, folder names, settings and images are encrypted on the device before upload (format in 5.6). The database only sees ids, revision numbers, timestamps, sizes, kinds and deletion flags. No accounts, no analytics, no requests to any third party. | Format tests, a check of every stored field, and the content security policy |
 | R7 | No graph view, backlinks, wikilinks, tags pane, canvas or any other "linked ideas" feature. | Non-goals below |
 | R8 | A calendar with ISO week numbers, modelled on whatweekisit.org. | Section 4.8 |
-| R9 | The look is Tamanduá's own, built from its icon (4.9). In Settings the user picks the font for all notes from a list of bundled reading fonts, its size, and the Tamanduá Light (default) or Solarized Light theme. The choices sync between devices. | Section 4.9 |
-| R10 | Tabs, a side-by-side split view, search across all notes, LaTeX math, text colour and export to PDF. | Sections 4.6, 4.7, 4.10, 4.11, 4.14 |
+| R9 | The look is Tamanduá's own, built from its icon (4.9). In Settings the user picks the font for all notes from a list of bundled reading fonts, its size, and the theme: Solarized Light (the default, in the icon's colours) or Tamanduá Light (brighter). The choices sync between devices. | Section 4.9 |
+| R10 | Tabs, a side-by-side split view, search across all notes, LaTeX math with chemistry, text colour, callouts, table editing, a right-click menu, a table of contents and export to PDF. | Sections 4.6, 4.7, 4.10, 4.11, 4.14, 4.17 to 4.22 |
 | R11 | Fast: meets the budgets in section 8. | Measured in M3c, M5, M7 and M11 |
 | R12 | Plain Markdown in and out. The whole vault, or one folder, exports at any time as unencrypted `.md` files nested in their folders, with their images, in one `.zip`. A folder, a `.zip` or loose `.md` files import the same way, keeping the folder structure. Both work offline, with sync off and with the passphrase forgotten. A stand-alone tool rebuilds the same folders from the encrypted database without the app. | Section 4.15. Exporting and then importing into an empty vault reproduces every path, text and image byte for byte. The recovery tool reproduces a fixture vault exactly. |
 | R13 | The code is commented for later changes: a header comment in every file and a doc comment on every exported item. | A lint rule, and the gate in section 7 |
@@ -204,13 +227,13 @@ The names `NEXT_ORG`, `STABLE_ORG`, `NEXT_URL`, `STABLE_URL`, `NEXT_DB` and `STA
 
 Do not build these, even if they look easy. Ask first if one seems necessary.
 
-- Wikilinks `[[...]]`, embeds `![[...]]`, backlinks, links that open another note, graph, tags, canvas, callouts, Dataview-style queries, Mermaid.
+- Wikilinks `[[...]]`, embeds `![[...]]`, backlinks, links that open another note, graph, tags, canvas, folding callouts, Dataview-style queries, Mermaid.
 - Plugins, community themes, a command palette, Vim mode.
 - Firebase Authentication or any other login, sharing with other people, real-time co-editing of one note by several people, telemetry, crash reporting.
 - A phone layout, touch-first editing, Firefox or Safari as targets (they may work; nothing is tested or fixed for them), a dark theme, multiple vaults.
-- Keeping a live folder of `.md` files on disk. The File System Access API is off by default in Brave, so files move only through import and export (4.15).
-- A separate reading view, cell-by-cell table editing, templates, daily notes.
-- Rendering raw HTML from notes (the colour span of 4.14 is the single exception), loading images from the internet.
+- Keeping a live folder of `.md` files on disk. The File System Access API's pickers are off by default in Brave, so folders move only through import and export (4.15). A single `.md` file opened with the installed app is the one exception: it is edited where it is (4.23).
+- A separate reading view, templates, daily notes.
+- Rendering raw HTML from notes (the colour span and the coloured highlight of 4.14 are the only exceptions), loading images from the internet.
 
 ### Definition of done
 
@@ -234,7 +257,7 @@ The stack is fixed: a static TypeScript, Svelte 5 and CodeMirror 6 app built wit
 | UI framework | Svelte 5, runes syntax only | Compiles to small output with little boilerplate. No component library. No SvelteKit: this is one page. |
 | Editor | CodeMirror 6 with `@codemirror/lang-markdown`, CommonMark plus GFM | The editor engine Obsidian uses. Its decorations API is what makes live preview possible. |
 | Live preview | Our own CodeMirror extension (section 6.1) | It must match the table in 4.2 exactly. Existing open-source packages are references, not dependencies. |
-| Math | KaTeX, its fonts served by the app, loaded on first use | Works offline and renders synchronously once loaded. |
+| Math | KaTeX with its mhchem extension for chemistry, its fonts served by the app, loaded on first use | Works offline and renders synchronously once loaded. |
 | Export rendering | markdown-it with `html: false` and the rules listed in 4.11, highlight.js for code, all loaded on first use | Used only to build the page that is printed to PDF. One list of cases keeps it in step with the editor's parser (4.11). |
 | Offline shell | `vite-plugin-pwa` (Workbox `generateSW`), precaching every built file, update by prompt | The whole app opens from the device. A new version never replaces a running one without the user's click. |
 | Local store | IndexedDB through the `idb` package, with `durability: 'strict'` on every transaction that writes user data | The browser's durable database. `idb` is a thin, typed promise wrapper of about 1 KB. Since Chrome 121 the default durability is relaxed, which reports success before the data is on disk. |
@@ -257,7 +280,8 @@ The stack is fixed: a static TypeScript, Svelte 5 and CodeMirror 6 app built wit
 | Licences | Dependencies must be MIT, Apache-2.0, BSD, ISC, or SIL OFL for fonts | No GPL or AGPL code. |
 | Versions | Latest stable of everything at project start, pinned by the committed lockfile | No pre-releases. |
 | Visual design | Tamanduá's own, from the icon's colours plus the gold `#E0A43A` (4.9). | Felipe's choice. |
-| Themes | Tamanduá Light (default) and Solarized Light, as two value sets for the same CSS variables. No dark theme. | Felipe's choice. |
+| Themes | Solarized Light (default, in the icon's colours) and Tamanduá Light (brighter), as two value sets for the same CSS variables. No dark theme. | Felipe's choice; he swapped the names on 6 December 2026 (4.9). |
+| Commands and icons | One registry of commands (`src/lib/commands/`) that buttons, shortcuts and menus all call; icons are Lucide's shapes (ISC), copied into `ui/icons.ts` | One place per action, so a menu item and its shortcut cannot drift apart. No icon dependency. |
 | Text colour | Stored in the note as one fixed HTML span with a hex colour, parsed and validated by the app (4.14) | Markdown has no colour syntax, and Obsidian displays the same pattern. |
 | Code comments | A header comment per file and a doc comment per exported item, enforced by lint (section 10) | The code must stay easy to change later. |
 
@@ -283,18 +307,18 @@ The app is one page that looks like one window: a file sidebar, one or two edito
 +---------------------------------------------------------------------+
 ```
 
-- **Sidebar**: resizable from 180 to 480 px, hidden or shown with Ctrl+\. Buttons: new note, new folder, search, calendar, Trash, settings. Below them, the vault's name and its tree of folders, subfolders and notes. Search results replace the tree while a search is active.
-- **Editor area**: one pane, or two side by side after a split (4.6). Each pane has its own tab bar. A text-colour button (4.14) and a split button sit at the right end of the tab bar.
+- **Sidebar**: resizable from 180 to 480 px, collapsed to a thin bar and expanded again with Ctrl+\ (4.22). Buttons: new note, new folder, search, calendar, table of contents, Trash, settings, and "Collapse sidebar" at the right end of the row. Below them, the files open from outside the vault, while there are any (4.23), then the vault's name and its tree of folders, subfolders and notes. Search results, the table of contents (4.22) or the Trash replace the tree while shown.
+- **Editor area**: one pane, or two side by side after a split (4.6). Each pane has its own tab bar. At its right end sit Delete checked items (4.20), Text colour (4.14) and Split, in that order.
 - **Status bar**: the focused note's path, its save state on this device ("Saving", "Saved"), the sync chip (4.5), the word count, and a week chip ("WN 47") that opens the calendar.
 - **First launch**: a welcome screen with the app icon and three choices: "Start a new synced vault", "Connect to my vault" and "Use only on this device for now" (4.5). Later launches reopen the vault and this device's workspace.
-- **Banners** appear at the top of a pane for problems that need a decision (a merge that kept both versions, a failed save, a moved sync key). A small snackbar at the bottom gives short notices with an optional action ("Undo", "Reload").
+- **Banners** appear at the top of a pane for problems that need a decision (a merge that kept both versions, a failed save, a moved sync key, a file outside the vault, 4.23). A small snackbar at the bottom gives short notices with an optional action ("Undo", "Reload").
 
 ### 4.2 Editor and live preview
 
 The editor always holds the plain Markdown text and only restyles it. Four rules govern every element:
 
 1. **Touching.** An element is "touched" when any cursor or selection overlaps its range, ends included. Touched elements show their raw syntax. All others render.
-2. **Scope.** Inline elements reveal only themselves. Line markers (`#`, `>`) reveal when the cursor is on that line. Blocks (code, table, math) reveal when the cursor is anywhere inside.
+2. **Scope.** Inline elements reveal only themselves. Line markers (`#`, `>`) reveal when the cursor is on that line. Blocks (code, math) reveal when the cursor is anywhere inside. Tables never reveal in live preview: they stay drawn and are edited cell by cell (4.19).
 3. **No jumping.** Revealing inline or line syntax must not change line height. Only images, tables and block math may change vertical layout.
 4. **Source mode.** Ctrl+E switches the current tab between live preview and plain highlighted source.
 
@@ -304,30 +328,31 @@ The editor always holds the plain Markdown text and only restyles it. Four rules
 | Bold            | `**text**`, `__text__`                                       | Bold, markers hidden                                                                           | Markers shown                             |
 | Italic          | `*text*`, `_text_`                                           | Italic, markers hidden                                                                         | Markers shown                             |
 | Strikethrough   | `~~text~~`                                                   | Struck through                                                                                 | Markers shown                             |
-| Highlight       | `==text==`                                                   | Tinted background                                                                              | Markers shown                             |
+| Highlight       | `==text==`, or `<mark style="background:#f4e6a9">text</mark>` for green, yellow and red (4.14) | Tinted background                                                              | Markers shown                             |
 | Inline code     | `` `code` ``                                                 | Monospace on a tinted background                                                               | Backticks shown                           |
 | Link            | `[text](url)`                                                | Only `text`, styled as a link. Ctrl+click opens it.                                            | Full source shown                         |
 | Bare URL        | `https://...`                                                | Styled as a link. Ctrl+click opens it.                                                         | Unchanged                                 |
 | Image           | `![alt](path)`                                               | The image from this vault, scaled to the column width                                          | Source line shown above the image         |
-| Bullet list     | `- item`                                                     | Marker drawn as a dot. Nested levels indent. Wrapped lines align with the text.                | Marker character shown                    |
+| Bullet list     | `- item`                                                     | Marker drawn as a dot, 1em further in than plain text. Nested levels indent. Wrapped lines align with the text. | Marker character shown                    |
 | Numbered list   | `1. item`                                                    | Number styled, kept as typed                                                                   | Unchanged                                 |
-| Task            | `- [ ] todo`, `- [x] done`                                   | Clickable checkbox. Done items dim.                                                            | `[ ]` shown                               |
+| Task            | `- [ ] todo`, `- [x] done`                                   | Clickable checkbox where a bullet's dot would be, 0.35em from its text. A checked item's own text is in `--text-done`, and struck through when the setting is on (4.13); items nested under it follow their own state. | `[ ]` shown                               |
 | Quote           | `> text`                                                     | Left bar, `>` hidden                                                                           | `>` shown on the cursor's line            |
+| Callout         | `> [!NOTE] Title`, then `> text`                             | A box with a coloured bar and the bold title; `[!NOTE]` hidden (4.17)                          | `> [!NOTE]` shown in muted text on the cursor's line |
 | Code block      | Fenced, with optional language                               | Monospace box with syntax colours, fences hidden, language label top right                     | Fences shown                              |
 | Horizontal rule | `---`                                                        | A thin line                                                                                    | Source shown                              |
-| Table           | GFM pipe table                                               | Rendered table with header and alignment                                                       | Raw source in monospace                   |
-| Inline math     | `$x^2$`                                                      | Rendered by KaTeX                                                                              | Source shown                              |
+| Table           | GFM pipe table                                               | Rendered table with header and alignment; a table whose header row is empty is drawn without one | Still rendered; the cell with the cursor is edited in place (4.19). Source mode shows the source. |
+| Inline math     | `$x^2$`, `$\ce{H2O}$`                                        | Rendered by KaTeX, chemistry included (4.10)                                                   | Source shown                              |
 | Block math      | `$$ ... $$`                                                  | Centred formula                                                                                | Source shown, formula stays visible below |
-| Footnote        | `[^1]`, `[^1]: text`                                         | Reference raised and styled                                                                    | Unchanged                                 |
+| Footnote        | `[^1]`, `[^1]: text`                                         | The reference raised as `[1]`; the definition as `[1] text`. The `^` and the definition's `:` hidden. | Full source shown                         |
 | Front matter    | YAML between `---` lines at the top                          | Dim monospace block, never hidden                                                              | Unchanged                                 |
 | Escape          | `\*`                                                         | Backslash hidden                                                                               | Backslash shown                           |
 | Coloured text   | `<span style="color:#dc322f">text</span>`                    | The text in that colour, tags hidden (4.14)                                                    | Tags shown                                |
 | Raw HTML        | `<b>x</b>`                                                   | Dim source text. Never rendered, never executed. The colour span of 4.14 is the one exception. | Unchanged                                 |
-| Not supported   | `[[link]]`, `![[embed]]`, `#tag`, `> [!note]`, `%%comment%%` | Plain text with no special behaviour                                                           | Unchanged                                 |
+| Not supported   | `[[link]]`, `![[embed]]`, `#tag`, `%%comment%%`              | Plain text with no special behaviour                                                           | Unchanged                                 |
 
 **Typing behaviour**
 
-- Enter continues lists, tasks and quotes. Enter on an empty item ends the list.
+- Enter continues lists, tasks, quotes and callouts. Enter on an empty item ends the list.
 - Tab and Shift+Tab indent and outdent list items.
 - Ctrl+B, Ctrl+I and Ctrl+K wrap the selection as bold, italic or a link.
 - Brackets, quotes and backticks auto-pair. Typing a marker over a selection wraps it.
@@ -335,18 +360,19 @@ The editor always holds the plain Markdown text and only restyles it. Four rules
 - Pasting or dropping an image stores it as a file in the note's folder (or in an `attachments` subfolder, per 4.13) named `pasted-YYYYMMDD-HHMMSS.png`, with no spaces so the link is valid Markdown, and inserts `![](pasted-YYYYMMDD-HHMMSS.png)`. PNG, JPEG, GIF, WebP and SVG are accepted, up to 7 MB, which is the sync limit. A larger image is refused with a message that names the limit.
 - Clicking a task checkbox toggles `[ ]` and `[x]` in the text without moving the cursor.
 - Undo history is per tab and lasts until the tab closes. It holds this device's own edits only: Ctrl+Z never undoes a change that arrived from another device (6.2).
-- Spellcheck is the browser's own. The editor keeps the browser's right-click menu, so spelling suggestions, cut, copy and paste work as everywhere else in Brave. It is not an acceptance criterion.
+- Spellcheck is the browser's own, in the text and in table cells. A right-click opens Tamanduá's menu (4.18); Shift+right-click opens the browser's, the only place where its spelling suggestions appear. Spellcheck is not an acceptance criterion.
+- **Selection.** A selection is visible over every background inside a note (4.9: those backgrounds are translucent), and covers each line's text, not the whole width of the line: from the line's start, or the selection's, to the end of its text, plus a narrow strip where it crosses the line break. Block widgets (a table, a formula, an image) show it over their whole box.
 
 **Accented input.** Dead-key and compose sequences, as used for Portuguese (á, ã, ç, ê, õ), must work everywhere, including directly beside hidden syntax. A decoration change must never interrupt a composition (6.1).
 
 ### 4.3 The vault: folders, notes and files
 
-- All notes live in one **vault** per browser profile and channel. It is stored in the browser (IndexedDB) and, when sync is on, copied to the database. There is no folder on the disk; `.md` files come in through import and go out through export (4.15).
+- All notes live in one **vault** per browser profile and channel. It is stored in the browser (IndexedDB) and, when sync is on, copied to the database. There is no folder on the disk; `.md` files come in through import and go out through export (4.15). A single `.md` file opened with the installed app is edited where it is, outside the vault (4.23).
 - The vault holds three kinds of item: **notes** (Markdown text), **folders**, and **files** (images used by notes). Every item has a permanent random id, a name and a parent folder. Paths such as `ideas/plan.md` are computed from names; they are never stored as keys, so renaming or moving a folder is a single change.
 - **Folders and subfolders** nest to any depth. The sidebar shows them as a tree: folders first, then notes, in natural case-insensitive order. Folders expand and collapse, and that state is remembered on this device.
 - The tree shows notes and folders. Files stay hidden unless "Show all files" is on; then they appear with their own icon and open in a simple image viewer tab.
 - Actions, by button, right-click menu or shortcut: new note, new folder, new subfolder inside the selected folder, rename (F2), delete to the Trash (Delete), move between folders by drag and drop, duplicate, copy path, download as `.md`, history (below).
-- A new note is created at once as `Untitled` (then `Untitled 1`, and so on) in the selected folder, opened, with its name ready to edit. There is never an unnamed, unsaved buffer.
+- A new note is created at once as `Untitled` (then `Untitled 1`, and so on) in the selected folder and opened, with "Untitled" selected in its title, ready to type (4.21); with the title turned off, its name is edited in the tree. There is never an unnamed, unsaved buffer.
 - **Names.** The tree shows note names without `.md`; export adds it. Names must be valid as file names on both Windows and Linux, so export never fails: reject `< > : " / \ | ? *`, control characters, trailing dots or spaces, reserved Windows names (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`), names over 200 characters, and names that differ from a sibling only by letter case. Two devices can still create such siblings while offline; the tree then shows both with a small "same name" mark, and export adds ` (2)` to the later one.
 - **Text** is a JavaScript string. Line endings are stored as `\n`; import converts `\r\n` and drops a byte-order mark (4.15).
 
@@ -370,7 +396,7 @@ The editor always holds the plain Markdown text and only restyles it. Four rules
 **Local snapshots (history)**
 
 - The database keeps no old versions, so each device keeps up to 20 snapshots of every note that changes on it, in its own storage. They are never synced.
-- A snapshot is taken when a note was edited and then left alone for 5 minutes, when its tab closes, and just before a change from another device is applied to it. At most one snapshot is taken per note per 10 minutes. The single exception is a merge: when a change from another device meets edits that this device has not uploaded yet, the text is always snapshotted first. A device that only receives another device's typing therefore adds one snapshot per 10 minutes, not one per upload.
+- A snapshot is taken when a note was edited and then left alone for 5 minutes, when its tab closes, and just before a change from another device is applied to it. At most one snapshot is taken per note per 10 minutes. The exceptions are a merge, when a change from another device meets edits that this device has not uploaded yet, and a bulk edit (Delete checked items, 4.20, and sorting a table, 4.19): the text is always snapshotted first. If that snapshot cannot be written, the bulk edit is not made. A device that only receives another device's typing therefore adds one snapshot per 10 minutes, not one per upload.
 - "History" in the tab's menu lists the snapshots with their times. Choosing one shows it read-only beside the current text; "Restore" puts its text into the note as one ordinary, undoable edit, which then syncs.
 
 **Edge cases**
@@ -443,6 +469,7 @@ Sync is optional and can be turned on at any time from Settings → Sync. Everyt
 - Clicking a note in the tree opens it in the current tab of the focused pane. Ctrl+click or middle-click opens a new tab. A setting, "Always open in a new tab", flips the default.
 - A note is open in at most one tab, counting both panes. Opening it again focuses the tab it already has.
 - Tabs reorder by drag. Alt+W closes, middle-click closes, Alt+PageDown and Alt+PageUp cycle within the focused pane.
+- **Many tabs.** Tabs shrink to a minimum width (`--tab-min-width`, 96 px); long names end in "…", with the full name in the tooltip. Below that the row of tabs scrolls sideways, also with the mouse wheel. The active tab is always fully visible: after any change of tabs, names or sizes the row scrolls just enough to show it. The new-tab button and the buttons at the right end stay outside the scrolling row. When not all tabs fit, an "All tabs" button (⌄) lists the pane's tabs, the active one ticked; Up, Down, Enter and Escape work in the list. Each pane does this on its own.
 - **Split view.** The editor area can be split into two panes side by side, to show two notes at once. Ways to split: "Split right" in a tab's right-click menu, the split button at the right end of the tab bar, Ctrl+Shift+\, or dragging a tab to the right edge of the editor area.
 - Each pane has its own tab bar. The divider between the panes drags to resize, with a minimum of 320 px per pane, and a double-click sets it back to half. Tabs drag from one pane to the other. Alt+1 and Alt+2 focus the left and the right pane.
 - Closing a pane's last tab closes that pane. Two panes is the limit in version 1, and there is no top-and-bottom split.
@@ -472,7 +499,7 @@ The calendar is a full-year view with ISO week numbers, laid out like whatweekis
 1. A one-line summary that names the current week and year, for example "Week 47 of 2026", with the week number and year in `--accent-text` (4.9). Write this line in our own words; do not copy the site's sentence.
 2. A year switcher, right-aligned: `2025 | 2026 | 2027`. Previous and next are links. The shown year is bold and in `--accent-text`. When the shown year is not the current one, add a "Today" link.
 3. Twelve month blocks in a grid: four per row on a wide pane, then three, two or one as the pane narrows. A block is never narrower than 220 px.
-4. Each block has a title, "January 2026", bold italic and right-aligned, above a table. The table's header row is `--dark` with `--on-dark` text (dark green and cream in Tamanduá Light): `WN Mon Tue Wed Thu Fri Sat Sun`.
+4. Each block has a title, "January 2026", bold italic and right-aligned, above a table. The table's header row is `--dark` with `--on-dark` text (dark green and cream in Solarized Light, navy and white in Tamanduá Light): `WN Mon Tue Wed Thu Fri Sat Sun`.
 5. One table row per ISO week that overlaps the month, so four to six rows (February 2027 has exactly four, weeks 05 to 08). The first cell is the week number, two digits with a leading zero, bold and in `--text-muted`. Days belonging to neighbouring months are in muted text; the month's own days are in the body colour.
 6. The current week's row, week number included, has the gold accent as background and bold text in `--dark`. If that week spans two months, it is highlighted in both blocks.
 7. A footer line with the year's facts, in our own words: whether it is a leap year, how many ISO weeks it has, and the weekdays of 1 January and 31 December. For 2026: not a leap year, 53 weeks, starts and ends on a Thursday.
@@ -507,46 +534,57 @@ The calendar is a full-year view with ISO week numbers, laid out like whatweekis
 
 Tamanduá has a visual design of its own, made from its icon. The layout follows Obsidian's default for spacing, sizes and proportions, as the screenshots in `docs/reference/obsidian/` show it; the colours and fonts are the ones below.
 
-**Two themes.** Tamanduá Light is the default. It uses only the icon's colours, the nib gold `#E0A43A`, tints of them mixed with white, and one red for errors. Solarized Light is the alternative, for reading in Solarized's colours. Both set the same CSS variables, declared in `src/lib/settings/themes.ts`. There is no dark theme, and the system's dark-mode setting is ignored: set `color-scheme: light` so that no dark styling leaks into scrollbars, dialogs or form controls.
+**Two themes.** Solarized Light is the default. It uses only the icon's colours, the nib gold `#E0A43A`, tints of them mixed with white, and one red for errors; until 6 December 2026 it was called Tamanduá Light. Tamanduá Light is the alternative, brighter one: paper close to white, a sober light grey sidebar, near-black text, a vivid blue for links, tick boxes, the active tab and the current week, and a deep navy for fills (`docs/reference/Theme_idea.png`). Both set the same CSS variables, declared in `src/lib/settings/themes.ts`, which is the one file that holds colours. There is no dark theme, and the system's dark-mode setting is ignored: set `color-scheme: light` so that no dark styling leaks into scrollbars, dialogs or form controls.
 
-| Variable | Tamanduá Light | Solarized Light | Used for |
+**Theme ids.** The settings store `solarized` and `tamandua`. The ids stored before the names were swapped are read as the theme they now mean: `tamandua-light` as `solarized` (the same colours), `solarized-light` as `tamandua` (the old Solarized colours are gone). An unknown id, saved by a newer version, is drawn in the default theme without changing the saved setting.
+
+| Variable | Solarized Light (default) | Tamanduá Light | Used for |
 |---|---|---|---|
-| `--paper` | `#FCF9F3`: the icon's cream with 75% white | `#fdf6e3` | Editor, dialogs, the active tab |
-| `--sidebar` | `#F8F1E5`: cream with 45% white | `#eee8d5` | Sidebar, Trash view |
-| `--panel` | `#F2E6CF`: the icon's cream | `#eee8d5` | Tab bar, status bar, code blocks, inline code |
-| `--hover` | `#E9DCC3`: the icon's light cream | `#DFDCCB` | Hovered and selected rows in the tree and in menus |
-| `--border` | `#CFC0A3`: the icon's shaded cream | `#D7D6C8` | Dividers, the pane divider, scrollbar thumbs |
-| `--text` | `#1F3A34`: the icon's dark green | `#657b83` | Body text, icons |
-| `--heading` | `#1F3A34` | `#586e75` | Headings, bold text |
-| `--text-muted` | `#4B605A`: dark green with 20% paper | `#93a1a1` | Paths, counts, week numbers, done tasks, comments in code, outlines of inputs and checkboxes |
-| `--dark` | `#1F3A34` | `#073642` | Fills: primary buttons, checked task boxes, the snackbar, tooltips, the calendar's header row |
-| `--on-dark` | `#F2E6CF` | `#fdf6e3` | Text and ticks on `--dark` |
-| `--accent` | `#E0A43A`: the nib gold | `#E0A43A` | The active tab's top line, the selected row's left bar, the current week, link underlines, quote bars, the outer ring of focus, the snackbar's action |
-| `--accent-text` | `#7B5A20`: gold with 45% black | `#7B5A20` | Gold-coloured text on light backgrounds: the calendar's week and year, and strings and numbers in Tamanduá Light code |
-| `--selection` | `#F2DBB2`: gold at 35% over paper | `#F3D9A8` | Selected text |
-| `--highlight` | `#F1D7A9`: gold at 40% over paper | `#F1D59F` | `==highlighted==` text |
-| `--danger` | `#A23B2A` | `#A23B2A` | Errors, failed saves, formulas KaTeX cannot parse |
+| `--paper` | `#FCF9F3`: the icon's cream with 75% white | `#FCFCFD` | Editor, dialogs, the active tab |
+| `--sidebar` | `#F8F1E5`: cream with 45% white | `#F3F4F6` | Sidebar, tab bars, Trash view |
+| `--panel` | `#F2E6CF`: the icon's cream | `#E9EBEE` | Status bar, and code outside notes (print) |
+| `--hover` | `#E9DCC3`: the icon's light cream | `#E1E4E9` | Hovered and selected rows in the tree and in menus |
+| `--border` | `#CFC0A3`: the icon's shaded cream | `#D0D5DC` | Dividers, the pane divider, scrollbar thumbs |
+| `--text` | `#1F3A34`: the icon's dark green | `#1F2328` | Body text, icons |
+| `--heading` | `#1F3A34` | `#111827` | Headings, bold text |
+| `--text-muted` | `#4B605A`: dark green with 20% paper | `#596270` | Paths, counts, week numbers, comments in code, outlines of inputs and checkboxes |
+| `--text-faint` | `#B5BCB6` | `#B9BFC7` | The calendar's days of neighbouring months |
+| `--text-done` | `#778680`: dark green with 40% paper | `#7A828E` | The text of checked tasks (4.2) |
+| `--dark` | `#1F3A34` | `#14213D` | Fills: primary buttons, the snackbar, tooltips, the calendar's header row |
+| `--on-dark` | `#F2E6CF` | `#FFFFFF` | Text and ticks on `--dark` |
+| `--accent` | `#E0A43A`: the nib gold | `#3B8EF0` | The active tab's top line, the selected row's left bar, the current week, link underlines, quote bars, the outer ring of focus, the snackbar's action |
+| `--accent-text` | `#7B5A20`: gold with 45% black | `#1658C2` | Accent-coloured text on light backgrounds: the calendar's week and year, footnote references |
+| `--link` | `#1F3A34` | `#1658C2` | Link text |
+| `--check` | `#1F3A34` | `#2F7FE8` | Checked task boxes, in notes and in print, and the settings' tick boxes |
+| `--selection` | `#F2DBB2`: gold at 35% over paper | `#D2E4FC` | Selected text |
+| `--highlight` | `#F1D7A9`: gold at 40% over paper | `#FEE89C` | `==highlighted==` text outside notes (print) |
+| `--panel-note` | `#D4AD63` at 25% (`#F2E6CF` over paper) | `#7D8898` at 15% | Code blocks, inline code and table headers inside notes |
+| `--highlight-note` | `#E0A43A` at 40% | `#FFD43B` at 50% | `==highlighted==` text and search matches inside notes |
+| `--callout-note-bar`, `-title`, `-bg` | `#268BD2`, `#1A6699`, `#268BD2` at 10% | `#3B8EF0`, `#1658C2`, `#3B8EF0` at 12% | Note callouts (4.17) |
+| `--callout-warning-bar`, `-title`, `-bg` | `#E0A43A`, `#7B5A20`, `#E0A43A` at 16% | `#F59E0B`, `#9A4A05`, `#F59E0B` at 14% | Warning callouts |
+| `--callout-quote-bar`, `-title`, `-bg` | `#CFC0A3`, `#4B605A`, `#CFC0A3` at 30% | `#A3ABB7`, `#596270`, `#A3ABB7` at 14% | Quote callouts |
+| `--danger` | `#A23B2A` | `#C02626` | Errors, failed saves, formulas KaTeX cannot parse |
 
-In Solarized Light, `--hover` and `--border` are its `#eee8d5` mixed with 10% `#586e75` and 25% `#93a1a1`. The gold, the selection and highlight tints, and the red are shared with Tamanduá Light. Every other Solarized value is from the published Solarized palette.
+**Backgrounds inside notes are translucent.** CodeMirror draws the selection in a layer behind the text, so an opaque background inside a note (a code block, inline code, a highlight, a callout) would hide it. Every background drawn inside a note is therefore a colour with an alpha, the `-note` and callout `-bg` variables above, so the selection shows through. Over `--paper` each looks like its opaque twin within one unit per channel; a unit test checks it. Outside notes (tab bar, status bar, dialogs, print) the opaque values stay. Anything added inside notes later follows the same rule.
 
-**Code colours.** Tamanduá Light: keywords and tags in bold `--heading`, strings and numbers in `--accent-text`, comments in muted italics, everything else in `--text`. Solarized Light: keywords green `#859900`, strings and numbers cyan `#2aa198`, titles and function names blue `#268bd2`, types and attributes yellow `#b58900`, built-ins red `#dc322f`, comments in muted italics, everything else in `--text`. Define them once in `themes.ts` and map them to CodeMirror's highlight tags and, for printing, to highlight.js classes.
+**Code colours.** Solarized Light: keywords and tags in bold `--heading`, strings and numbers in `--accent-text`, comments in muted italics, everything else in `--text`. Tamanduá Light: keywords red `#AE1C29`, strings and numbers navy `#0A3069`, titles and function names violet `#6E3CC9`, types and attributes brown `#8A3A00`, built-ins blue `#0550AE`, comments in muted italics, everything else in `--text`. Define them once in `themes.ts` and map them to CodeMirror's highlight tags and, for printing, to highlight.js classes.
 
-**Contrast.** In Tamanduá Light every text colour meets WCAG AA, 4.5:1, on every background, selection and highlight included. Dark green reaches 11.7:1 on paper and 9.0:1 on light cream, muted green at least 4.8:1, `--accent-text` at least 4.5:1 and the red at least 4.7:1. Cream on dark green reaches 9.9:1, and gold on dark green, like dark green on gold, 5.6:1. Gold is never used for text on a light background, where it reaches only 2.1:1. Solarized Light keeps the published colours, which are softer by design: its body text reaches 4.1:1 and its muted text 2.5:1.
+**Contrast.** In both themes every text colour, the code colours included, meets WCAG AA, 4.5:1, on every light background, the selection and the highlights included. On the translucent backgrounds composited over the paper, body text, headings and code keep 4.5:1 also while selected; muted, accent and red text keep at least 3:1 while selected. In callouts, body text reaches at least 10:1 on its tint, and titles at least 5.2:1 (4:1 while selected). There are three deliberate exceptions, each approved by Felipe: `--text-faint` (about 1.8:1), so neighbouring months read as not the month's own; `--text-done`, at least 3:1 on the paper, on code and on callout backgrounds (3.6:1 on Solarized Light's paper), and not checked on highlights, where it reaches 2.7:1, or while selected; and the stored colours of 4.14, which are not tested.
 
-A unit test reads `themes.ts` and checks, for Tamanduá Light, every text colour (`--text`, `--heading`, `--text-muted`, `--accent-text`, `--danger`) on every light background (`--paper`, `--sidebar`, `--panel`, `--hover`, `--selection`, `--highlight`), plus `--on-dark` and `--accent` on `--dark`, and `--dark` on `--accent`. It fails below 4.5:1. Solarized Light and the colours users give their words (4.14) are not tested.
+A unit test reads `themes.ts` and checks, for each theme, every text colour (`--text`, `--heading`, `--text-muted`, `--accent-text`, `--link`, `--danger` and the five code colours) on every light background (`--paper`, `--sidebar`, `--panel`, `--hover`, `--selection`, `--highlight`), plus `--on-dark` and `--accent` on `--dark`, and `--dark` on `--accent`; the translucent backgrounds and the callouts over the paper and over the selection; and the three exceptions, with the limits above. It also checks that no colour value appears in the code outside `themes.ts`.
 
 **How the parts look**
 
-- **Sidebar** on `--sidebar`. The selected row is on `--hover`, with a 3 px gold bar at its left edge.
-- **Tab bar** on `--panel`. The active tab takes `--paper`, so it joins the editor, with a 3 px gold line on top. Other tabs show muted text.
+- **Sidebar** on `--sidebar`. The selected row is on `--hover`, with a 3 px `--accent` bar at its left edge; both start at the row's indentation (4.22).
+- **Tab bar** on `--sidebar`, so its bottom line meets the line under the sidebar's buttons. The active tab takes `--paper`, so it joins the editor, with a 3 px `--accent` line on top. Other tabs show muted text.
 - **Status bar** on `--panel`, in muted text. The sync chip is red for "Sync problem" and in `--text` for the two states that wait for the user (a passphrase or a new key needed).
 - **Buttons:** primary is a `--dark` fill with `--on-dark` text; secondary is `--text` with a muted outline; hover uses `--hover`.
-- **Inputs and checkboxes:** `--paper` background with a 1.5 px muted outline. A checked task box is a `--dark` fill with an `--on-dark` tick.
+- **Inputs and checkboxes:** `--paper` background with a 1.5 px muted outline. A checked task box is a `--check` fill with an `--on-dark` tick.
 - **Focus:** a 2 px `--dark` outline with a 2 px gold ring outside it, on every focusable element. The dark outline carries the contrast, the gold the look.
-- **Inside notes:** headings and bold text in `--heading`; links in `--text` with a 2 px gold underline; quotes with a 3 px gold bar; code blocks and inline code on `--panel`, in the code colours above.
+- **Inside notes:** headings and bold text in `--heading`; links in `--link` with a 2 px `--accent` underline; quotes with a 3 px `--accent` bar; code blocks and inline code on `--panel-note`, in the code colours above; callouts as in 4.17.
 - **Banners** on `--panel` with a 4 px left bar: gold for information, red for errors. **The snackbar and tooltips** are `--dark` with `--on-dark` text; the snackbar's action is gold.
 - **Welcome screen:** `--paper` background, the icon at 96 px, the name "Tamanduá" in `--heading`, and the three choices as buttons, the first one primary.
-- **Calendar:** a `--dark` header row and the current week in gold (4.8).
+- **Calendar:** a `--dark` header row and the current week in `--accent` (4.8).
 
 **Fonts.** The interface always uses Inter. The font for notes is one setting that applies to every note, in the editor and when printing. Every font but the system font ships with the app, so it looks the same on every computer and works offline. Fonts the user installed are not offered: Brave on Windows shows sites only a random selection of them.
 
@@ -565,8 +603,8 @@ Code always uses JetBrains Mono.
 | Font for notes | The list above, each name shown in its own font with a sample line in Portuguese and English | Inter |
 | Font size | 10 to 32 px. Alt+= and Alt+- step it, Alt+0 resets it. | 16 px |
 | Line height | 1.2 to 2.0 | 1.6 |
-| Readable line width | On (text column at most 700 px, centred) or off (full width) | On |
-| Theme | Tamanduá Light or Solarized Light | Tamanduá Light |
+| Readable line width | On (text column at most 750 px, centred; `READABLE_WIDTH_PX`) or off (full width) | On |
+| Theme | Tamanduá Light or Solarized Light | Solarized Light |
 
 Every choice applies at once, persists, and syncs to the other devices. Browser zoom (Ctrl+= and Ctrl+-) stays the browser's own and scales the whole interface, which helps on Felipe's 4K screen; the app never blocks it.
 
@@ -586,14 +624,16 @@ Every choice applies at once, persists, and syncs to the other devices. Browser 
 - A formula KaTeX cannot parse shows its source in red, with the error as a tooltip. It never throws.
 - `\(...\)` and `\[...\]` are not supported.
 - KaTeX and its fonts load the first time a note contains math, and are precached so they work offline.
+- **Chemistry.** KaTeX's mhchem extension (`katex/contrib/mhchem`) loads in the same lazy chunk, after KaTeX and on the same instance, so `\ce{...}` and `\pu{...}` work in inline and block math, in the editor and in print, offline. KaTeX's options are unchanged; `trust` stays off. A broken formula such as `$\ce{H2O$` shows its source in red, as above.
+- Block math wider than the text column scrolls sideways in its own box, as wide tables do (4.19).
 
 ### 4.11 Export to PDF
 
 - Ctrl+P, or "Export to PDF" in a tab's right-click menu, renders the current note into a print-only container and opens the browser's print dialog. The user picks "Save as PDF" as the destination. Browsers cannot save a PDF silently to a path, so there is no such option.
 - The page is built from the note's text by markdown-it, not captured from the editor, which draws only the visible lines.
-- markdown-it is set up to read exactly what the editor reads (4.2): GFM tables and strikethrough from its core, and rules for task lists, footnotes, `==highlight==`, math with the delimiter rules of 4.10, front matter (printed as a dim monospace block) and the colour span of 4.14. Use an existing plugin under an allowed licence where it matches the editor's behaviour, and a small rule of our own where none does. Record each choice in `DECISIONS.md`.
-- **Parity.** `tests/fixtures/parity/` holds short Markdown cases, each with its expected reading: which spans are bold, italic, code, highlight, math or coloured, and which stay plain text. It includes the edge cases of 4.10 and the colour spans that must be rejected. The editor's parser and the print renderer are both tested against this one list, so the PDF cannot drift from the screen.
-- Print style: A4, 20 mm margins, always in the Tamanduá Light theme, in the font for notes, code wrapped and highlighted, table rows kept whole, images (from the vault) scaled to the page width, math by KaTeX, no app chrome. The note's name is the document title.
+- markdown-it is set up to read exactly what the editor reads (4.2): GFM tables and strikethrough from its core, and rules for task lists (with the style of checked items, 4.2), footnotes (printed as `[1]`), `==highlight==` and the coloured highlight of 4.14, math with the delimiter rules of 4.10 and chemistry, callouts (4.17, through the editor's own reader of the callout header), tables without a header row (4.19), front matter (printed as a dim monospace block) and the colour span of 4.14. Use an existing plugin under an allowed licence where it matches the editor's behaviour, and a small rule of our own where none does. Record each choice in `DECISIONS.md`.
+- **Parity.** `tests/fixtures/parity/` holds short Markdown cases, each with its expected reading: which spans are bold, italic, code, highlight, math or coloured, and which stay plain text. It includes the edge cases of 4.10, the colour spans and coloured highlights that must be rejected, callouts, chemistry and the extent of a checked item's style. The editor's parser and the print renderer are both tested against this one list, so the PDF cannot drift from the screen.
+- Print style: A4, 20 mm margins, always in the default theme (Solarized Light, `DEFAULT_THEME`), in the font for notes, code wrapped and highlighted, table rows kept whole, wide tables fitted to the page width with their cells wrapped (nothing cut off), images (from the vault) scaled to the page width, math by KaTeX, no app chrome. The note's name is the document title, and, while "Show note title" is on (4.21), the page begins with it as a level-1 heading.
 - The print container is removed after the `afterprint` event.
 
 ### 4.12 Keyboard shortcuts
@@ -616,7 +656,8 @@ A web page cannot use every shortcut a desktop app can: browsers keep some for t
 | Alt+C | Calendar | none needed |
 | Alt+T | Text colour palette for the selection | none needed |
 | Ctrl+, | Settings | Alt+, |
-| Ctrl+\ | Show or hide the sidebar | Alt+Shift+\ |
+| Ctrl+\ | Collapse the sidebar to its bar, or expand it (4.22) | Alt+Shift+\ |
+| Shift+F10, the Menu key | Open the note's menu at the cursor (4.18) | none needed |
 | Ctrl+B, Ctrl+I, Ctrl+K | Bold, italic, link | none needed |
 | Alt+=, Alt+-, Alt+0 | Font size up, down, reset | none needed |
 | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo, redo | none needed |
@@ -627,7 +668,7 @@ Rules:
 - Never bind these, because browsers keep them or because they open developer tools: Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+1 to Ctrl+9, Ctrl+PageUp, Ctrl+PageDown, Ctrl+L, Ctrl+R, F5, F11, F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, Ctrl+Shift with any of A, B, M, N, O, Q, T and W, Alt+D, Alt+E, Alt+F, Alt+Left, Alt+Right, Alt+Home.
 - Never use Ctrl+Alt combinations: on Windows they act as AltGr, which Portuguese keyboard layouts need for characters.
 - Match letters on `event.key`, case-insensitively. Match punctuation and digits on `event.code`, so `\`, `=`, `-` and `,` work on Portuguese and US layouts alike.
-- Shortcuts are fixed in version 1. The README lists them.
+- Shortcuts are fixed in version 1. The README lists them, with Shift+right-click for the browser's own menu in a note (4.18).
 - **Spike B result (20 November 2026).** In Brave 157 on Fedora and Brave 158 on Windows, in a tab and in the installed window, every primary and every fallback above reaches the page, and Brave takes no action of its own once the page cancels the key press. Every primary therefore stands as written. The fallbacks are not bound; they stay in the table in case a later Brave keeps a primary. Details in `docs/DECISIONS.md`.
 
 ### 4.13 Other settings
@@ -637,12 +678,16 @@ Rules:
 | Always open notes in a new tab | Off | Synced |
 | Confirm before deleting forever | On | Synced |
 | Show all files in the tree | Off | Synced |
-| New tabs start in | Live preview | Synced |
-| Pasted images go to | The note's own folder (alternative: a subfolder named `attachments`) | Synced |
+| Editor → New tabs start in | Live preview | Synced |
+| Editor → Pasted images go to | The note's own folder (alternative: a subfolder named `attachments`) | Synced |
+| Editor → Strike through checked items (4.2) | Off | Synced |
+| Editor → Show note title (4.21) | On | Synced |
 | Week chip in the status bar | On | Synced |
 | Keep items in the Trash for | 30 days (7 to 365) | Synced |
 | Remind me to export after | 7 days (1 to 90, or never) | Synced |
 | Device name | Operating system and browser, for example "Windows · Brave" | This device |
+
+The settings marked "Editor" form the group Settings → Editor. Each new setting is a new key in the synced settings item; an older version that does not know a key keeps it unchanged when it rewrites the settings (5.5), and a unit test checks this for every key added.
 
 ### 4.14 Text colour
 
@@ -650,12 +695,14 @@ Markdown has no colour syntax, so coloured text is stored as one small, fixed HT
 
 - **Stored form:** `<span style="color:#dc322f">text</span>`. Exactly this shape is recognised: a `span` whose style holds a single `color` property with a six-digit hex value. Nothing else is.
 - **The tool:** select text, then press the text-colour button at the right end of the tab bar, or Alt+T. A small palette opens with eight colours, a custom colour field and "Remove colour". The custom field is the app's own hex input with a preview swatch, so it behaves the same everywhere. With nothing selected the button is disabled.
-- **Palette:** the eight Solarized accents. On Tamanduá Light's paper they reach 3.0:1 to 4.4:1, and on Solarized Light's 2.9:1 to 4.3:1: enough to mark a few words, but not for long passages. Yellow `#b58900`, orange `#cb4b16`, red `#dc322f`, magenta `#d33682`, violet `#6c71c4`, blue `#268bd2`, cyan `#2aa198`, green `#859900`.
+- **Palette:** the eight Solarized accents. On Solarized Light's paper they reach 3.0:1 to 4.4:1: enough to mark a few words, but not for long passages. Yellow `#b58900`, orange `#cb4b16`, red `#dc322f`, magenta `#d33682`, violet `#6c71c4`, blue `#268bd2`, cyan `#2aa198`, green `#859900`.
 - **Applying:** the selection is wrapped in the span. If it already sits inside a colour span, the colour is changed, never nested. "Remove colour" unwraps it. A selection that crosses lines or blocks is wrapped line by line, because an inline span cannot cross a block boundary.
 - **Live preview:** the tags are hidden and the text shows in its colour. Touching it reveals the tags, as for any inline element. Colour combines with bold, italic and the other inline styles.
 - **Safety:** note HTML is never inserted into the page. The app parses this one pattern, validates the hex value and applies the colour through a CodeMirror decoration. Any other `span`, any other style property and any other tag stay dim source text.
 - **Export:** the PDF page renders the same pattern through a markdown-it rule with the same validation.
 - The stored colour is shown as it is. It does not adapt to the theme.
+
+**Coloured highlights.** `==text==` is the gold highlight. Green, yellow and red are stored the same way as text colour, as one more fixed pattern that Obsidian also displays: `<mark style="background:#rrggbb">text</mark>`, recognised in exactly that shape (a six-digit hex colour, no other attribute or property, no nesting), by the editor and by print alike (`parser/markSpan.ts`). The stored value is the colour as it looks over Solarized Light's paper: green `#d8e1cd`, yellow `#f4e6a9`, red `#f2dacf`. The editor and print draw each in a translucent form (4.9), so the selection shows through; any other hex colour in that pattern is drawn at 40%. Every text colour of the contrast test keeps 4.5:1 on all four. Format ▸ Highlight in the note's menu (4.18) offers Gold, Green, Yellow, Red and Remove highlight; choosing one replaces any other highlight on the selection.
 
 ### 4.15 Plain Markdown in and out: export, import and recovery
 
@@ -718,16 +765,112 @@ If the app, the browser or every device is gone, the encrypted copy in the datab
 
 ### 4.16 Installing, updates, offline use and storage
 
-- **Manifest:** name and short name "Tamanduá", `id`, `start_url` and `scope` all `/`, `display: standalone`, `theme_color` `#F2E6CF` (the cream of the tab bar, so an installed window's title bar blends in), `background_color` `#FCF9F3`, and the icons of Appendix A. The next channel's name is "Tamanduá (next)". The two channels are different sites, so both can be installed side by side.
+- **Manifest:** name and short name "Tamanduá", `id`, `start_url` and `scope` all `/`, `display: standalone`, `theme_color` `#F2E6CF` (the cream of the tab bar, so an installed window's title bar blends in), `background_color` `#FCF9F3`, and the icons of Appendix A. `theme_color` and `background_color` come from the default theme in `themes.ts`. The manifest also declares `file_handlers` for `text/markdown` (`.md`, `.markdown`) with the action `/` and the `.md` icon of `docs/reference/tamandua-file-note-small.svg`, and `launch_handler` `focus-existing`, then `auto` (4.23). Chromium resets the file permission whenever `file_handlers` changes, so do not change it casually. The next channel's name is "Tamanduá (next)". The two channels are different sites, so both can be installed side by side.
 - **Installing:** Brave's menu offers "Install Tamanduá". Settings → About also shows an "Install as an app" button when the browser fires `beforeinstallprompt`.
 - **Offline:** the first visit needs the network. After that the service worker serves every file of the app from the device, and the vault is in IndexedDB, so the app opens and works with no connection. After that, the only network traffic is sync and the service worker's check for updates.
-- **Updates:** the service worker checks for a new version when the app starts and every hour. When one is ready, a snackbar says "A new version is ready" with "Reload". Reload saves everything first. The app never reloads by itself.
+- **Updates:** the service worker checks for a new version when the app starts and every hour. When one is ready, a snackbar says "A new version is ready" with "Reload". Reload saves everything first, then asks the waiting version to take over, and reloads the page when it has; if nothing has happened after 3 s (`UPDATE_RELOAD_FALLBACK_MS`), as on a page the service worker does not control, it reloads anyway. Each step is written to the console. The app never reloads without the user's click.
 - **Data from a newer version.** If the app finds that this device's data was written by a newer version of itself (a higher schema version, 5.3), it changes nothing and shows "This device's notes were saved by a newer version of Tamanduá", with Reload to fetch the current version. This is what makes it safe to put an older release back (section 9).
 - **Reset app files:** Settings → About → "Reset app files" removes the service worker and its caches, keeps the vault, and reloads the app from the network. It is the way out if an update ever breaks the app.
 - **Persistent storage:** at every start, until it is granted, the app calls `navigator.storage.persist()`. Chromium decides without a prompt, from how much the site is used and whether it is installed, so a first refusal is normal and a later call succeeds. Settings → About shows whether storage is persistent and repeats the Brave advice of section 1.6. Persistent storage stops the browser from evicting the vault. It does not survive "Clear browsing data", which is one reason export matters (4.15).
 - **One window at a time:** a second tab or window shows "Tamanduá is open in another window" with "Use it here". Choosing that asks the other window to save and step aside; it then shows the same message with its own "Use it here" button (5.10).
 - **Lost storage:** if the browser has cleared the site's data, the app starts at the welcome screen. With sync, "Connect to my vault" brings everything back except edits that never reached the database. The README explains this.
 - **Channels:** stable and next are separate sites with separate databases (section 9). They share no storage, no service worker and no sync key, and nothing one writes can be read by the other. Storage names still carry the channel (`tamandua-stable`, `tamandua-next`), so that copies of both on one development machine cannot collide.
+
+### 4.17 Callouts
+
+Callouts are Obsidian's boxes for text that matters, written as a quote whose first line names a type:
+
+```markdown
+> [!NOTE] The title for the callout box
+> Callouts can have custom titles and **formatting**.
+> - and lists, code, math and tables
+```
+
+- **Detection.** A blockquote is a callout when its first line, after `>` and spaces, starts with `[!type]`. The type is letters, digits and hyphens, in any case. A `+` or `-` right after the `]` is accepted and ignored: folding is not supported. The rest of the line, trimmed, is the title; with none, the title is the type's name, first letter capitalised. The body is the rest of the blockquote as the syntax tree has it, lazy continuation lines included, and may hold anything a quote may hold. A callout inside a callout is drawn nested. `[!NOTE]` that does not start a quote, and `> \[!NOTE]`, stay plain text.
+- **Three families,** each with a bar, a bold title and a translucent tint (4.9): **Note** for `note` and every type not listed below, known to Obsidian or not, so `> [!tip]` is a Note titled "Tip"; **Warning** for `warning`, `caution`, `attention`, `question`, `help` and `faq`; **Quote** for `quote`, `cite` and `example`. Body text is `--text` in every family. There are no icons.
+- **Look.** A box the width of the text column, with a 4 px bar on the left in the family's colour, rounded corners of 4 px and the tint. The title row is the title alone, bold, at the size of body text. Padding: 0.5em above the first line and below the last, 0.75em between the bar and the text. The padding is the same whether or not the cursor is inside, so the box never moves (rule 3 of 4.2).
+- **Live preview.** Off the cursor's line, `> [!type]` (with any `+` or `-`) and the `>` markers are hidden. On the cursor's line, `> [!NOTE]` shows in muted text and the title stays bold in its colour. The title is the line's own text, edited in place. Body lines render as in any quote: emphasis, lists, tasks, code, math and tables, which sit inside the box. A plain quote's bar stops where a callout inside it begins.
+- **Typing and inserting.** Enter continues a callout with `> `, as in quotes. Insert ▸ Callout ▸ Note, Warning or Quote (4.18) inserts `> [!NOTE] Title` and an empty `> ` line at the cursor's line, with "Title" selected, or wraps the selected lines, adding a blank line first when the line above is a paragraph.
+- **Print** draws the same structure (`<div class="callout callout-note">`), through a markdown-it rule that uses the editor's own reader of the header line, so the two cannot drift. **Export** is unchanged: the Markdown stays as Obsidian writes it, and other apps show an ordinary quote.
+- **Code.** `detectCallout(node, state)` and `parseCalloutHeader` in `editor/livePreview/callouts.ts`, pure. The boxes are CodeMirror block wrappers (`EditorView.blockWrappers`) from a state field that, after an edit, looks again only at the top-level blocks around the edited lines.
+
+### 4.18 Commands and the right-click menu
+
+**One list of commands.** `src/lib/commands/` is a registry in which every user action that a button, a shortcut or a menu offers is one entry: an id, its label and tooltip from `strings.ts`, its shortcut if it has one, `isEnabled(context)`, `isChecked(context)` where it applies, and `run(context)`. Buttons, shortcuts and menus call commands from it, never copies of their own. This is not a command palette, which stays a non-goal.
+
+**The menu.** A right-click in a note's text, or in the margins beside the text column, opens Tamanduá's menu at the pointer instead of the browser's. **Shift+right-click** opens the browser's own menu, the only place where its spelling suggestions appear, because a web page cannot read them. Shift+F10 and the keyboard's Menu key open Tamanduá's menu at the cursor. A right-click outside the selection first moves the cursor to the click; inside the selection it keeps it. On a drawn table the cursor stays where it is and the menu acts on the cell under the pointer.
+
+Its contents, as Felipe approved them from `docs/reference/Right_click_menu.png`, `Table_menu_1.png` and `Table_menu_2.png`:
+
+- **Format ▸** Bold, Italic, Strikethrough, Highlight ▸ (Gold, Green, Yellow, Red, Remove highlight; 4.14), Inline code, Inline math, Text colour…, Clear formatting.
+- **Paragraph ▸** Bullet list, Numbered list, Task list; Heading 1, Heading 2, Heading 3, Body; Quote. The type of the cursor's line is ticked. Each type is a toggle. Body takes off the innermost type and keeps quotes. Headings 4 to 6 are typed, drawn and printed but are not in the menu.
+- **Insert ▸** Link (the Ctrl+K command), Footnote (`[^n]` at the cursor and `[^n]: ` at the end of the note, with the next free number), Table, Callout ▸ (Note, Warning, Quote), Horizontal rule, Code block, Math block. A block replaces a blank line or goes on new lines after the cursor's, with blank lines around it where text would otherwise join it.
+- A separator, then **Delete checked items** (4.20).
+- **Only inside a table,** directly in this menu: Row ▸, Column ▸, Sort by column ▸, Remove header (or Use first row as header) and Delete table (4.19).
+
+There are no Cut, Copy, Paste, Paste as plain text, Select all or Comment items: Ctrl+X, Ctrl+C and Ctrl+V work as everywhere. Every item runs a command of the registry, shows its shortcut where it has one, and carries an icon. An item that does not apply is disabled, not hidden; only the table items appear and disappear.
+
+**How the menu behaves.** Up, Down, Home and End move; Right or Enter opens a submenu, Left or Escape closes it; Enter runs; Escape on the first level closes the menu. A mouse hover counts only once the mouse has actually moved, so a menu opened under a still pointer keeps the keyboard's place. It closes on a click outside, on scrolling and when the window loses focus. It stays inside the window, opening upwards or to the left when there is no room; a submenu flips to the left of its parent. It is the app's one menu component, also used for tabs, the tree, the Trash and the "All tabs" list.
+
+**Format commands** are pure text transforms in `editor/format.ts`, each with unit tests. Strikethrough, Inline code and Inline math toggle: a selection inside such an element, or holding exactly one, loses its markers; otherwise each line's part of it is wrapped. Clear formatting removes `**`, `*`, `_`, `~~`, `==`, backticks, `$`, colour spans and coloured highlights that overlap the selection.
+
+**Icons** throughout the app are Lucide's shapes (ISC licence), copied into `ui/icons.ts` with Tamanduá's own, and listed in `THIRD_PARTY_LICENSES.md`. No icon package is a dependency.
+
+### 4.19 Tables
+
+- **Always drawn.** In live preview a table is always rendered, also with the cursor in it; only source mode shows its text. The cell with the note's cursor holds a small editor of its own over that cell's text, with live preview, spellcheck and the note's fonts. The note stays the one truth: a change in the cell is passed on at once as the same change to the note, of the same kind (typing, deleting, pasting), so undo, saving, sync, History and the word count see ordinary typing, and a change from elsewhere (undo, another device, a command) is copied into the cell. The note's selection follows the cell's, so the menu, Ctrl+B, Ctrl+K and Alt+T act on what is selected in the cell; keys the cell does not use go to the note.
+- **A cell** holds the text between its pipes, less one space of padding at each end. A typed or pasted `|` is stored as `\|`, and a line break as a space, since a cell is one line. Cells use the note's inline language without the block rules, so a cell starting with `#` or `-` stays text, as GFM reads it. An empty cell is as tall as one with text.
+- **Moving around.** Tab and Shift+Tab go to the next and previous cell, Enter to the cell below; Tab in the last cell and Enter in the last row add a row. Left and Right at a cell's edge go to the next cell; Up and Down at its first or last line go to the cell above or below, and out of the table at its top and bottom. Escape leaves the table below it. Coming with the arrows from the line above, the cursor goes into the first cell; from below, into the last row. A click on a cell edits it at the click.
+- **Adding with the mouse.** A thin strip along a drawn table's bottom edge adds a row, and one along its right edge adds a column, each `TABLE_ADD_STRIP_PX` (14 px) wide, showing a `+` on hover (`docs/reference/Table.png`). The cursor then goes to the new row's first cell or the new column's top cell.
+- **The table items of the menu (4.18):** Row ▸ Add row before, Add row after, Move up, Move down, Duplicate, Delete; Column ▸ Add before, Add after, Move left, Move right, Align left, Align centre, Align right, Duplicate, Delete; Sort by column ▸ A to Z, Z to A; Remove header; Delete table. The header row cannot be moved, deleted or sorted, and "Delete" is disabled for the last column.
+- **A table without a header.** GFM has no such table, so Remove header moves the header's cells down into a new first row and leaves the header row empty (`|  |  |`). A table whose header row has no text is drawn without one, in the editor and in print; the menu then offers "Use first row as header", which puts it back. Other apps show the empty header as an empty row.
+- **Sorting** keeps the header row and is stable. If every non-empty cell of the column reads as a number (digits with an optional sign and at most one decimal point or comma), cells sort by value; otherwise as text, with `Intl.Collator(['pt', 'en'], {numeric: true, sensitivity: 'base'})`. Empty cells go last either way. A snapshot is taken first (4.3).
+- **Rewriting.** Every operation rewrites the whole table in one shape, in one undoable transaction: outer pipes, one space inside each cell, the delimiter row as `---`, `:---`, `:---:` or `---:`. Cell text is kept byte for byte, escaped pipes and HTML included, and so is each line's prefix of quotes and indentation. A short row is padded with empty cells; cells beyond the header's count are kept, never dropped. The cursor then goes to the cell the operation affected.
+- **Insert ▸ Table** adds headers "Column 1" to "Column 3" and one empty row, with "Column 1" selected.
+- **Wide tables** scroll sideways inside their own box; the note never scrolls sideways. Shift+wheel and a touchpad's sideways swipe scroll the table, a soft shadow at an edge shows that columns are hidden there, and the scroll position is kept while the table is unchanged. Block math does the same (4.10). In print, a wide table is fitted to the page width.
+- **What is lost:** Find highlights its current match inside a table, but not its other matches there.
+- **Code.** `editor/tables.ts` holds `parseTable`, `serializeTable` and one pure function per operation, with unit tests (escaped pipes, also inside inline code; empty cells and every alignment; rows without outer pipes, short and long rows; sorting with accents, decimals, negatives and mixed text; a one-column table; a table inside a quote and inside a callout). `livePreview/tableEditing.ts` holds the cell editors.
+
+### 4.20 Delete checked items
+
+- **The button** sits at the right end of the tab bar, left of Text colour: Delete checked items, Text colour, Split. Its tooltip gives the count, "Delete checked items (4)". It acts on the active note of the focused pane and is disabled when the active tab is not a note or the note has no checked tasks. The note's menu offers the same command (4.18).
+- **What counts:** every task the editor shows as checked, at any depth, including inside quotes and callouts, found through the syntax tree, never with a regular expression, so nothing in code blocks, front matter or math is touched.
+- **What goes:** the item's whole extent: its line, its continuation lines and everything nested under it. **The exception:** a checked item with any unchecked task anywhere under it is kept, with everything under it, so no unfinished task is ever deleted; the checked items under it are judged one by one by the same rule.
+- **Tidying:** whole lines go with their line breaks; no new run of blank lines appears; a list numbered 1, 2, 3… is renumbered from its first number, any other numbering is left as typed.
+- **Safety:** a snapshot first (4.3; if it cannot be written, nothing is deleted); one transaction, so one Ctrl+Z restores everything; the snackbar says "Deleted 4 checked items", with Undo, adding "1 kept because it has unchecked items under it" when the exception applies.
+- **Code:** `deleteCheckedTasks(state)` in `editor/tasks.ts` returns `{changes, deleted, kept}`, pure, with unit tests for each case above. The button's count is taken with the word count, after typing pauses.
+
+### 4.21 The note's title
+
+- **What it is.** Every note tab shows the note's name above its text, in the style of a level-1 heading, aligned with the text column and following "Readable line width". It scrolls with the note and shows in live preview and in source mode.
+- **What it is not.** It is not part of the note: not in the Markdown, not exported, not counted in the word count, not searched as text, not in the text's undo history, and not selected by Ctrl+A.
+- **Renaming.** Clicking the title edits it. Enter, or leaving the field, renames the note through the tree's rename, with the name rules of 4.3; the tree, the tab and the window title follow. An invalid name shows its reason below the title in `--danger`: after Enter the field stays open for a correction; after leaving the field, the old name comes back and the snackbar gives the reason. Escape restores the old name. After Enter the cursor goes to the start of the text. A rename from another device updates the title at once, unless the field has the focus; then the name typed there wins when it is committed.
+- **New notes.** While the title is shown, a new note opens with its title focused and "Untitled" selected; a collapsed sidebar stays collapsed.
+- **Setting.** Settings → Editor → "Show note title", on by default, synced. When it is off there is no title, and new notes are named in the tree.
+- **Print** begins with the title as a level-1 heading while the setting is on (4.11).
+- **Code.** A block widget at position 0 from a state field (`editor/noteTitle.ts`), so it sits in the content column. A selection inside it shows in `--selection`.
+- A file outside the vault (4.23) keeps its name: its title cannot rename it.
+
+### 4.22 The sidebar's bar, the tree and the table of contents
+
+- **The bar.** The sidebar is expanded (180 to 480 px) or collapsed to a bar 36 px wide (`--sidebar-bar-width`), on `--sidebar` with a `--border` edge, holding one button, "Expand sidebar" (tooltip "Show sidebar (Ctrl+\)"). It is never hidden completely. Collapse with Ctrl+\ or the "Collapse sidebar" button at the right end of the sidebar's row of buttons; expand with Ctrl+\ or the bar's button. It comes back at the width it had. The state and the width are kept on this device with the workspace (`sidebarVisible: false` means collapsed). An action that needs the sidebar, such as Ctrl+Shift+F, expands it first; New note, Calendar and Settings do not. There is no animation.
+- **The row of buttons** is as tall as the tab bar, so the line under it meets the tab bar's, and stays on one line at the sidebar's default width.
+- **The tree.** Rows are 13 px with a row height of 26 px, a step below the interface's text (`--tree-font-size`, `--tree-row-height`); the sidebar's buttons and the vault's name keep their size. The hover and selection backgrounds, the selected row's bar and the drop-target outline start 4 px left of an item's chevron or icon, at its indentation; items at the root use the row's full width.
+- **Table of contents.** A button left of the Trash ("Table of contents") replaces the tree with the headings of the note in the focused pane, under the heading "Contents" (`ui/OutlineView.svelte`). Each shows its text only, without `#`, closing hashes or inline Markdown (`plainHeading` in `editor/outline.ts`), indented 16 px for each heading it sits under, so a `###` right after a `#` is one step in, not two; top-level headings are bold. Rows are compact (`OUTLINE_ROW_PX`, 22 px), with more space above a heading the higher its level (`OUTLINE_GAPS_PX`: 6, 2 and 0 px), so the groups read apart. A row's hover highlight starts at its indentation, as in the tree. Clicking a heading puts the cursor on it. The list comes from the editor's syntax tree, so a `#` in a code block is no heading and a setext heading is one. It follows typing once typing pauses (a parse budget of `OUTLINE_PARSE_MS`), and another note when another tab comes to the front.
+
+### 4.23 Opening `.md` files from the computer
+
+The installed app is offered under "Open with" for Markdown files in Files on Fedora and in Explorer on Windows, through the manifest's `file_handlers` (4.16); Chromium hands each launch to `window.launchQueue` as file handles. Felipe's choice (6 December 2026): **a clicked file opens as itself, outside the vault, and its changes are saved to the file**, unless he makes a copy in the vault.
+
+- **Opening.** Each file opens in a new tab of the focused pane. The tab's item is an `ext:` id held by the session; it is not in the vault, does not sync, and is not kept across a reload, where its tab closes like a deleted note's. Opening the same file again brings its tab to the front (`isSameEntry`). Several files open in several tabs. A file that is not `.md` or `.markdown`, not UTF-8, a folder or unreadable is not opened, and the snackbar names it. Files that arrive before the vault is open wait until it is. The log gets counts only, never a name or text.
+- **Saving.** The editor's text is written back in the file's own format: `\r\n` line endings and a byte-order mark are kept if the file had them. Before each write the file's `lastModified` is compared with what Tamanduá last read or wrote; if another program changed it, nothing is written and the banner offers "Overwrite the file" or "Make a copy in the vault". Without write permission the banner offers "Allow saving", which asks Brave: "Save changes to <name>?", "<site> will be able to edit <name>", with "Cancel" and "Save changes".
+- **The banner:** "This file is outside the vault. Changes are saved to the file on your computer.", with "Make a copy in the vault" and "Dismiss".
+- **Make a copy in the vault** first writes what the editor holds to the file, then makes a note in the folder "Opened files" at the vault's top (made if missing, an ordinary folder that syncs), by the import rules of 4.15. A note there with the same name, or that name with ` (n)`, and the same text is reused; otherwise the copy takes the first free name from ` (2)` on. The file's tabs then point at the note, and from then on the file on the computer no longer changes.
+- **The sidebar.** "Outside the vault", styled as the heading "Notes", sits above the vault's tree while such files are open, and lists them by name without `.md`. A click shows the tab; the right-click menu makes a copy or closes the file. A file leaves the list when its last tab closes, after its last save; with none, neither the heading nor the list shows. The tab bar, the window title and the status bar name it too.
+- **Limits.** A file outside the vault keeps no History snapshots, shows no images from the vault, takes no pasted image (the snackbar says to make a copy first) and cannot be renamed. Search, links and the calendar do not see it.
+- **One window.** `launch_handler` asks Brave to hand files to the open window. If a second window opens anyway, it passes the file handles to the window that holds the lock over the lock's `BroadcastChannel` and shows the usual "Tamanduá is open in another window" screen.
+- **README:** how to pick Tamanduá under "Open with" in Files and Explorer, how to make it the default, and to reinstall with "Also clear data" left unticked if the app is not listed.
+- **Code.** `app/openFiles.ts` holds the pure parts (reading a file's text and format, writing it back, write access, naming a copy); the session holds the handles, which are never drawn or logged.
 
 ## 5. Architecture
 
@@ -810,11 +953,22 @@ tamandua/
         purge.ts           emptying the Trash by the database's time (6.3)
         reconcile.ts       full download and reconcile (6.3)
         keys.ts            sync key and passphrase flows (4.5)
-      instance/            the one-window lock (5.10)
+      instance/            the one-window lock (5.10), and files handed between windows (4.23)
+      app/                 the session, start-up, shortcuts, notices, files outside the vault
+                           (openFiles.ts, 4.23)
+      commands/            the registry of commands (4.18): registry.ts  editor.ts
       editor/
         setup.ts           base CodeMirror extensions, keymap, theme
         color.ts           the text colour tool (4.14)
-        livePreview/       inline.ts  blocks.ts  reveal.ts  widgets/  parser/
+        format.ts          Format and Paragraph commands (4.18)
+        tables.ts          table parsing, writing and operations (4.19)
+        tasks.ts           Delete checked items (4.20)
+        noteTitle.ts       the note's title (4.21)
+        outline.ts         the headings for the table of contents (4.22)
+        contextMenu.ts     where the note's menu opens and what it acts on (4.18)
+        selection.ts       the selection drawn over each line's text (4.2)
+        livePreview/       inline.ts  blocks.ts  reveal.ts  callouts.ts  calloutBoxes.ts
+                           tableEditing.ts  widgets/  parser/
       search/              worker.ts, in-note panel, all-notes panel
       calendar/            weeks.ts  Calendar.svelte
       settings/            schema, store, dialog, fonts, themes
@@ -822,6 +976,7 @@ tamandua/
       print/               renderHtml.ts  print.ts  print.css
       ui/                  Sidebar FileTree TabBar SplitView StatusBar SyncChip
                            QuickSwitcher Banner Snackbar Welcome TrashView History
+                           ContextMenu OutlineView OutsideFiles icons.ts menu.ts
   tools/
     recover.mjs            stand-alone recovery tool: database export to .md files (4.15)
   tests/
@@ -976,7 +1131,7 @@ Firebase Authentication would close the gaps that remain (quota abuse, and holdi
 
 A web page comes with browser habits that make an app feel wrong or break features. Handle them in M1, and keep a test for each.
 
-- **Context menus.** The app shows its own menus on tabs, the tree and the Trash. The editor keeps the browser's menu, for spelling suggestions.
+- **Context menus.** The app shows its own menus on tabs, the tree, the Trash and in notes (4.18). In a note, Shift+right-click opens the browser's menu, for spelling suggestions.
 - **Drag and drop.** HTML5 drag and drop serves tabs, the tree and image drops. A file dropped anywhere else must not open in the page: cancel `dragover` and `drop` at the document level.
 - **Navigation.** The app never navigates away from its page. Links open in new tabs (4.6).
 - **Selection.** `user-select: none` on the app's chrome; text stays selectable in the editor, inputs and dialogs.
@@ -997,7 +1152,7 @@ Live preview, saving on the device, and sync carry most of the risk. Build each 
 **Parser**
 
 - Use `@codemirror/lang-markdown` on the CommonMark base with GFM: tables, task lists, strikethrough, autolinks. Leave out subscript, superscript and emoji so parsing matches Obsidian.
-- Add four small `@lezer/markdown` extensions under `livePreview/parser/`: highlight (`==`), inline and block math (rules in 4.10), front matter at the top of the note, and the colour span of 4.14.
+- Add small `@lezer/markdown` extensions under `livePreview/parser/`: highlight (`==`), inline and block math (rules in 4.10), front matter at the top of the note, footnotes, the colour span of 4.14 and the coloured highlight of 4.14 (`markSpan.ts`). Callouts need no parser change: they are read from the syntax tree (4.17).
 - Load code-block languages lazily from `@codemirror/language-data`. Precache them, so highlighting works offline.
 
 **Two decoration providers**
@@ -1005,7 +1160,8 @@ Live preview, saving on the device, and sync carry most of the risk. Build each 
 | Module | CodeMirror mechanism | Handles | Reason |
 |---|---|---|---|
 | `inline.ts` | View plugin, visible ranges only | Styling marks, hidden markers, line classes for headings, quotes and code, bullets, checkboxes, inline math, links, horizontal rules, text colour | The work stays proportional to what is on screen |
-| `blocks.ts` | State field | Images, tables, block math | CodeMirror requires decorations that change vertical layout or span line breaks to come from state, not from a view plugin |
+| `blocks.ts` | State field | Images, tables, block math, the note's title (4.21) | CodeMirror requires decorations that change vertical layout or span line breaks to come from state, not from a view plugin |
+| `calloutBoxes.ts` | State field of block wrappers | The boxes of callouts (4.17) | One wrapper holds every line and block widget of a callout, so tables and formulas sit inside it; after an edit only the blocks around it are looked at again |
 
 Both are thin shells around pure functions, `buildInline(state, ranges, options)` and `buildBlocks(state, options)`, which return decoration sets. That makes them testable without a DOM.
 
@@ -1021,7 +1177,7 @@ Both are thin shells around pure functions, `buildInline(state, ranges, options)
 - Every widget class implements `eq()` so unchanged widgets are reused. Without it, images and formulas flicker on every keystroke.
 - The checkbox handles its own click and dispatches a text change. All other widgets let clicks through, so the cursor lands in the source and reveals it.
 - Images resolve their path by the lookup of 4.3 (the note's folder first), load the file's Blob from IndexedDB, and show it through an object URL that is revoked when the widget is destroyed. A file not yet downloaded shows a placeholder of the remembered size and fills in when it arrives. Remember each image's rendered height, report it as the estimated height, and request a measure after load. This prevents scroll jumps.
-- The table widget renders cells with a small inline renderer: bold, italic, code, links, math.
+- The table widget renders cells with a small inline renderer: bold, italic, code, links, math, footnotes as `[1]`. The cell with the cursor holds a cell editor instead (4.19, `tableEditing.ts`).
 
 **Layout stability**
 
@@ -1037,7 +1193,9 @@ Both are thin shells around pure functions, `buildInline(state, ranges, options)
 
 **Styling**
 
-- One theme module. Every size, colour and font is a CSS variable set from settings. Tamanduá Light and Solarized Light are two sets of values for the same variables (4.9). There is no dark set.
+- One theme module. Every size, colour and font is a CSS variable set from settings. Solarized Light and Tamanduá Light are two sets of values for the same variables (4.9). There is no dark set.
+- Every background inside a note is translucent, so the selection, which CodeMirror draws behind the text, shows through (4.9). CodeMirror's own selection layer is hidden and `editor/selection.ts` draws one of its own, with the same class, that covers each line's text only (4.2).
+- List items start `--list-offset` (1em) further in than a paragraph, and a checkbox stands where a bullet's dot would be, `--task-gap` (0.35em) from its text, inside quotes and callouts too. Both are variables of the live-preview theme.
 
 **How to check it**
 
@@ -1180,7 +1338,7 @@ Why these rules are enough: a device that knows a folder is deleted cannot chang
 
 ## 7. Milestones
 
-There are twelve milestones, M0 to M11, done strictly in order. M3, sync, is the largest and the riskiest, so it is split into three gates (M3a, M3b, M3c): fourteen gates in all. Local data safety comes first, because losing a note is the worst possible bug. Sync comes next, because it shapes the data model. Live preview follows, because it is the hardest part of the interface. Everything after that is independent and lower risk.
+There are twelve milestones, M0 to M11, done strictly in order. M3, sync, is the largest and the riskiest, so it is split into three gates (M3a, M3b, M3c): fourteen gates in all. Between M10 and M11, six more gates, M10a to M10f, built addendum 1 (1.12); their records are in `docs/DECISIONS.md`, and the addendum is kept in `docs/plan/addendum-1.md`. Local data safety comes first, because losing a note is the worst possible bug. Sync comes next, because it shapes the data model. Live preview follows, because it is the hardest part of the interface. Everything after that is independent and lower risk.
 
 | #   | Milestone                                          | What to build                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Accepted when                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1197,7 +1355,7 @@ There are twelve milestones, M0 to M11, done strictly in order. M3, sync, is the
 | M8  | Appearance and settings                            | The settings dialog, the font list and picker for notes, size, line height, line width, the Solarized Light theme, and settings sync through the settings item. Their shortcuts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Font, size and theme changes apply live, survive a reload, and reach the other device. The contrast test of 4.9 passes. A check proves no font name appears outside `fonts.ts`. No dark styling appears when the system is in dark mode. The settings and font-size shortcuts have tests. Felipe approves both themes on screen.                                                                                                                                                                                |
 | M9  | Calendar                                           | `weeks.ts`, the Calendar tab, the status-bar chip, midnight rollover, and Alt+C.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Every test vector in 4.8 passes. Alt+C has a test. Felipe compares the tab with the reference screenshot.                                                                                                                                                                                                                                                                                                                                                                                                       |
 | M10 | Math, text colour and PDF                          | KaTeX inline and block widgets. The colour tool and colour span of 4.14. The print view and print flow, with the markdown-it rules and the parity list of 4.11. Their shortcuts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Golden tests pass for the math rules and for the colour span, including the patterns that must be rejected. The parity list passes in both the editor's parser and the print renderer. Alt+T and Ctrl+P have tests. Felipe produces a PDF of the kitchen-sink note, coloured text and images included, on Fedora. The Windows PDF is checked at the M11 gate.                                                                                                                                                   |
-| M11 | Polish and release                                 | "Move to a new key", Settings → About (version, storage state, install button, "Reset app files", diagnostics), README, `THIRD_PARTY_LICENSES.md`, a performance pass against every budget, the full manual checklist on both systems, which on Windows includes the PDF and the shortcuts added since M6, and release `v1.0.0` to the stable channel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | The definition of done in section 2 is met.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| M11 | Polish, guides and release | "Move to a new key", Settings → About (version, storage state, install button, "Reset app files", diagnostics), README, `THIRD_PARTY_LICENSES.md`, a performance pass against every budget, the full manual checklist on both systems, which on Windows includes the PDF and the shortcuts added since M6, and release `v1.0.0` to the stable channel. **Two guide notes:** "Tamanduá manual", about two printed pages (what Tamanduá is; the window: the sidebar and its bar, tabs, the split view, the status bar and the note title; notes, folders, the Trash and History; saving and working offline; sync: the key, the passphrase, where to keep both, adding a device, and the sync chip; export, import and the recovery tool; opening files from the computer; the settings; every shortcut, Shift+right-click included; what to do when something goes wrong), and "Writing in Markdown" (every supported element with its Markdown and how it looks: headings, emphasis, highlights, lists, tasks, quotes, callouts and their types, code, tables and the table menu, links, images, math, chemistry, footnotes, text colour, rules and front matter; then what is not supported and why). Both in English, as `.md` files in `src/lib/vault/guides/`; a test checks the manual's shortcut table against the app's list of shortcuts. Every new vault ("Start a new synced vault", "Use only on this device for now") gets both at the root, with fixed ids `guidetamandua0000001` and `guidemarkdown0000001`, so a local vault that later joins a synced one merges them; connecting to an existing vault adds nothing. They are ordinary notes, never overwritten by a later version. Settings → About → "Add the guide notes" opens them, restores them from the Trash, or creates them again (with new ids if deleted forever). "Writing in Markdown" joins the screenshot and parity tests. **Comments and an overview of the code:** every source file (`.ts`, `.svelte`, `.css`, scripts and workflows) has a header comment, checked by `npm run check`; `docs/ARCHITECTURE.md` reorganised for a newcomer: a one-page overview with the main flows as text diagrams (typing to saving to sync; a change from another device to the editor; printing), the folder and file structure as it is (a test fails if a folder under `src/lib` is missing), the module map, and the "how to add…" guides of section 10 plus: a callout type, a command with its menu item, a table operation, a setting in Settings → Editor, a change to a guide note, and a file type. The README gets a short "Code tour". A last pass for stale comments: every comment that cites `PLAN.md` matches what the code does. | The definition of done in section 2 is met. The guide notes' tests pass, and every source file has its header. |
 
 ### Build it right the first time
 
@@ -1205,7 +1363,7 @@ Some features arrive late but shape code written early. Follow these from M1, so
 
 - **The data model from the start.** Items, ids, every sync field of 5.3 (`rev`, `dirty`, `dirtySince`, `seq`, `base`, `baseText`), and the one-transaction rule exist from M1, even though nothing uploads until M3a. Every local change marks its item dirty.
 - **Channels from the start.** Every storage name, cache name, lock name, app name and database address comes from `channel.ts`.
-- **The look from the start.** The Tamanduá Light palette, the component styles and the fonts of 4.9 are in place from the first UI commit, as CSS variables. M8 adds only the settings screen and the Solarized values.
+- **The look from the start.** The icon's palette (then called Tamanduá Light, now Solarized Light), the component styles and the fonts of 4.9 are in place from the first UI commit, as CSS variables. M8 adds only the settings screen and the Solarized values.
 - **Panes from the start.** The workspace model holds a list of panes, each with a tab list, even while there is one pane. M6 adds only the second.
 - **Settings store from the start.** Every tunable is read through the settings store with its default, even before a settings screen exists.
 - **One strings file.** All text shown to the user lives in `src/lib/strings.ts`, so wording is easy to change later.
@@ -1256,7 +1414,10 @@ Look at the screenshots yourself. After each UI change, take one, open it, and c
 - Import material: a folder with CRLF notes, a byte-order mark, a file that is not UTF-8, `.obsidian/` and `.git/` folders, unsupported file types, and a `.zip` of the same.
 - A database export of a small vault in format 1, made with the test passphrase, to prove that old data keeps opening in every later version of the app and of `tools/recover.mjs`. Beside it, the folder of `.md` files and images that the recovery tool must produce from it.
 - The parity list of 4.11.
-- Generated by script and not committed: a 10,000-line note, a vault of 500 notes with about 2.5 MB of text for the search budget, and a vault of 5,000 notes with about 25 MB of text for the stress tests.
+- Callout cases of 4.17, chemistry cases of 4.10, the table cases of 4.19 and the Delete checked items cases of 4.20.
+- Generated by script and not committed: a 10,000-line note and a variant of it with 500 callouts, a vault of 500 notes with about 2.5 MB of text for the search budget, and a vault of 5,000 notes with about 25 MB of text for the stress tests.
+
+**Baselines.** When a golden file, a parity reading or a screenshot baseline changes on purpose, change it in its own commit and add one line to `tests/BASELINES.md`: what changed, why, and which section of this plan asked for it. Never accept a baseline change you cannot explain.
 
 ### Sync tests
 
@@ -1318,7 +1479,7 @@ The engine, the merge rules, the folder rules and the purge are logic over a sto
 - The built app references no remote origin except its channel's database.
 - Every storage, cache, lock and broadcast-channel name starts with the channel prefix.
 - No note text, name, sync key or passphrase appears in the log store or the console during the whole UI suite.
-- The contrast test of 4.9 passes for Tamanduá Light.
+- The contrast test of 4.9 passes for both themes.
 - Export, then import into an empty vault, reproduces every path, text and image byte for byte (R12).
 
 ### Budgets
@@ -1517,7 +1678,12 @@ The risks most likely to cost time are sync correctness and the polish of live p
 | GitHub Pages is down | The app cannot be installed or updated | Installed copies keep working offline, and sync does not depend on Pages |
 | The agent mixes old and new APIs | Build errors or subtle runtime bugs | Verify against installed types (section 10). Strict type checks in CI. |
 | Scope creeps toward Obsidian | Features outside section 2 appear | The non-goals list. Ask before adding anything. |
-| Coloured text is stored as an HTML span | Some Markdown viewers, GitHub among them, ignore the colour | Accepted. The text is never lost, and Obsidian shows the colour. |
+| Coloured text is stored as an HTML span | Some Markdown viewers, GitHub among them, ignore the colour | Accepted. The text is never lost, and Obsidian shows the colour. The coloured highlights of 4.14 are the same. |
+| The note's own menu hides spelling suggestions | Felipe misses them | Shift+right-click, in the README and the manual (4.18) |
+| A table rewrite or a cell edit loses text | A cell or a row disappears | Cells are never dropped; a unit test per case; a snapshot before sorting; one undoable transaction per operation (4.19) |
+| Delete checked items removes too much | An unfinished task is lost | Items with unchecked tasks under them are kept; a snapshot first; Undo (4.20) |
+| A file outside the vault is changed by two programs | One program's edits overwrite the other's | Tamanduá compares `lastModified` before each write and asks before overwriting; "Make a copy in the vault" (4.23) |
+| Brave stops offering the app under "Open with", or changes the permission | Files no longer open in Tamanduá | Import still works (4.15); `file_handlers` is changed only with care (4.16) |
 
 ## 12. Decisions confirmed by Felipe
 
@@ -1544,6 +1710,21 @@ Felipe has confirmed every ticked line below. Treat them as settled.
 - [x] The look is Tamanduá's own: a light theme in the icon's colours plus the gold `#E0A43A`, with Solarized Light as the alternative and no dark mode (17 November 2026).
 - [x] The font for all notes is chosen in Settings from a short list of fonts made for reading on screens. Felipe will extend the list later (17 November 2026).
 - [x] The code is heavily commented.
+
+**Confirmed for addendum 1** (5 and 6 December 2026, as finally accepted at the gates of M10a to M10f):
+
+- [x] Callouts come in three families, Note (blue), Warning and Quote, with no icons. Every type other than the Warning and Quote types is drawn as a Note. Folding a callout open and shut (`> [!NOTE]-`) is not supported: the `-` or `+` is accepted and ignored (4.17).
+- [x] Checked items use a lighter colour, `--text-done`, `#778680` in Solarized Light. It reaches 3.6:1 on the page (2.7:1 on a highlight), below the 4.5:1 of all other text. This exception is deliberate (4.9).
+- [x] Ctrl+\ collapses the sidebar to a thin bar instead of hiding it completely (4.22).
+- [x] The note's title shown at the top of a note can be edited, and editing it renames the note. A new note opens with its title selected, ready to type. A setting turns the title off (4.21).
+- [x] In notes, the right-click menu is Tamanduá's own, with the items Felipe approved and no clipboard items. Shift+right-click still opens the browser's menu, the only place where spelling suggestions appear (4.18).
+- [x] "Delete checked items" keeps a checked item that still has unchecked items under it, so nothing unfinished is lost. It can be undone, and History keeps the text from before (4.20).
+- [x] Opening a `.md` file with Tamanduá opens the file itself, outside the vault, and saves changes to it; "Make a copy in the vault" puts a copy in "Opened files", after which the file no longer changes. This replaces the first decision, that opening a file imports a copy and never changes the original (4.23).
+- [x] Tables are always drawn in live preview, also with the cursor in them, and edited cell by cell; only source mode shows their source (4.19).
+- [x] Highlights come in gold (`==text==`), green, yellow and red (4.14).
+- [x] The themes' names are swapped: the icon's cream theme is Solarized Light and stays the default; Tamanduá Light is a new, brighter theme (4.9).
+- [x] Readable line width is 750 px (4.9).
+- [x] Every new vault starts with two guide notes, "Tamanduá manual" and "Writing in Markdown". Existing vaults get them from Settings → About (section 7, M11).
 
 **To confirm before M0.** Revision 2 introduced these to make the confirmed decisions work. The rest of the plan assumes them. Felipe ticks each one, or tells the agent what to change, before M0 starts.
 

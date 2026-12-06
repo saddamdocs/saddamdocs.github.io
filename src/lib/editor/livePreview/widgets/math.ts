@@ -68,7 +68,7 @@ export class MathWidget extends WidgetType {
   /** The formula, or its source while KaTeX loads or when KaTeX cannot read it. */
   toDOM(): HTMLElement {
     const el = this.draw();
-    // PLAN-ADDENDUM-1 7.3: a block formula wider than the column scrolls in its own box.
+    // PLAN 4.19: a block formula wider than the column scrolls in its own box.
     return this.display ? sideScroll(el, `${this.ready ? '1' : '0'}${this.source}`) : el;
   }
 
