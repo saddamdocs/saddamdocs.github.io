@@ -1,6 +1,7 @@
 /**
  * A rendered GFM table (PLAN 4.2 "Table", 6.1 "Widgets"), drawn in place of the table's lines
- * while the cursor is outside it: a header row, the body rows, and each column's alignment.
+ * while the cursor is outside it: a header row (none when it holds no text), the body rows, and
+ * each column's alignment.
  *
  * Cells come from the syntax tree as runs of text with classes (`tableModel`), so their bold,
  * italic, strikethrough, highlights, code, links and coloured text look as they do in the text, and
@@ -67,7 +68,6 @@ const CELL_STYLES: Readonly<Record<string, string>> = {
   Strikethrough: 'cm-lp-strike',
   Highlight: 'cm-lp-highlight',
   InlineCode: 'cm-lp-code',
-  FootnoteReference: 'cm-lp-footnote',
   HTMLTag: 'cm-lp-html',
   Comment: 'cm-lp-html',
 };
@@ -124,6 +124,13 @@ function collectRuns(
     if (CELL_MARKS.has(name)) continue;
     if (name === 'Escape') {
       push(child.from + 1, child.to, classes);
+      continue;
+    }
+    if (name === 'FootnoteReference') {
+      // Drawn `[1]`, as in the text (`buildInline.ts`).
+      const cls = [...classes, 'cm-lp-footnote'];
+      push(child.from, child.from + 1, cls);
+      push(child.from + 2, child.to, cls);
       continue;
     }
     if (CELL_SOURCE.has(name)) {
@@ -264,6 +271,16 @@ export function tableModel(state: EditorState, table: SyntaxNode): TableModel {
   return { align, header, rows };
 }
 
+/**
+ * Whether a table's header holds no text, so it is drawn without one (M10e gate).
+ *
+ * @param model - The table.
+ * @returns True when every header cell is empty.
+ */
+export function headerless(model: TableModel): boolean {
+  return model.header.every((cell) => cell.runs.every((run) => run.text.trim() === ''));
+}
+
 /** The drawn text of a model, without positions: two tables with equal keys draw the same. */
 function modelKey(model: TableModel): string {
   const cell = (c: Cell): unknown =>
@@ -347,12 +364,15 @@ export class TableWidget extends WidgetType {
         }
       }
     };
-    const head = table.createTHead().insertRow();
-    this.model.header.forEach((cell, i) => {
-      const th = document.createElement('th');
-      fill(th, cell, i);
-      head.append(th);
-    });
+    // A header with no text is not drawn: the table has none (M10e gate, `editor/tables.ts`).
+    if (!headerless(this.model)) {
+      const head = table.createTHead().insertRow();
+      this.model.header.forEach((cell, i) => {
+        const th = document.createElement('th');
+        fill(th, cell, i);
+        head.append(th);
+      });
+    }
     const body = table.createTBody();
     for (const row of this.model.rows) {
       const tr = body.insertRow();

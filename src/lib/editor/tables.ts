@@ -21,6 +21,9 @@
  *   indentation); a new row takes the prefix of the row it is added next to.
  * - Rows are numbered with the header as row 0; the alignment row is not a row of its own (the
  *   cursor on it counts as the header).
+ * - A table without a header (M10e gate) keeps Markdown's header row, empty: "Remove header" puts
+ *   an empty row above the header, which becomes the first ordinary row, and "Use first row as
+ *   header" takes that empty row away again. A header with no text is not drawn (`headerIsEmpty`).
  *
  * Talks to: `@codemirror/state`, `@codemirror/language` (the syntax tree), `@lezer/common`.
  */
@@ -75,6 +78,8 @@ export type TableOperation =
   | 'delete-column'
   | 'sort-ascending'
   | 'sort-descending'
+  | 'remove-header'
+  | 'restore-header'
   | 'delete-table';
 
 /** A line's container prefix: quote markers and the indentation around them. */
@@ -253,8 +258,19 @@ function sortedRows(table: ParsedTable, col: number, descending: boolean): Table
 }
 
 /**
+ * Whether a table's header row holds no text: such a table is drawn without a header (M10e gate).
+ *
+ * @param rows - The table's rows, header first, as cell texts.
+ * @returns True when every header cell is empty.
+ */
+export function headerIsEmpty(rows: readonly { readonly cells: readonly string[] }[]): boolean {
+  return (rows[0]?.cells ?? []).every((cell) => cell.trim() === '');
+}
+
+/**
  * Whether an operation applies to a cell (9.2): the header row is never moved, duplicated or
  * deleted, and nothing is added above it; the first row does not move up, nor the last one down;
+ * a header with text can be removed, an empty one replaced by the first row;
  * the edge columns do not move outwards; the last column is not deleted; sorting needs body rows.
  *
  * @param table - The table.
@@ -283,6 +299,10 @@ export function canApply(table: ParsedTable, operation: TableOperation, cell: Ce
     case 'sort-ascending':
     case 'sort-descending':
       return last >= 1;
+    case 'remove-header':
+      return !headerIsEmpty(table.rows);
+    case 'restore-header':
+      return headerIsEmpty(table.rows) && last >= 1;
     default:
       return true;
   }
@@ -405,6 +425,14 @@ export function applyTableOperation(
       const sorted = sortedRows({ ...table, rows }, col, operation === 'sort-descending');
       return build([header, ...sorted], { row: 0, col });
     }
+    case 'remove-header': {
+      const header = rows[0];
+      if (header === undefined) return null;
+      const empty = { prefix: header.prefix, cells: Array<string>(columns).fill('') };
+      return build([empty, ...rows], { row: row + 1, col });
+    }
+    case 'restore-header':
+      return build(rows.slice(1), { row: Math.max(0, row - 1), col });
   }
 }
 

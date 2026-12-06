@@ -93,7 +93,8 @@ export async function reloadForUpdate(steps: ReloadSteps): Promise<void> {
     steps.onSaveSlow();
     return;
   }
-  const controlled = typeof navigator !== 'undefined' && navigator.serviceWorker?.controller != null;
+  const controlled =
+    typeof navigator !== 'undefined' && navigator.serviceWorker?.controller != null;
   void logEvent(steps.db, 'info', 'update-activate', controlled ? 'controlled' : 'not controlled');
   setTimeout(() => {
     void logEvent(steps.db, 'warn', 'update-reload-fallback');

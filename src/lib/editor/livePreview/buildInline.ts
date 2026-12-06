@@ -6,7 +6,7 @@
  * Handles: headings, bold, italic, strikethrough, highlight, inline code, links and bare URLs,
  * bullet and numbered lists with their hanging indent, tasks, quotes, callout titles (their boxes
  * come from `calloutBoxes.ts`), code-block lines and fences,
- * horizontal rules, escapes, footnotes, raw HTML, the colour span (PLAN 4.14), the coloured
+ * horizontal rules, escapes, footnotes (drawn `[1]`, the caret hidden), raw HTML, the colour span (PLAN 4.14), the coloured
  * highlight (PLAN-ADDENDUM-1 9.1), front matter,
  * code-block labels, inline math
  * (a KaTeX widget, PLAN 4.10) and the source lines of a table or a block formula being edited.
@@ -634,10 +634,17 @@ function visit(c: Collector, ref: SyntaxNodeRef): boolean | undefined {
       if (!c.touched(ref.from, ref.to, 'inline')) c.hide(ref.from, ref.from + 1);
       break;
     case 'FootnoteReference':
+      // Drawn `[1]`: the caret shows only while the cursor touches it (M10e gate).
       c.mark(ref.from, ref.to, 'cm-lp-footnote');
+      if (!c.touched(ref.from, ref.to, 'inline')) c.hide(ref.from + 1, ref.from + 2);
       break;
     case 'FootnoteLabel':
+      // `[^1]:` drawn `[1]`, level with the text; caret and colon show while touched.
       c.mark(ref.from, ref.to, 'cm-lp-footnote-label');
+      if (!c.touched(ref.from, ref.to, 'inline')) {
+        c.hide(ref.from + 1, ref.from + 2);
+        c.hide(ref.to - 1, ref.to);
+      }
       break;
     default:
       break;
