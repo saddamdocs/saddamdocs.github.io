@@ -14,6 +14,8 @@ import { chromium } from '@playwright/test';
 const ROOT = new URL('../', import.meta.url);
 const ICON = new URL('docs/reference/icon.svg', ROOT);
 const MASKABLE = new URL('public/icons/icon-maskable.svg', ROOT);
+/** The `.md` file's icon of the manifest's file handler (PLAN-ADDENDUM-1 10), drawn on 32 px. */
+const FILE_NOTE = new URL('docs/reference/tamandua-file-note-small.svg', ROOT);
 const OUT = new URL('public/icons/', ROOT);
 
 /** One PNG to produce: its source drawing, its file name and its edge length in pixels. */
@@ -28,6 +30,8 @@ const TARGETS: readonly Target[] = [
   { source: ICON, file: 'icon-192.png', size: 192 },
   { source: ICON, file: 'icon-512.png', size: 512 },
   { source: MASKABLE, file: 'icon-maskable-512.png', size: 512 },
+  { source: FILE_NOTE, file: 'file-note-32.png', size: 32 },
+  { source: FILE_NOTE, file: 'file-note-256.png', size: 256 },
 ];
 
 /**
@@ -45,9 +49,10 @@ async function main(): Promise<void> {
         viewport: { width: target.size, height: target.size },
         deviceScaleFactor: 1,
       });
+      // The drawing's own size, whatever it is, becomes the target's; its viewBox scales it.
       const svg = readFileSync(target.source, 'utf8')
-        .replace('width="512"', `width="${String(target.size)}"`)
-        .replace('height="512"', `height="${String(target.size)}"`);
+        .replace(/(<svg[^>]*?)\swidth="\d+"/, `$1 width="${String(target.size)}"`)
+        .replace(/(<svg[^>]*?)\sheight="\d+"/, `$1 height="${String(target.size)}"`);
       await page.setContent(
         `<!doctype html><html><body style="margin:0;background:transparent">${svg}</body></html>`,
       );

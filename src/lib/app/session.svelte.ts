@@ -30,7 +30,8 @@ import { dateStamp, downloadBlob } from '../transfer/download.ts';
 import { planExport, readExport } from '../transfer/exportZip.ts';
 import { planImport, type ImportReport, type SourceFile } from '../transfer/importFiles.ts';
 import { zip, unzip } from '../transfer/zip.ts';
-import { exportName, normalizeName, validateName } from '../vault/names.ts';
+import { exportName, nameKey, normalizeName, validateName, type Sibling } from '../vault/names.ts';
+import { copyName, earlierCopies, linksLocalImages, noteFromFile } from './openFiles.ts';
 import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state';
 import type { MenuTarget } from '../editor/contextMenu.ts';
 import { EditorView } from '@codemirror/view';
@@ -58,6 +59,7 @@ import {
   history as historyText,
   images as imagesText,
   notices as noticeText,
+  openedFiles as openedText,
   transfer as transferText,
   printText,
   problems,
@@ -175,6 +177,12 @@ export class Session {
   reminder = $state(false);
   /** The summary of the last import, shown in a dialog, or null (PLAN 4.15). */
   importResult: { report: ImportReport; created: string[]; undone: boolean } | null = $state(null);
+  /**
+   * Notes opened from the computer in this session (PLAN-ADDENDUM-1 10), each with whether it
+   * links to images that could not come along: their tabs show the "Imported from your computer"
+   * banner until dismissed.
+   */
+  openedFiles: Record<string, { images: boolean }> = $state({});
   /** An export or import is running. */
   transferBusy = $state(false);
   /** Folder a new import lands in, chosen in Settings → Data or by "Import here". */
@@ -928,6 +936,101 @@ export class Session {
       this.notify(imagesText.pasteFailed);
       return null;
     }
+  }
+
+  /**
+   * Opens `.md` files from the computer (PLAN-ADDENDUM-1 10): each becomes a copy in the folder
+   * "Opened files" at the vault's top, made if missing, and opens in a new tab with a banner. A
+   * file opened again with the same text opens its earlier copy; with other text, a new copy
+   * with ` (2)`. Files that are not UTF-8 Markdown are listed in the snackbar. Only counts are
+   * logged, never names or text.
+   *
+   * @param files - The files, as `readLaunchFiles` gives them; `bytes` null for an unreadable one.
+   * @returns Resolves when the notes are open, or the failure was reported.
+   */
+  async openFiles(
+    files: readonly { name: string; bytes: Uint8Array<ArrayBuffer> | null }[],
+  ): Promise<void> {
+    const read = files.map((f) => noteFromFile(f.name, f.bytes));
+    const notes = read.flatMap((r) => (r.ok ? [r] : []));
+    const skipped = read.flatMap((r) => (r.ok ? [] : [r.file]));
+    try {
+      const folderKey = nameKey(openedText.folder);
+      const folder = this.index
+        .liveChildren('')
+        .find((c) => c.kind === 'folder' && nameKey(c.name) === folderKey);
+      const siblings: Sibling[] = folder === undefined ? [] : this.index.liveChildren(folder.id);
+      const items: ImportItem[] = [];
+      if (folder === undefined && notes.length > 0) {
+        items.push({ kind: 'folder', name: openedText.folder, parent: -1 });
+      }
+      const parent = folder === undefined ? 0 : -1;
+      /** Per note: an existing id, or the index of the item that makes its copy. */
+      const targets: ({ id: string } | { item: number })[] = [];
+      /** The texts of the copies made in this launch, by their placeholder ids. */
+      const newTexts: Record<string, string> = {};
+      for (const note of notes) {
+        let found: string | null = null;
+        for (const id of earlierCopies(note.name, siblings)) {
+          const text = newTexts[id] ?? this.editorText(id) ?? (await this.vault.readText(id));
+          if (text === note.text) {
+            found = id;
+            break;
+          }
+        }
+        if (found !== null) {
+          targets.push(found in newTexts ? { item: Number(found.slice(4)) } : { id: found });
+          continue;
+        }
+        const name = copyName(note.name, siblings);
+        const placeholder = `new:${String(items.length)}`;
+        siblings.push({ id: placeholder, name, kind: 'note' });
+        newTexts[placeholder] = note.text;
+        targets.push({ item: items.length });
+        items.push({ kind: 'note', name, parent, text: note.text });
+      }
+      const ids = items.length > 0 ? await this.vault.importItems(folder?.id ?? '', items) : [];
+      let ws = this.workspace;
+      const folderId = folder?.id ?? ids[0];
+      if (folderId !== undefined && notes.length > 0) ws = setExpanded(ws, folderId, true);
+      const opened = { ...this.openedFiles };
+      notes.forEach((note, i) => {
+        const target = targets[i];
+        const id = target === undefined ? undefined : 'id' in target ? target.id : ids[target.item];
+        if (id === undefined) return;
+        opened[id] = { images: linksLocalImages(note.text) };
+        ws = openNote(ws, id, { newTab: true, mode: this.settings.newTabMode });
+      });
+      this.openedFiles = opened;
+      this.setWorkspace(ws);
+      void logEvent(
+        this.vault.db,
+        'info',
+        'files-opened',
+        `${String(notes.length)} opened, ${String(items.filter((i) => i.kind === 'note').length)} new, ${String(skipped.length)} skipped`,
+      );
+    } catch (error) {
+      void logEvent(
+        this.vault.db,
+        'error',
+        'open-files-failed',
+        error instanceof Error ? error.name : 'Error',
+      );
+      this.notify(openedText.failed);
+      return;
+    }
+    if (skipped.length > 0) this.notify(openedText.skipped(skipped.length, skipped.join(', ')));
+  }
+
+  /**
+   * Hides the "Imported from your computer" banner of a note (PLAN-ADDENDUM-1 10).
+   *
+   * @param itemId - The note.
+   */
+  dismissOpened(itemId: string): void {
+    const next = { ...this.openedFiles };
+    delete next[itemId];
+    this.openedFiles = next;
   }
 
   /** "Undo import": moves everything the last import created to the Trash (PLAN 4.15). */
