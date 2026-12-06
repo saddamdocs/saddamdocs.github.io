@@ -399,6 +399,23 @@ export function closeMissing(
 }
 
 /**
+ * Points every tab of one item at another (M10f gate: a file outside the vault becomes its copy in
+ * the vault). Cursor, scroll and mode stay.
+ *
+ * @param ws - The workspace.
+ * @param from - The item the tabs show now.
+ * @param to - The item they show next.
+ * @returns The new workspace.
+ */
+export function replaceItem(ws: Workspace, from: string, to: string): Workspace {
+  const panes = ws.panes.map((pane) => ({
+    ...pane,
+    tabs: pane.tabs.map((tab) => (tab.itemId === from ? { ...tab, itemId: to } : tab)),
+  }));
+  return { ...ws, panes, selected: ws.selected === from ? to : ws.selected };
+}
+
+/**
  * Remembers a tab's cursor and scroll position.
  *
  * @param ws - The workspace.

@@ -11,6 +11,10 @@
   the next editor of that tab starts from it (PLAN 4.2). It first waits for the previous editor of
   the note to finish saving, so it never reads a text older than what that editor held.
 
+  A file outside the vault (PLAN-ADDENDUM-1 10, M10f gate) is read from and saved to the file
+  itself (`session.readText`, `session.textStore`); it keeps no snapshots, shows no vault images,
+  takes no pasted images and keeps its name.
+
   The parent mounts one per showing tab and keys it by tab and note, so props never change under it.
 
   Talks to: `editor/setup.ts`, `editor/vaultImages.ts` (images in live preview),
@@ -32,7 +36,8 @@
   import { editorContextMenu } from '../editor/contextMenu.ts';
   import { SNAPSHOT_IDLE_MS, WORD_COUNT_DELAY_MS } from '../config.ts';
   import { logEvent } from '../store/log.ts';
-  import { status as t } from '../strings.ts';
+  import { openedFiles as openedText, status as t } from '../strings.ts';
+  import { isExternal } from '../app/openFiles.ts';
   import type { Tab } from '../workspace/model.ts';
 
   interface Props {
@@ -58,7 +63,7 @@
 
   /** The name the title shows: the note's, or null while "Show note title" is off (8.6). */
   let titleName = $derived(
-    session.settings.showNoteTitle ? (session.index.get(tab.itemId)?.name ?? null) : null,
+    session.settings.showNoteTitle ? session.itemName(tab.itemId) || null : null,
   );
 
   // PLAN-ADDENDUM-1 8.6: a rename (here, in the tree or on another device) or the setting reaches
@@ -76,6 +81,8 @@
     if (element === undefined) return;
     const { id: tabId, itemId, cursor, scroll, mode } = untrack(() => tab);
     const paneIndex = untrack(() => pane);
+    /** A file outside the vault, read from and saved to the file itself. */
+    const external = isExternal(itemId);
     let view: EditorView | null = null;
     let saver: NoteSaver | null = null;
     let closed = false;
@@ -86,7 +93,7 @@
 
     /** Keeps a snapshot of the current text; the vault applies the 10-minute rule. */
     const snapshot = (reason: 'idle' | 'close'): void => {
-      if (!editedSinceSnapshot || view === null) return;
+      if (!editedSinceSnapshot || view === null || external) return;
       editedSinceSnapshot = false;
       session.vault
         .snapshot(itemId, view.state.doc.toString(), reason)
@@ -103,14 +110,14 @@
     const open = async (): Promise<void> => {
       // The note's previous editor (this tab's, or the same tab in the other pane) saves first.
       const clean = await session.settled(itemId);
-      const stored = (await session.vault.readText(itemId)) ?? '';
+      const stored = (await session.readText(itemId)) ?? '';
       if (closed) return;
       const kept = session.takeTabState(tabId);
       // A kept editor whose last save failed holds edits the stored text lacks: keep them and save
       // again (PLAN 4.4). Otherwise the stored text is the truth, and is put into the kept editor.
       const keepLocal = !clean && kept !== undefined;
       const current = (): string => view?.state.doc.toString() ?? stored;
-      const newSaver = new NoteSaver(itemId, session.vault, current, (state) =>
+      const newSaver = new NoteSaver(itemId, session.textStore(itemId), current, (state) =>
         session.setNoteStatus(itemId, { save: state }),
       );
       saver = newSaver;
@@ -152,13 +159,19 @@
           onSelection: (selected) => session.setNoteStatus(itemId, { selected }),
         },
         [
-          imageHost.of(vaultImageHost(session.vault, itemId)),
-          imagePasting((files) => session.storePastedImages(itemId, files)),
+          // A file outside the vault has no folder in the vault for its images.
+          ...(external ? [] : [imageHost.of(vaultImageHost(session.vault, itemId))]),
+          imagePasting((files) => {
+            if (!external) return session.storePastedImages(itemId, files);
+            session.notify(openedText.noImages);
+            return Promise.resolve(null);
+          }),
           // PLAN-ADDENDUM-1 9.1: Tamanduá's right-click menu; Shift+right-click keeps the browser's.
           editorContextMenu((target) => session.openEditorMenu(itemId, paneIndex, target)),
           noteTitle(
             {
-              rename: (name) => session.rename(itemId, name),
+              rename: (name) =>
+                external ? Promise.resolve(openedText.keepsName) : session.rename(itemId, name),
               notify: (text) => session.notify(text),
             },
             untrack(() => titleName),
@@ -168,7 +181,7 @@
       );
       session.editorOpened(itemId, tabId, view, newSaver);
       if (keepLocal) newSaver.edit();
-      stopImages = redrawImagesOnChange(view, session.vault, itemId);
+      if (!external) stopImages = redrawImagesOnChange(view, session.vault, itemId);
       editorView = view;
       view.scrollDOM.scrollTop = scroll;
       session.setNoteStatus(itemId, {
@@ -194,7 +207,7 @@
       // registered (PLAN 6.3). One that landed between the read above and the registration would
       // leave this editor showing the older text, and the next keystroke would save over it. Now
       // that sync sees the editor, read once more and take such a change in, as sync would have.
-      if (keepLocal) return;
+      if (keepLocal || external) return;
       const loaded = view.state.doc.toString();
       const again = (await session.vault.readText(itemId)) ?? '';
       if (!closed && again !== stored && view.state.doc.toString() === loaded) {

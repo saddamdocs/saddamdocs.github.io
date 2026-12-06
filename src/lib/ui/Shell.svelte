@@ -36,12 +36,12 @@
   let { session }: Props = $props();
 
   let tab = $derived(activeTab(session.workspace));
-  let note = $derived(tab === null ? undefined : session.index.get(tab.itemId));
+  let noteName = $derived(tab === null ? '' : session.itemName(tab.itemId));
 
   // PLAN 5.10: the window title names the note, or the Calendar.
   $effect(() => {
-    const name = tab?.itemId === CALENDAR_ID ? calendarText.tab : note?.name;
-    document.title = name === undefined ? channel.appName : `${name} — ${channel.appName}`;
+    const name = tab?.itemId === CALENDAR_ID ? calendarText.tab : noteName;
+    document.title = name === '' ? channel.appName : `${name} — ${channel.appName}`;
   });
 
   // PLAN 4.8: today's date moves at midnight and when the window regains focus. Started once:
