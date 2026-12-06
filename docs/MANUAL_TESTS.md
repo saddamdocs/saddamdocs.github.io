@@ -435,7 +435,7 @@ Screenshots in `docs/screenshots/m10e/` (`m10e-gate-*.png`).
 
 ## M10f: opening `.md` files from the computer (PLAN-ADDENDUM-1)
 
-At NEXT_URL in the installed "Tamanduá (next)" window, after "A new version is ready" → Reload. Brave may ask for permission again, because the file handler changed. Screenshot of what to expect: `docs/screenshots/m10f/m10f-opened-file.png`. Use any `.md` files, such as the `teste-tamandua.md` and `segundo.md` of M10a.
+At NEXT_URL in the installed "Tamanduá (next)" window, after "A new version is ready" → Reload. Brave may ask for permission again, because the file handler changed. What M10f first did (a copy in "Opened files") was replaced at its gate; see the gate fixes below. Use any `.md` files, such as the `teste-tamandua.md` and `segundo.md` of M10a.
 
 ### Fedora (Files, Brave)
 
@@ -449,3 +449,18 @@ At NEXT_URL in the installed "Tamanduá (next)" window, after "A new version is 
 ### Windows (Explorer, Brave)
 
 - [x] **W-M10f-1** F-M10f-1 to F-M10f-5 in Explorer ("Open with" → "Choose another app"), with the README's Windows steps for F-M10f-6. Note the permission prompt's wording.
+
+### Gate fixes: files outside the vault and the table of contents (Fedora)
+
+After "A new version is ready" → Reload. Screenshots of what to expect: `docs/screenshots/m10f/m10f-outside-vault.png` and `m10f-outline.png`. Use a copy of a `.md` file you don't mind changing, such as `teste-tamandua.md`.
+
+- [ ] **F-M10f-7 The file itself.** Open `teste-tamandua.md` with Tamanduá (next). Its tab opens with the banner "This file is outside the vault. Changes are saved to the file on your computer.", and the sidebar shows "OUTSIDE THE VAULT" above "NOTES" with `teste-tamandua` under it; nothing new in "Opened files". Type a line, wait a second, and open the file in a text editor: the line is there. If Brave asks for permission to save, or the banner says "Allow saving", note the exact wording and choices, then allow.
+- [ ] **F-M10f-8 Another program's change.** With the tab still open, change the file in the text editor and save. Type in Tamanduá: the banner turns red, "Another program changed this file…", and the file keeps the text editor's version. "Overwrite the file" writes Tamanduá's text over it.
+- [ ] **F-M10f-9 Make a copy.** "Make a copy in the vault": the tab now shows the note `teste-tamandua` in "Opened files", the snackbar says so, and "OUTSIDE THE VAULT" disappears. Type more: the file on the computer no longer changes.
+- [ ] **F-M10f-10 Closing.** Open two files, then close one tab: its entry leaves the sidebar. Close the other: the heading "OUTSIDE THE VAULT" disappears too.
+- [ ] **F-M10f-11 Table of contents.** Open a note with headings of several levels. The button left of the Trash ("Table of contents") shows "CONTENTS" with the headings, no `#`, each level indented under the one above. A click on one puts the cursor on that heading. Add a heading: it appears a moment after you stop typing. Switch tabs: the list follows. The button again shows the tree.
+- [ ] **F-M10f-12 One row of buttons.** The sidebar's eight buttons still sit on one row, its line lined up with the tab bar's.
+
+### Gate fixes on Windows (Explorer, Brave)
+
+- [ ] **W-M10f-2** F-M10f-7, F-M10f-9 and F-M10f-11 on Windows. Note any permission prompt's wording. A file with Windows line endings keeps them when saved (open it in Notepad afterwards; it should look the same).
