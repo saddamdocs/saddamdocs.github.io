@@ -32,6 +32,7 @@
   import {
     calendar as calendarText,
     history as historyText,
+    openedFiles as openedText,
     status as t,
     tabs as tabText,
     transfer as transferText,
@@ -77,7 +78,7 @@
 
   /** The name a tab shows. */
   function tabName(itemId: string): string {
-    return itemId === CALENDAR_ID ? calendarText.tab : (session.index.get(itemId)?.name ?? '');
+    return itemId === CALENDAR_ID ? calendarText.tab : session.itemName(itemId);
   }
 
   /** Scrolls the row just enough to show the active tab whole, and notes whether all tabs fit. */
@@ -183,6 +184,10 @@
       x: event.clientX,
       y: event.clientY,
       entries: [
+        // A file outside the vault (PLAN-ADDENDUM-1 10): its copy in the vault.
+        ...(session.external[itemId] !== undefined
+          ? [{ label: openedText.makeCopy, run: () => void session.copyExternal(itemId) }, null]
+          : []),
         ...(session.index.get(itemId)?.kind === 'note'
           ? [
               { label: historyText.menu, run: () => session.openHistory(tabId) },
@@ -222,7 +227,11 @@
         role="tab"
         tabindex={active ? 0 : -1}
         aria-selected={active}
-        title={tab.itemId === CALENDAR_ID ? calendarText.tab : session.index.path(tab.itemId)}
+        title={tab.itemId === CALENDAR_ID
+          ? calendarText.tab
+          : session.external[tab.itemId] !== undefined
+            ? openedText.status(session.external[tab.itemId]?.fileName ?? '')
+            : session.index.path(tab.itemId)}
         draggable="true"
         data-item={tab.itemId}
         onclick={() => session.activateTab(tab.id)}

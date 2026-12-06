@@ -1,7 +1,7 @@
 <!--
   @component
   The status bar (PLAN 4.1, 4.9) on `--panel` in muted text: the focused pane's note (PLAN 4.6):
-  its path, its save state on this device ("Saving", "Saved"), and its word count; then the sync
+  its path (a file outside the vault: its name, PLAN-ADDENDUM-1 10), its save state on this device ("Saving", "Saved"), and its word count; then the sync
   chip, and the week chip ("WN 47", PLAN 4.8), which opens the calendar and can be turned off in
   Settings. With the Calendar focused, only the chips show.
 
@@ -10,7 +10,7 @@
 <script lang="ts">
   import type { Session } from '../app/session.svelte.ts';
   import { isoWeek } from '../calendar/weeks.ts';
-  import { calendar as calendarText, status as t } from '../strings.ts';
+  import { calendar as calendarText, openedFiles as openedText, status as t } from '../strings.ts';
   import { activeTab, CALENDAR_ID } from '../workspace/model.ts';
   import SyncChip from './SyncChip.svelte';
 
@@ -37,7 +37,11 @@
 
 <footer class="status" data-testid="statusbar">
   {#if tab && showsNote}
-    <span class="path" data-testid="status-path">{session.index.path(tab.itemId)}</span>
+    <span class="path" data-testid="status-path">
+      {session.external[tab.itemId] !== undefined
+        ? openedText.status(session.external[tab.itemId]?.fileName ?? '')
+        : session.index.path(tab.itemId)}
+    </span>
     <span class="spacer"></span>
     <span class:failed={session.saveState.status === 'failed'} data-testid="save-state">
       {saveText}
@@ -47,7 +51,7 @@
       <span class="dot">·</span>
       <SyncChip {session} />
     {/if}
-    {#if session.index.get(tab.itemId)?.kind === 'note'}
+    {#if session.isText(tab.itemId)}
       <span class="dot">·</span>
       <span data-testid="word-count">{t.words(session.wordCount)}</span>
     {/if}

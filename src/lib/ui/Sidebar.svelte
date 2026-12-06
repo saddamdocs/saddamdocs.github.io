@@ -1,13 +1,16 @@
 <!--
   @component
-  The sidebar (PLAN 4.1): the buttons new note, new folder, search, calendar, Trash and settings;
-  below them the vault's name and its tree, the search across all notes (PLAN 4.7), or the Trash.
+  The sidebar (PLAN 4.1): the buttons new note, new folder, search, calendar, table of contents,
+  Trash and settings; below them the files open from outside the vault (`OutsideFiles.svelte`,
+  while there are any), the vault's name and its tree, the search across all notes (PLAN 4.7), the
+  table of contents of the note in front (`OutlineView.svelte`, M10f gate), or the Trash.
   The calendar button opens the Calendar tab (PLAN 4.8). Resizable from 180 to 480 px by its right
   edge. At the right end of the row of buttons, "Collapse sidebar" (PLAN-ADDENDUM-1 8.3) runs the
   registry's `toggle-sidebar` command; collapsed, the sidebar is `SidebarBar.svelte`.
 
-  Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `FileTree.svelte`, `SearchView.svelte`,
-  `TrashView.svelte`, `strings.ts`, `workspace/model.ts` for the width limits.
+  Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `FileTree.svelte`,
+  `OutlineView.svelte`, `OutsideFiles.svelte`, `SearchView.svelte`, `TrashView.svelte`,
+  `strings.ts`, `workspace/model.ts` for the width limits.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
@@ -17,6 +20,8 @@
   import { SIDEBAR_LIMITS } from '../workspace/model.ts';
   import FileTree from './FileTree.svelte';
   import Icon, { type IconName } from './Icon.svelte';
+  import OutlineView from './OutlineView.svelte';
+  import OutsideFiles from './OutsideFiles.svelte';
   import SearchView from './SearchView.svelte';
   import TrashView from './TrashView.svelte';
 
@@ -58,6 +63,14 @@
       label: t.calendar,
       run: () => session.openCalendar(),
       testid: 'calendar',
+    },
+    // Felipe, M10f gate: the table of contents, left of the Trash.
+    {
+      icon: 'list-tree',
+      label: t.outline,
+      run: () => (session.sidebarView = session.sidebarView === 'outline' ? 'tree' : 'outline'),
+      pressed: session.sidebarView === 'outline',
+      testid: 'outline-button',
     },
     {
       icon: 'trash',
@@ -149,7 +162,14 @@
   {:else if session.sidebarView === 'search'}
     <h2 class="title">{t.searchTitle}</h2>
     <SearchView {session} />
+  {:else if session.sidebarView === 'outline'}
+    <h2 class="title">{t.outlineTitle}</h2>
+    <OutlineView {session} />
   {:else}
+    <!-- PLAN-ADDENDUM-1 10, M10f gate: open files from outside the vault, only while there are. -->
+    {#if Object.keys(session.external).length > 0}
+      <OutsideFiles {session} />
+    {/if}
     <h2 class="title">{t.vaultName}</h2>
     <FileTree {session} />
   {/if}
@@ -194,9 +214,11 @@
     padding: 0 8px;
     border-bottom: 1px solid var(--border);
   }
+  /* Eight buttons of 28 px fit one row of the 260 px sidebar (the table of contents made eight,
+     M10f gate). */
   .tool {
     display: inline-flex;
-    padding: 6px;
+    padding: 5px;
     border: none;
     border-radius: 4px;
     background: none;

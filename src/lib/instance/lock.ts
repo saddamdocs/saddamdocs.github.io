@@ -6,8 +6,8 @@
  * the lock with `steal`.
  *
  * The same channel carries `.md` files opened with the app (PLAN-ADDENDUM-1 10): a window that
- * Brave opened for files while another holds the lock hands their names and bytes to the holder,
- * which opens them (`sendFiles`, `onFiles`).
+ * Brave opened for files while another holds the lock hands their handles to the holder, which
+ * opens them and saves to them (`sendFiles`, `onFiles`).
  *
  * Owns the lock and the channel. Saving before stepping aside is the caller's job, through the
  * `onYield` callback.
@@ -15,6 +15,7 @@
  * Talks to: `navigator.locks`, `BroadcastChannel`, `channel.ts` for the names, `config.ts`.
  */
 
+import type { LaunchHandle } from '../app/openFiles.ts';
 import { storageName } from '../channel.ts';
 import { LOCK_YIELD_TIMEOUT_MS } from '../config.ts';
 
@@ -23,11 +24,8 @@ interface YieldMessage {
   readonly type: 'yield';
 }
 
-/** A file handed to the holder: its name and bytes (PLAN-ADDENDUM-1 10). */
-export interface HandedFile {
-  readonly name: string;
-  readonly bytes: Uint8Array<ArrayBuffer> | null;
-}
+/** A file handed to the holder: its handle, which the channel carries (PLAN-ADDENDUM-1 10). */
+export type HandedFile = LaunchHandle;
 
 /** Message handing opened files to the holder. */
 interface FilesMessage {
@@ -93,7 +91,7 @@ export class InstanceLock {
   /**
    * Hands files opened with the app to the window that holds the lock (PLAN-ADDENDUM-1 10).
    *
-   * @param files - The files, with their bytes.
+   * @param files - The files' handles; a file handle survives the channel's copy.
    * @returns Nothing; the holder opens them.
    */
   sendFiles(files: readonly HandedFile[]): void {

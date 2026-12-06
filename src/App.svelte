@@ -20,7 +20,7 @@
   import type { Session } from './lib/app/session.svelte.ts';
   import { IS_NEXT_BUILD } from './lib/channel.ts';
   import { InstanceLock, type HandedFile } from './lib/instance/lock.ts';
-  import { launchQueueOf, readLaunchFiles } from './lib/app/openFiles.ts';
+  import { launchQueueOf } from './lib/app/openFiles.ts';
   import type { VaultDb } from './lib/store/db.ts';
   import { logEvent } from './lib/store/log.ts';
   import { screens as t, screens, syncText, updates as u } from './lib/strings.ts';
@@ -177,7 +177,7 @@
     // the app comes through too, with no files.
     launchQueueOf(window)?.setConsumer((params) => {
       if (params.files.length === 0) return;
-      void readLaunchFiles(params).then((files) => handlers.onFiles(files));
+      handlers.onFiles(params.files);
     });
     void lock.acquire(handlers).then(async (held) => {
       if (held) await start();

@@ -293,3 +293,9 @@ export const MENU_SUBMENU_DELAY_MS = 200;
  * the text. Range: 10 to 24 px.
  */
 export const TABLE_ADD_STRIP_PX = 14;
+
+/**
+ * How long the table of contents may parse a long note to its end before it draws the headings
+ * parsed so far, in ms (Felipe at the M10f gate, `editor/outline.ts`).
+ */
+export const OUTLINE_PARSE_MS = 100;
