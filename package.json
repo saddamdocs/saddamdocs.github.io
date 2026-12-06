@@ -27,6 +27,8 @@
     "test:brave": "npm run build:next && npm run build:emulator && firebase emulators:exec --project demo-tamandua --only database \"playwright test --project brave\"",
     "check:origins": "node scripts/check-origins.ts",
     "check:size": "node scripts/check-size.ts",
+    "check:licenses": "node scripts/licenses.ts --check",
+    "licenses": "node scripts/licenses.ts",
     "icons": "node scripts/icons.ts",
     "build:emulator": "vite build --mode emulator",
     "test:sync": "firebase emulators:exec --project demo-tamandua --only database \"vitest run --project sync\""

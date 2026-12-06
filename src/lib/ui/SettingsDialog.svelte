@@ -11,14 +11,20 @@
   passphrase, Repair sync, Forget the passphrase, Disconnect, Move to a new key; while paused, the
   passphrase to resume; after the vault moved on another device, the form for the new key).
 
-  Talks to: `app/session.svelte.ts`, `app/boot.ts` for the sync flows, `transfer/importFiles.ts` for
+  Talks to: `app/session.svelte.ts`, `app/boot.ts` for the sync flows, `app/install.svelte.ts`,
+  `app/diagnostics.ts` and `app/resetFiles.ts` for About, `transfer/importFiles.ts` for
   folder picks, `settings/fonts.ts` and `settings/themes.ts` for the choices, `strings.ts`.
 -->
 <script lang="ts">
   import type { Session, SettingsSection } from '../app/session.svelte.ts';
   import { readFolderPick, type SourceFile } from '../transfer/importFiles.ts';
   import { READABLE_WIDTH_PX } from '../config.ts';
-  import { settingsText as t, syncText as st } from '../strings.ts';
+  import { aboutText as at, settingsText as t, syncText as st } from '../strings.ts';
+  import { build } from '../build.ts';
+  import { channel } from '../channel.ts';
+  import { collectDiagnostics, diagnosticsText } from '../app/diagnostics.ts';
+  import { install, promptInstall } from '../app/install.svelte.ts';
+  import { resetAppFiles } from '../app/resetFiles.ts';
   import {
     checkPassphrase,
     connectHere,
@@ -50,7 +56,7 @@
   let folderInput: HTMLInputElement | undefined = $state();
 
   const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-  const sections: SettingsSection[] = ['appearance', 'editor', 'files', 'data', 'sync'];
+  const sections: SettingsSection[] = ['appearance', 'editor', 'files', 'data', 'sync', 'about'];
   const themeIds = Object.keys(THEMES) as ThemeId[];
   /** The reminder's days when "Never" is turned off again. */
   const DEFAULT_REMINDER_DAYS = DEFAULT_SETTINGS.exportReminderDays;
@@ -212,6 +218,66 @@
       moveStatus = oldKeyText(await finishKeyMove(session, session.vault.db));
     } catch (error) {
       moveStatus = errorText(error);
+    }
+  }
+
+  let storageUsed: number | null = $state(null);
+  let installStatus = $state('');
+  let resetStatus = $state('');
+  let diagnosticsStatus = $state('');
+  let online = $state(navigator.onLine);
+
+  // About: the browser's estimate of what this site stores, read when the section opens.
+  $effect(() => {
+    if (session.settingsSection !== 'about') return;
+    navigator.storage
+      .estimate()
+      .then((e) => (storageUsed = e.usage ?? null))
+      .catch(() => (storageUsed = null));
+  });
+
+  $effect(() => {
+    const update = (): void => {
+      online = navigator.onLine;
+    };
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  });
+
+  async function installApp(): Promise<void> {
+    const outcome = await promptInstall();
+    installStatus = outcome === 'dismissed' ? at.installDismissed : '';
+  }
+
+  function resetFiles(): void {
+    session.confirmation = {
+      text: at.resetConfirm,
+      confirmLabel: at.resetButton,
+      run: () => {
+        session.confirmation = null;
+        resetAppFiles(() => session.saves.flushAll(), session.vault.db).catch((error: unknown) => {
+          resetStatus = at.resetFailed + (error instanceof Error ? error.message : String(error));
+        });
+      },
+    };
+  }
+
+  async function copyDiagnostics(): Promise<void> {
+    try {
+      const facts = await collectDiagnostics(
+        session.vault.db,
+        session.persistState,
+        install.installed,
+      );
+      await navigator.clipboard.writeText(diagnosticsText(facts));
+      diagnosticsStatus = at.diagnosticsCopied;
+    } catch (error) {
+      diagnosticsStatus =
+        at.diagnosticsFailed + (error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -497,6 +563,86 @@
               </button>
             </p>
           {/if}
+        {:else if session.settingsSection === 'about'}
+          <h3>{channel.appName}</h3>
+          <p data-testid="about-version">
+            {at.version(
+              build.version,
+              channel.name,
+              build.commit,
+              build.date === '' ? '' : dateFormat.format(new Date(build.date)),
+            )}
+          </p>
+
+          <h3>{at.storageTitle}</h3>
+          <p data-testid="about-persist">{at.persist[session.persistState]}</p>
+          {#if storageUsed !== null}
+            <p class="muted" data-testid="about-usage">{at.usage(size(storageUsed))}</p>
+          {/if}
+          {#each at.braveAdvice as advice (advice)}
+            <p class="muted">{advice}</p>
+          {/each}
+
+          <h3>{at.installTitle}</h3>
+          {#if install.installed}
+            <p data-testid="about-installed">{at.installed}</p>
+          {:else}
+            <p class="muted">{at.installHint}</p>
+            {#if install.available}
+              <p>
+                <button
+                  type="button"
+                  class="primary"
+                  onclick={() => void installApp()}
+                  data-testid="install-app"
+                >
+                  {at.installButton}
+                </button>
+              </p>
+            {:else}
+              <p class="muted" data-testid="install-menu">{at.installMenu}</p>
+            {/if}
+            {#if installStatus}<p role="status">{installStatus}</p>{/if}
+          {/if}
+
+          <h3>{at.resetTitle}</h3>
+          <p class="muted">{at.resetHint}</p>
+          <p>
+            <button
+              type="button"
+              class="secondary"
+              disabled={!online}
+              title={online ? undefined : at.resetOffline}
+              onclick={resetFiles}
+              data-testid="reset-files"
+            >
+              {at.resetButton}
+            </button>
+          </p>
+          {#if !online}<p class="muted">{at.resetOffline}</p>{/if}
+          {#if resetStatus}<p role="alert">{resetStatus}</p>{/if}
+
+          <h3>{at.diagnosticsTitle}</h3>
+          <p class="muted">{at.diagnosticsHint}</p>
+          <p>
+            <button
+              type="button"
+              class="secondary"
+              onclick={() => void copyDiagnostics()}
+              data-testid="copy-diagnostics"
+            >
+              {at.diagnosticsButton}
+            </button>
+          </p>
+          {#if diagnosticsStatus}
+            <p role="status" data-testid="diagnostics-status">{diagnosticsStatus}</p>
+          {/if}
+
+          <h3>{at.licencesTitle}</h3>
+          <p class="muted">
+            {at.licencesHint}
+            <a href="/third-party-licenses.txt" target="_blank" rel="noopener">{at.licencesLink}</a>
+          </p>
         {:else if session.settingsSection === 'files'}
           <label class="row">
             <input
