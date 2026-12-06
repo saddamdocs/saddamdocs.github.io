@@ -1,7 +1,7 @@
 <!--
   @component
   One editor pane (PLAN 4.1, 4.6): its tab bar, the banners about its note (a failed save, a merge
-  that kept both versions), and the active tab's note, image, History view or the Calendar (PLAN
+  that kept both versions, a note opened from the computer, PLAN-ADDENDUM-1 10), and the active tab's note, image, History view or the Calendar (PLAN
   4.8), whose code loads the first time it shows. A pointer press or
   the keyboard focus inside the pane focuses it, so the status bar and the window title follow.
 
@@ -20,6 +20,7 @@
   import {
     calendar as calendarText,
     notices as noticeText,
+    openedFiles as openedText,
     status as t,
     syncText,
     tabs as tabText,
@@ -133,6 +134,21 @@
         ]}
       />
     {/if}
+  {/if}
+  {#if tab && session.openedFiles[tab.itemId] !== undefined}
+    {@const itemId = tab.itemId}
+    <!-- PLAN-ADDENDUM-1 10: the note is a copy; the file on the computer does not change. -->
+    <Banner
+      kind="info"
+      testid="opened-file-banner"
+      text={session.openedFiles[itemId]?.images === true
+        ? openedText.bannerImages
+        : openedText.banner}
+      actions={[
+        { label: openedText.download, run: () => void session.downloadNote(itemId) },
+        { label: openedText.dismiss, run: () => session.dismissOpened(itemId) },
+      ]}
+    />
   {/if}
   <div class="body">
     {#if tab?.itemId === CALENDAR_ID}

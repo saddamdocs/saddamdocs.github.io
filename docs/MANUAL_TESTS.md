@@ -867,7 +867,7 @@ Screenshots of what to expect are in `docs/screenshots/m10e/`; compare them with
 
 Screenshots in `docs/screenshots/m10e/` (`m10e-gate-*.png`).
 
-- [ ] **F-M10e-9 Reload.** This version is installed by the old Reload, so Ctrl+F5 may be needed
+- [x] **F-M10e-9 Reload.** This version is installed by the old Reload, so Ctrl+F5 may be needed
       once. At the next "A new version is ready", press Reload with a note open and just edited:
       the window reloads within about 3 seconds, and the note has your last change. If it does not:
       before pressing Reload, open the console (Ctrl+Shift+I, Console, tick "Preserve log"), then
@@ -877,23 +877,58 @@ Screenshots in `docs/screenshots/m10e/` (`m10e-gate-*.png`).
       spelling errors" on, and are your languages (Portuguese, English) ticked under it? Then type
       a new misspelt word, such as `cassa recieve`, in a note: is it underlined in red? Is the same
       word underlined in another site's text box (any web form)? Tell me the three answers. Then
-      hold Shift and right-click the word: Brave's menu, with its suggestions.
-- [ ] **F-M10e-10 Footnotes.** Write `Text[^1]` and, below, `[^1]: Explanation`. With the cursor
+      hold Shift and right-click the word: Brave's menu, with its suggestions. Skipped by Felipe
+      at the gate on 6 December 2026: still no underline, probably Brave itself; he checks later.
+- [x] **F-M10e-10 Footnotes.** Write `Text[^1]` and, below, `[^1]: Explanation`. With the cursor
       elsewhere: a raised `[1]` and, below, `[1] Explanation`, with no `^` and no `:`. Click on each:
       its full source shows. Ctrl+E: the source everywhere.
-- [ ] **F-M10e-11 Tables stay drawn.** Click a cell: the table stays drawn and you type in the cell.
+- [x] **F-M10e-11 Tables stay drawn.** Click a cell: the table stays drawn and you type in the cell.
       Add words with spaces, a `|` and accents; Ctrl+Z undoes; Ctrl+B makes a selected word bold.
       Tab, Shift+Tab, Enter and the arrows move between cells; Tab in the last cell and Enter in
       the last row add a row; Up from the top row, Down from the last and Escape leave the table.
       From the line above, Down enters the first cell. Ctrl+E shows the table's text, and Ctrl+E
       again draws it.
-- [ ] **F-M10e-12 Add a row or a column.** Hover the table's bottom edge: a strip with `+`, "Add row
+- [x] **F-M10e-12 Add a row or a column.** Hover the table's bottom edge: a strip with `+`, "Add row
       below"; click it: a new row, the cursor in it. The right edge does the same for a column.
       A new empty row is as tall as the others.
-- [ ] **F-M10e-13 Without a header.** Right-click a cell ▸ Remove header: the header's text becomes
+- [x] **F-M10e-13 Without a header.** Right-click a cell ▸ Remove header: the header's text becomes
       the first ordinary row and no header is drawn. Ctrl+P: the PDF shows no header either.
       Right-click ▸ Use first row as header: it is back.
 
 ### Windows (at the addendum's last gate)
 
 - [x] **W-M10e-1** F-M10e-1, F-M10e-2 and F-M10e-7 in the installed window on Windows.
+
+## M10f: opening `.md` files from the computer (PLAN-ADDENDUM-1)
+
+At NEXT_URL in the installed "Tamanduá (next)" window, after "A new version is ready" → Reload.
+Brave may ask for permission again, because the file handler changed. Screenshot of what to expect:
+`docs/screenshots/m10f/m10f-opened-file.png`. Use any `.md` files, such as the
+`teste-tamandua.md` and `segundo.md` of M10a.
+
+### Fedora (Files, Brave)
+
+- [ ] **F-M10f-1 With the app closed.** Close every Tamanduá (next) window. In Files, right-click
+      `teste-tamandua.md` → "Open With…" → "Tamanduá (next)". If Brave asks for permission, note
+      its exact wording and its choices, then allow. The app opens on the note: a tab named
+      `teste-tamandua`, the folder "Opened files" in the tree, and a banner "Imported from your
+      computer…" with "Download .md" and "Dismiss".
+- [ ] **F-M10f-2 With the app open.** Leave the window open, on another note. Open `segundo.md` the
+      same way: it opens in a new tab of the same window, with no second window. Was there a
+      permission prompt this time?
+- [ ] **F-M10f-3 The same file again.** Open `teste-tamandua.md` again: its tab comes to the front,
+      and "Opened files" still has one `teste-tamandua`. Change the file in a text editor, save,
+      and open it again: a second note `teste-tamandua (2)` with the new text.
+- [ ] **F-M10f-4 Several files.** Select two `.md` files in Files and open them together: two
+      tabs. Type in one; the original file on the computer is unchanged. "Download .md" on the
+      banner saves the note's text as a file.
+- [ ] **F-M10f-5 The icon.** Does Files show the Tamanduá page icon on `.md` files, or the
+      default icon? (Either is fine; this is to record it.)
+- [ ] **F-M10f-6 Making it the default.** Follow the README's "Opening `.md` files with Tamanduá"
+      for Fedora: a double-click on a `.md` file then opens it in Tamanduá. Undo it afterwards if
+      you prefer another editor.
+
+### Windows (Explorer, Brave)
+
+- [ ] **W-M10f-1** F-M10f-1 to F-M10f-5 in Explorer ("Open with" → "Choose another app"), with
+      the README's Windows steps for F-M10f-6. Note the permission prompt's wording.

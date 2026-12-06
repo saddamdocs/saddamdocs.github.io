@@ -23,7 +23,8 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`, released as `v0.7.0`                                   |
 | M10c      | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`, released as `v0.7.0` |
 | M10d      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0`               |
-| M10e      | At the gate again after the fixes from the first gate, waiting for Felipe                                    |
+| M10e      | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e`                    |
+| M10f      | At the gate, waiting for Felipe                                                                              |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                              |
 
 ## M0: environment, skeleton and deploy
@@ -427,15 +428,30 @@ Felipe passed F-M10e-1 and 3 to 8 and asked for these on 6 December 2026.
 | 6   | Spellcheck: still on in the editor and in cells; Felipe's Brave settings to check (F-M10e-2)  | done  |
 | 7   | UI tests (`table-editing.spec.ts`, `update.spec.ts`), screenshots, docs and gate              | done  |
 
+## M10f: opening `.md` files from the computer (PLAN-ADDENDUM-1, section 10)
+
+Branch `m10f-open-files`.
+
+| #   | Task                                                                                     | State |
+| --- | ---------------------------------------------------------------------------------------- | ----- |
+| 1   | Remove the spike 5.3 probe card; `app/openFiles.ts` reads launches (unit tests)          | done  |
+| 2   | Manifest on both channels: `file_handlers` with action `/` and the `.md` icon (PNG)      | done  |
+| 3   | `session.openFiles`: copies in "Opened files", earlier copies, ` (2)`, new tabs, banner  | done  |
+| 4   | App.svelte: the `launchQueue` consumer; files wait for the vault or go to the lock owner | done  |
+| 5   | README "Opening `.md` files with Tamanduá"                                               | done  |
+| 6   | UI tests (`open-files.spec.ts`), screenshot, docs and gate                               | done  |
+
+At the gate: screenshot in `docs/screenshots/m10f/`; DECISIONS "Addendum 1, M10f"; Felipe's checks
+in MANUAL_TESTS M10f (Fedora and Windows).
+
 ## Next
 
 - Stable is on `v0.7.0` (M10a to M10d), deployed by Felipe on 5 December 2026.
-- M10e is at its gate again after the fixes, waiting for Felipe (MANUAL_TESTS M10e: F-M10e-2 and
-  F-M10e-9 to 13). Then M10f (opening `.md` files),
-  when Felipe says so; then the addendum is folded into PLAN.md (addendum section 12) and M11
-  follows.
-- For M10f: ask Felipe again whether Brave showed a permission prompt when a `.md` file reached an
-  open window, and its wording (F-M10a-G was accepted without it).
+- M10f is at its gate, waiting for Felipe (MANUAL_TESTS M10f, Fedora and Windows; the permission
+  prompt's wording is asked there, as F-M10a-G left it unrecorded). Then the addendum's last gate
+  on Windows (W-M10e-1 and the other W- checks left for it), the addendum is folded into PLAN.md
+  (addendum section 12), and M11 follows.
+- F-M10e-2 (spelling in Brave) was skipped by Felipe; he checks it later.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report
   if a problem shows.
 - Notes for the next session:
