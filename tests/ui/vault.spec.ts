@@ -1,11 +1,20 @@
 /**
  * M1 UI tests (PLAN 7, M1 acceptance): nested folders and notes are created, renamed, moved,
  * deleted, undone and restored through the interface, and everything survives a reload. Also the
- * keyboard of the tree, the name rules as the user meets them, and saving typed text.
+ * keyboard of the tree, the name rules as the user meets them, and saving typed text. The guide
+ * notes of a new vault sort after the notes these tests make, at the root.
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { newFolder, newNote, startLocal, treeRow, treeText, typeName } from '../support/app.ts';
+import {
+  GUIDES,
+  newFolder,
+  newNote,
+  startLocal,
+  treeRow,
+  treeText,
+  typeName,
+} from '../support/app.ts';
 
 /** Clears the tree's selection, so new items go to the root. */
 async function selectRoot(page: Page): Promise<void> {
@@ -32,7 +41,9 @@ test('nested folders and notes are created and renamed, and survive a reload @br
   page,
 }) => {
   await buildTree(page);
-  await expect.poll(() => treeText(page)).toEqual(['Projects', '  Tamanduá', '    Plan', 'Inbox']);
+  await expect
+    .poll(() => treeText(page))
+    .toEqual(['Projects', '  Tamanduá', '    Plan', 'Inbox', ...GUIDES]);
 
   await treeRow(page, 'Plan').click();
   await treeRow(page, 'Plan').press('F2');
@@ -49,7 +60,7 @@ test('nested folders and notes are created and renamed, and survive a reload @br
   await expect(page.getByTestId('shell')).toBeVisible();
   await expect
     .poll(() => treeText(page))
-    .toEqual(['Projects', '  Tamanduá notes', '    Plano de ação', 'Inbox']);
+    .toEqual(['Projects', '  Tamanduá notes', '    Plano de ação', 'Inbox', ...GUIDES]);
 });
 
 test('a note moves by drag and drop, and Undo moves it back', async ({ page }) => {
@@ -57,16 +68,20 @@ test('a note moves by drag and drop, and Undo moves it back', async ({ page }) =
   await treeRow(page, 'Inbox').dragTo(treeRow(page, 'Tamanduá'));
   await expect
     .poll(() => treeText(page))
-    .toEqual(['Projects', '  Tamanduá', '    Inbox', '    Plan']);
+    .toEqual(['Projects', '  Tamanduá', '    Inbox', '    Plan', ...GUIDES]);
   await page.getByTestId('snackbar').getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => treeText(page)).toEqual(['Projects', '  Tamanduá', '    Plan', 'Inbox']);
+  await expect
+    .poll(() => treeText(page))
+    .toEqual(['Projects', '  Tamanduá', '    Plan', 'Inbox', ...GUIDES]);
 });
 
 test('a folder cannot be dropped into itself', async ({ page }) => {
   await buildTree(page);
   await treeRow(page, 'Projects').dragTo(treeRow(page, 'Tamanduá'));
   await expect(page.getByTestId('snackbar')).toContainText('cannot go inside itself');
-  await expect.poll(() => treeText(page)).toEqual(['Projects', '  Tamanduá', '    Plan', 'Inbox']);
+  await expect
+    .poll(() => treeText(page))
+    .toEqual(['Projects', '  Tamanduá', '    Plan', 'Inbox', ...GUIDES]);
 });
 
 test('delete, Undo, the Trash, restore and delete forever', async ({ page }) => {
@@ -75,9 +90,11 @@ test('delete, Undo, the Trash, restore and delete forever', async ({ page }) => 
   // Delete a folder: its contents go with it; Undo brings everything back.
   await treeRow(page, 'Projects').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Delete' }).click();
-  await expect.poll(() => treeText(page)).toEqual(['Inbox']);
+  await expect.poll(() => treeText(page)).toEqual(['Inbox', ...GUIDES]);
   await page.getByTestId('snackbar').getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => treeText(page)).toEqual(['Projects', '  Tamanduá', '    Plan', 'Inbox']);
+  await expect
+    .poll(() => treeText(page))
+    .toEqual(['Projects', '  Tamanduá', '    Plan', 'Inbox', ...GUIDES]);
 
   // Delete with the Delete key, find it in the Trash, restore it.
   // Focus, not click: a click on a folder row also toggles it (as in Obsidian).
@@ -104,7 +121,7 @@ test('delete, Undo, the Trash, restore and delete forever', async ({ page }) => 
   await expect(page.getByTestId('trash-entry')).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('shell')).toBeVisible();
-  await expect.poll(() => treeText(page)).toEqual(['Inbox']);
+  await expect.poll(() => treeText(page)).toEqual(['Inbox', ...GUIDES]);
 });
 
 test('deleting an open note closes its tab, and Undo reopens it', async ({ page }) => {
@@ -141,9 +158,9 @@ test('the tree works from the keyboard', async ({ page }) => {
   // Start at the first row and walk down.
   await treeRow(page, 'Folder').focus();
   await page.keyboard.press('ArrowLeft');
-  await expect.poll(() => treeText(page)).toEqual(['Folder', 'Loose']);
+  await expect.poll(() => treeText(page)).toEqual(['Folder', 'Loose', ...GUIDES]);
   await page.keyboard.press('ArrowRight');
-  await expect.poll(() => treeText(page)).toEqual(['Folder', '  Inside', 'Loose']);
+  await expect.poll(() => treeText(page)).toEqual(['Folder', '  Inside', 'Loose', ...GUIDES]);
   await page.keyboard.press('ArrowDown');
   await expect(treeRow(page, 'Inside')).toBeFocused();
   await page.keyboard.press('ArrowDown');
@@ -151,7 +168,7 @@ test('the tree works from the keyboard', async ({ page }) => {
   await expect(page).toHaveTitle('Loose — Tamanduá (next)');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Delete');
-  await expect.poll(() => treeText(page)).toEqual(['Folder', 'Loose']);
+  await expect.poll(() => treeText(page)).toEqual(['Folder', 'Loose', ...GUIDES]);
 });
 
 test('typed text is saved within a second and survives a reload @brave', async ({ page }) => {

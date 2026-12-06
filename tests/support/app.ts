@@ -1,6 +1,7 @@
 /**
  * Helpers for Playwright tests of the app: start a vault on this device, create and rename items
- * through the interface, and find tree rows. Every helper acts like a user would.
+ * through the interface, and find tree rows. Every helper acts like a user would. A new vault
+ * starts with the two guide notes (`GUIDES`); `trashGuides` moves them out of the way.
  */
 
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -15,6 +16,24 @@ export async function startLocal(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: 'Use only on this device for now' }).click();
   await expect(page.getByTestId('shell')).toBeVisible();
+}
+
+/** The guide notes every new vault starts with (PLAN 7, M11), in the tree's order. */
+export const GUIDES = ['Tamanduá manual', 'Writing in Markdown'] as const;
+
+/**
+ * Moves the two guide notes to the Trash, for a test that counts every note of the vault (search
+ * results, the quick switcher, an export compared with another). A user can do the same.
+ *
+ * @param page - A page showing the shell.
+ * @returns Resolves when neither is in the tree.
+ */
+export async function trashGuides(page: Page): Promise<void> {
+  for (const name of GUIDES) {
+    await treeRow(page, name).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await expect(treeRow(page, name)).toHaveCount(0);
+  }
 }
 
 /**

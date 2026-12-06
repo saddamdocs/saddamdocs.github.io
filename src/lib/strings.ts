@@ -490,7 +490,7 @@ export const transfer = {
   close: 'Close',
 } as const;
 
-/** Texts of the Settings dialog (PLAN 4.13, 4.15). M8 adds the other sections. */
+/** Texts of the Settings dialog (PLAN 4.13, 4.15, 4.16). */
 export const settingsText = {
   title: 'Settings',
   close: 'Close',
@@ -569,6 +569,12 @@ export const settingsText = {
   busy: 'Working…',
 } as const;
 
+/** The names of the guide notes (PLAN 7, M11). Their texts are in `vault/guides/`. */
+export const guideNames = {
+  manual: 'Tamanduá manual',
+  markdown: 'Writing in Markdown',
+} as const;
+
 /** Texts of Settings → About (PLAN 4.16, 5.9 rule 7). */
 export const aboutText = {
   version: (version: string, channel: string, commit: string, date: string) =>
@@ -606,6 +612,10 @@ export const aboutText = {
   diagnosticsButton: 'Copy diagnostics',
   diagnosticsCopied: 'Copied.',
   diagnosticsFailed: 'The clipboard refused the text: ',
+  guidesTitle: 'Guide notes',
+  guidesHint:
+    'Opens "Tamanduá manual" and "Writing in Markdown": from the Trash if they are there, as new notes if they were deleted forever. Notes you changed are left as they are.',
+  guidesButton: 'Add the guide notes',
   licencesTitle: 'Licences',
   licencesHint: 'Tamanduá is built with open-source software and fonts.',
   licencesLink: 'Third-party licences',

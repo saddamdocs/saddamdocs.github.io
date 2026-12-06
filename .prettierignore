@@ -16,3 +16,5 @@ tests/fixtures/
 docs/samples/
 # Generated from the build by scripts/licenses.ts (PLAN 9).
 THIRD_PARTY_LICENSES.md
+# The guide notes are note text, written as the app shows them (`*italic*` and `_italic_` both on purpose).
+src/lib/vault/guides/*.md

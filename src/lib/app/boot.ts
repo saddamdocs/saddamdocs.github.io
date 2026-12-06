@@ -6,8 +6,13 @@
  * then load metadata, settings and the workspace (start-up never reads note texts other than those
  * of open tabs), apply the appearance, and purge Trash items past their time.
  *
- * Talks to: `store/db.ts`, `vault/operations.ts`, `settings/store.ts`, `settings/apply.ts`,
- * `workspace/store.ts`, `autosave/controller.ts`, `device.ts`, `store/log.ts`.
+ * Also the flows of the welcome screen and of Settings → Sync: start a synced vault (with the guide
+ * notes of PLAN 7 M11, as "Use only on this device" has), connect, resume, check or forget the
+ * passphrase, disconnect, move to a new key, and remove all data.
+ *
+ * Talks to: `store/db.ts`, `vault/operations.ts`, `vault/guides/`, `settings/store.ts`,
+ * `settings/apply.ts`, `workspace/store.ts`, `autosave/controller.ts`, `device.ts`, `store/log.ts`,
+ * `sync/` (keys, REST, engine, moving to a new key).
  */
 
 import { SaveRegistry } from '../autosave/controller.ts';
@@ -33,6 +38,7 @@ import { Rest, channelEndpoint } from '../sync/rest.ts';
 import { markOldKey, moveToNewKey, type MoveHost, type OldKeyState } from '../sync/moveKey.ts';
 import { SCHEMA_VERSION } from '../config.ts';
 import { newId } from '../vault/ids.ts';
+import { loadGuides } from '../vault/guides/index.ts';
 import { Vault } from '../vault/operations.ts';
 import { loadWorkspace, WorkspaceSaver } from '../workspace/store.ts';
 import type { Notices } from './notices.svelte.ts';
@@ -84,7 +90,7 @@ export async function startLocalVault(db: VaultDb, notices: Notices): Promise<Se
     tx.done,
   ]);
   await logEvent(db, 'info', 'vault-created', 'local');
-  return startSession(db, notices);
+  return startSession(db, notices, true);
 }
 
 /**
@@ -92,15 +98,18 @@ export async function startLocalVault(db: VaultDb, notices: Notices): Promise<Se
  *
  * @param db - The open database.
  * @param notices - The snackbar.
+ * @param newVault - A vault just started from the welcome screen: it gets the guide notes
+ *   (PLAN 7, M11) before sync starts, so they upload with it.
  * @returns The running session.
  */
-async function startSession(db: VaultDb, notices: Notices): Promise<Session> {
+async function startSession(db: VaultDb, notices: Notices, newVault = false): Promise<Session> {
   const stored = (await db.get('state', 'deviceName'))?.value;
   // A holder, so a rename in Settings → Sync applies to every later change (PLAN 4.13).
   const device = {
     name: typeof stored === 'string' && stored !== '' ? stored : await defaultDeviceName(),
   };
   const vault = await Vault.load(db, () => device.name);
+  if (newVault) await vault.addGuides(await loadGuides());
   const settings = await SettingsStore.load(vault);
   applyAppearance(settings.current, document.documentElement);
   settings.subscribe((s) => applyAppearance(s, document.documentElement));
@@ -244,13 +253,15 @@ export async function startSyncedVault(
     await attachSync(session, db, true);
     return { session, key };
   }
-  // startSession attaches and starts the engine, because the mode is now `synced`.
-  return { session: await startSession(db, notices), key };
+  // startSession attaches and starts the engine, because the mode is now `synced`; the new
+  // vault's guide notes upload with it.
+  return { session: await startSession(db, notices, true), key };
 }
 
 /**
- * "Connect to my vault" for a device with no notes of its own (PLAN 4.5; M3c adds devices that
- * have notes): checks the passphrase against `info` first, then downloads the vault with progress.
+ * "Connect to my vault" from the welcome screen, for a device with no vault yet (PLAN 4.5; a device
+ * with notes connects from Settings → Sync, `connectHere`): checks the passphrase against `info`
+ * first, then downloads the vault with progress.
  *
  * @param db - The open database.
  * @param notices - The snackbar.

@@ -85,6 +85,7 @@ import {
 import type { ImportItem, OpProblem, OpResult, Vault } from '../vault/operations.ts';
 import { ATTACHMENTS, planPaste } from '../vault/pasted.ts';
 import { VaultIndex } from '../vault/tree.ts';
+import { loadGuides } from '../vault/guides/index.ts';
 import {
   activateTab,
   activeTab,
@@ -112,7 +113,7 @@ import type { ShortcutAction } from './shortcuts.ts';
 /** How notices write a time. */
 const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
-/** The sections of the Settings dialog. M8 adds Appearance and the rest; M3c completes Sync. */
+/** The sections of the Settings dialog (PLAN 4.13, 4.16). */
 export type SettingsSection = 'appearance' | 'editor' | 'files' | 'data' | 'sync' | 'about';
 
 /** A file outside the vault, as the interface shows it (PLAN 4.23, M10f gate). */
@@ -491,6 +492,28 @@ export class Session {
       }),
     );
     return null;
+  }
+
+  /**
+   * Settings → About → "Add the guide notes" (PLAN 7, M11): restores the guides from the Trash or
+   * creates them again as needed (`Vault.addGuides`), then opens both in new tabs of the focused
+   * pane, the manual in front, and closes Settings.
+   *
+   * @returns Resolves when they are open; a failure is reported in the snackbar.
+   */
+  async addGuideNotes(): Promise<void> {
+    let ids: string[];
+    try {
+      ids = await this.vault.addGuides(await loadGuides());
+    } catch (error) {
+      this.fail('add-guides-failed', error);
+      return;
+    }
+    let ws = this.workspace;
+    for (const id of [...ids].reverse())
+      ws = openNote(ws, id, { mode: this.settings.newTabMode, newTab: true });
+    this.setWorkspace(ws);
+    this.settingsSection = null;
   }
 
   /** Opens the quick switcher (PLAN 4.6, Ctrl+O). */

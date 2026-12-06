@@ -605,6 +605,19 @@
             {#if installStatus}<p role="status">{installStatus}</p>{/if}
           {/if}
 
+          <h3>{at.guidesTitle}</h3>
+          <p class="muted">{at.guidesHint}</p>
+          <p>
+            <button
+              type="button"
+              class="secondary"
+              onclick={() => void session.addGuideNotes()}
+              data-testid="add-guides"
+            >
+              {at.guidesButton}
+            </button>
+          </p>
+
           <h3>{at.resetTitle}</h3>
           <p class="muted">{at.resetHint}</p>
           <p>
