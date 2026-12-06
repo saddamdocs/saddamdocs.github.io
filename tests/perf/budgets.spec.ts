@@ -52,8 +52,11 @@ async function controlled(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
-  if (!(await page.evaluate(() => navigator.serviceWorker.controller !== null)))
+  if (!(await page.evaluate(() => navigator.serviceWorker.controller !== null))) {
     await page.reload();
+    // The app mounts again before the test goes on: a key pressed earlier would be lost.
+    await expect(page.getByTestId('shell')).toBeVisible();
+  }
   await expect
     .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
     .toBe(true);
