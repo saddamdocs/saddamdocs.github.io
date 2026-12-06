@@ -1,5 +1,5 @@
 /**
- * Sideways scrolling for wide blocks (PLAN-ADDENDUM-1 7.3, request C16): a rendered table or a
+ * Sideways scrolling for wide blocks (PLAN 4.19, request C16): a rendered table or a
  * block formula wider than the text column scrolls inside its own box, so the note never scrolls
  * sideways. Shift+wheel and a touchpad's sideways swipe scroll the box, as the browser does for
  * any box that overflows. A soft shadow at the box's left or right edge shows that columns are

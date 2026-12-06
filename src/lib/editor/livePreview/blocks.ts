@@ -173,7 +173,7 @@ function innermostQuote(node: SyntaxNode): SyntaxNode | null {
 
 /**
  * Whether an untouched block formula is drawn in place of its source: when it starts its line, or
- * when only `>` markers come before it in a callout (PLAN-ADDENDUM-1 7.1), whose box goes on
+ * when only `>` markers come before it in a callout (PLAN 4.17), whose box goes on
  * around a block widget, as it does around a table. One that starts after a list marker, or in a
  * plain quote, keeps its source, with the formula drawn below, so the marker or the quote's bar
  * stays visible.

@@ -72,7 +72,7 @@ test('Alt+N makes a note, even from the editor and with the sidebar collapsed', 
   await page.keyboard.press('Control+Backslash');
   await expect(page.getByTestId('sidebar')).toHaveCount(0);
   await page.keyboard.press('Alt+N');
-  // PLAN-ADDENDUM-1 8.3, 8.6: the name is typed in the note's title; the sidebar stays collapsed.
+  // PLAN 4.21, 4.22: the name is typed in the note's title; the sidebar stays collapsed.
   await typeName(page, 'Third');
   await expect(page.getByTestId('sidebar-bar')).toBeVisible();
   await page.keyboard.press('Control+Backslash');
@@ -83,7 +83,7 @@ test('Ctrl+\\ collapses and expands the sidebar; Ctrl+, opens the settings', asy
   await recordCancelled(page);
   await page.keyboard.press('Control+Backslash');
   await expect(page.getByTestId('sidebar')).toHaveCount(0);
-  // PLAN-ADDENDUM-1 8.3: collapsed, it is a bar, never hidden entirely.
+  // PLAN 4.22: collapsed, it is a bar, never hidden entirely.
   await expect(page.getByTestId('sidebar-bar')).toBeVisible();
   expect(await wasCancelled(page, 'Backslash')).toBe(true);
   await page.keyboard.press('Control+Backslash');

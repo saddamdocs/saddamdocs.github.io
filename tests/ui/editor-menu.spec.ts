@@ -1,5 +1,5 @@
 /**
- * M10e UI tests of the right-click menu in notes (PLAN-ADDENDUM-1 9.1): it replaces the browser's
+ * M10e UI tests of the right-click menu in notes (PLAN 4.18): it replaces the browser's
  * menu, Shift+right-click keeps the browser's, Shift+F10 and the Menu key open it at the cursor,
  * the keyboard and the mouse move through its submenus, it closes on Escape, a press elsewhere
  * and scrolling, it stays inside the window, a right-click outside the selection moves the cursor,
@@ -57,7 +57,7 @@ async function choose(page: Page, ...path: string[]): Promise<void> {
   await expect(menu(page)).toHaveCount(0);
 }
 
-test('a right-click opens Tamanduá’s menu, not the browser’s (9.1)', async ({ page }) => {
+test('a right-click opens Tamanduá’s menu, not the browser’s (PLAN 4.18)', async ({ page }) => {
   await note(page, 'Some text here.', 0);
   await rightClickAt(page, 5);
   await expect(menu(page)).toBeVisible();
@@ -77,7 +77,7 @@ test('a right-click opens Tamanduá’s menu, not the browser’s (9.1)', async 
   await expect(page.locator('.cm-content')).toBeFocused();
 });
 
-test('Shift+right-click leaves the browser’s menu alone (9.1)', async ({ page }) => {
+test('Shift+right-click leaves the browser’s menu alone (PLAN 4.18)', async ({ page }) => {
   await note(page, 'Some text here.', 0);
   // The event reaches the window after the editor's handlers ran: nothing cancelled it.
   const result = page.evaluate(
@@ -93,7 +93,9 @@ test('Shift+right-click leaves the browser’s menu alone (9.1)', async ({ page 
   await expect(menu(page)).toHaveCount(0);
 });
 
-test('Shift+F10 opens the menu at the cursor; the keys move through it (9.1)', async ({ page }) => {
+test('Shift+F10 opens the menu at the cursor; the keys move through it (PLAN 4.18)', async ({
+  page,
+}) => {
   await note(page, 'one two three', 4);
   await setCursor(page, 4, 7);
   await page.keyboard.press('Shift+F10');
@@ -124,7 +126,7 @@ test('Shift+F10 opens the menu at the cursor; the keys move through it (9.1)', a
   await expect(menu(page)).toHaveCount(0);
 });
 
-test('a right-click outside the selection moves the cursor; inside, keeps it (9.1)', async ({
+test('a right-click outside the selection moves the cursor; inside, keeps it (PLAN 4.18)', async ({
   page,
 }) => {
   await note(page, 'alpha beta gamma', 0);
@@ -216,7 +218,9 @@ test('Format › Highlight: gold, a colour, another colour, remove (DECISIONS A1
   await expect.poll(() => editorText(page)).toBe('one two three');
 });
 
-test('Paragraph: the tick follows the line, and each type applies (9.1)', async ({ page }) => {
+test('Paragraph: the tick follows the line, and each type applies (PLAN 4.18)', async ({
+  page,
+}) => {
   await note(page, '## Title\n\ntext', 3);
   await rightClickAt(page, 4);
   await item(page, 'Paragraph').click();
@@ -239,7 +243,7 @@ test('Paragraph: the tick follows the line, and each type applies (9.1)', async 
   await expect.poll(() => editorText(page)).toBe('Title\n\n> - [ ] text');
 });
 
-test('Insert: link, footnote, table, callout, rule, code and math blocks (9.1, 9.2)', async ({
+test('Insert: link, footnote, table, callout, rule, code and math blocks (PLAN 4.18, 4.19)', async ({
   page,
 }) => {
   await note(page, 'Text', 4);
@@ -287,7 +291,7 @@ test('Insert: link, footnote, table, callout, rule, code and math blocks (9.1, 9
   await expect.poll(() => editorText(page)).toBe('[see]()');
 });
 
-test('Delete checked items runs from the menu (9.1, 8.2)', async ({ page }) => {
+test('Delete checked items runs from the menu (PLAN 4.18, 4.20)', async ({ page }) => {
   await note(page, '- [ ] a\n- [x] b', 0);
   await expect(page.getByTestId('delete-checked')).toBeEnabled();
   await rightClickAt(page, 3);

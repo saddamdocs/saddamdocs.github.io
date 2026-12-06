@@ -1,5 +1,5 @@
 /**
- * The note's title above its text (PLAN-ADDENDUM-1 8.6, request C9): the note's name, drawn like a
+ * The note's title above its text (PLAN 4.21, request C9): the note's name, drawn like a
  * level-1 heading, aligned with the text column, scrolling with the note, in live preview and in
  * source mode. It is not part of the note: not in the Markdown, the word count, the search, the
  * undo history or Ctrl+A's selection.
@@ -279,7 +279,7 @@ export function noteTitleName(state: EditorState): string | null {
 
 /**
  * Puts the keyboard focus in the title's field, all of its text selected: a new note's name is
- * typed there (addendum 8.6, "New notes").
+ * typed there (PLAN 4.21, "New notes").
  *
  * @param view - The note's editor.
  * @returns Whether the title is shown and took the focus.

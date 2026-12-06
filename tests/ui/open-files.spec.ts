@@ -1,5 +1,5 @@
 /**
- * M10f UI tests of `.md` files opened from the computer (PLAN-ADDENDUM-1 10, as Felipe changed it
+ * M10f UI tests of `.md` files opened from the computer (PLAN 4.23, as Felipe changed it
  * at the M10f gate): a file opens as itself, outside the vault, and changes are saved to it, in its
  * own line endings; the sidebar lists it under "Outside the vault" while its tab is open; the same
  * file again shows its tab; "Make a copy in the vault" turns the tab into a note of "Opened files";

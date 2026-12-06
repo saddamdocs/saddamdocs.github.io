@@ -40,7 +40,7 @@ export const probe = {
   back: 'Back',
 } as const;
 
-/** Texts of `.md` files opened from the computer, outside the vault (PLAN-ADDENDUM-1 10). */
+/** Texts of `.md` files opened from the computer, outside the vault (PLAN 4.23). */
 export const openedFiles = {
   /** The sidebar's heading over them, drawn in capitals like the vault's. */
   sidebarTitle: 'Outside the vault',
@@ -107,7 +107,7 @@ export const sidebar = {
   outlineEmpty: 'This note has no headings.',
   emptyVault: 'No notes yet. Create one with the first button above.',
   resize: 'Resize the sidebar',
-  /** PLAN-ADDENDUM-1 8.3: the sidebar collapses to a bar. */
+  /** PLAN 4.22: the sidebar collapses to a bar. */
   collapse: 'Collapse sidebar (Ctrl+\\)',
   expand: 'Show sidebar (Ctrl+\\)',
   expandLabel: 'Expand sidebar',
@@ -189,7 +189,7 @@ export const tabs = {
   moveToRight: 'Move to the right pane',
   textColor: 'Text colour (Alt+T)',
   textColorNoSelection: 'Text colour (Alt+T): select some text first',
-  /** PLAN-ADDENDUM-1 8.2: the button's name, and its tooltip with the count. */
+  /** PLAN 4.20: the button's name, and its tooltip with the count. */
   deleteChecked: 'Delete checked items',
   deleteCheckedCount: (n: number): string => `Delete checked items (${String(n)})`,
   deleteCheckedNone: 'Delete checked items: this note has none',
@@ -201,9 +201,9 @@ export const tabs = {
     `Nothing deleted: ${String(n)} checked ${n === 1 ? 'item has' : 'items have'} unchecked items under ${n === 1 ? 'it' : 'them'}`,
   undoStale: 'The note has changed since; Ctrl+Z or History can bring the items back.',
   snapshotFailed: 'Nothing deleted: the note could not be kept in History first.',
-  /** A table could not be sorted (PLAN-ADDENDUM-1 9.2): History comes first. */
+  /** A table could not be sorted (PLAN 4.19): History comes first. */
   snapshotFailedEdit: 'Nothing changed: the note could not be kept in History first.',
-  /** Addendum 8.5: the list of a pane's tabs when not all fit. */
+  /** PLAN 4.6: the list of a pane's tabs when not all fit. */
   allTabs: 'All tabs',
   exportPdf: 'Export to PDF',
   leftPane: 'Left pane',
@@ -211,7 +211,7 @@ export const tabs = {
   divider: 'Resize the panes',
 } as const;
 
-/** Texts of the note's title above its text (PLAN-ADDENDUM-1 8.6). */
+/** Texts of the note's title above its text (PLAN 4.21). */
 export const noteTitleText = {
   label: 'Note title',
 } as const;
@@ -237,13 +237,13 @@ export const textColor = {
   nothingColoured: 'The selection has no text that can be coloured.',
 } as const;
 
-/** Callouts (PLAN-ADDENDUM-1 7.1). */
+/** Callouts (PLAN 4.17). */
 export const calloutText = {
   /** The title a new callout starts with, selected so typing replaces it. */
   placeholderTitle: 'Title',
 } as const;
 
-/** The right-click menu in notes (PLAN-ADDENDUM-1 9.1, 9.2; DECISIONS A1 item 4). */
+/** The right-click menu in notes (PLAN 4.18, 4.19; DECISIONS A1 item 4). */
 export const menuText = {
   format: 'Format',
   paragraph: 'Paragraph',
@@ -298,7 +298,7 @@ export const menuText = {
   label: 'Note menu',
 } as const;
 
-/** Tables (PLAN-ADDENDUM-1 9.2). */
+/** Tables (PLAN 4.19). */
 export const tableText = {
   /** The header cells of a table made by Insert ▸ Table. */
   column: (n: number): string => `Column ${String(n)}`,

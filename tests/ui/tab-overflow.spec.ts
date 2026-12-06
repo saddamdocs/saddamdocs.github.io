@@ -1,5 +1,5 @@
 /**
- * M10d UI tests of many tabs (PLAN-ADDENDUM-1 8.5): with 25 notes open in a 900 px pane, tabs
+ * M10d UI tests of many tabs (PLAN 4.6): with 25 notes open in a 900 px pane, tabs
  * shrink to their minimum and the row scrolls; the active tab's box always lies inside the row,
  * also while Alt+PageDown steps through all 25; the wheel scrolls the row; the "All tabs" list
  * activates a hidden tab; and closing tabs until all fit removes its button. The new-tab button and
@@ -51,7 +51,7 @@ async function manyTabs(page: Page): Promise<void> {
   expect(Math.abs(pane - 900)).toBeLessThanOrEqual(1);
 }
 
-test('the active tab stays visible among 25, also stepping with Alt+PageDown (8.5)', async ({
+test('the active tab stays visible among 25, also stepping with Alt+PageDown (PLAN 4.6)', async ({
   page,
 }) => {
   await manyTabs(page);
@@ -72,7 +72,9 @@ test('the active tab stays visible among 25, also stepping with Alt+PageDown (8.
   }
 });
 
-test('the wheel scrolls the row, and "All tabs" activates a hidden tab (8.5)', async ({ page }) => {
+test('the wheel scrolls the row, and "All tabs" activates a hidden tab (PLAN 4.6)', async ({
+  page,
+}) => {
   await manyTabs(page);
   const row = page.getByRole('tablist');
   const box = await row.boundingBox();
@@ -98,7 +100,7 @@ test('the wheel scrolls the row, and "All tabs" activates a hidden tab (8.5)', a
   await expect.poll(() => activeInside(page)).toBe(true);
 });
 
-test('closing tabs until all fit removes "All tabs" (8.5)', async ({ page }) => {
+test('closing tabs until all fit removes "All tabs" (PLAN 4.6)', async ({ page }) => {
   await manyTabs(page);
   await expect(page.getByTestId('all-tabs')).toBeVisible();
   await page.locator('.cm-content').click();

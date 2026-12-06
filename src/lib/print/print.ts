@@ -36,7 +36,7 @@ export const PRINTING_CLASS = 'printing';
 export interface PrintSource {
   /** The note's name: the document title, so the PDF's name. */
   readonly name: string;
-  /** Print the name first, as a level-1 heading ("Show note title", PLAN-ADDENDUM-1 8.6). */
+  /** Print the name first, as a level-1 heading ("Show note title", PLAN 4.21). */
   readonly showTitle: boolean;
   /** The note's text. */
   readonly text: string;

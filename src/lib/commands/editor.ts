@@ -1,6 +1,6 @@
 /**
- * The commands of the right-click menu in notes (PLAN-ADDENDUM-1 9.1, 9.2), as entries of the one
- * list of commands (8.1, `commands/registry.ts`): Format, Highlight, Paragraph, Insert and the
+ * The commands of the right-click menu in notes (PLAN 4.18, 4.19), as entries of the one
+ * list of commands (PLAN 4.18, `commands/registry.ts`): Format, Highlight, Paragraph, Insert and the
  * table items. Each acts on the note of its pane through a pure transform (`editor/format.ts`,
  * `editor/color.ts`, `editor/tables.ts`, `editor/typing.ts`, `editor/insertCallout.ts`) and is one
  * undo step.
@@ -211,7 +211,7 @@ function menuTable(c: CommandContext): {
   return { view, table, span, cell: target.cell };
 }
 
-/** A table command (9.2). Sorting takes a History snapshot first (section 3). */
+/** A table command (PLAN 4.19). Sorting takes a History snapshot first (PLAN 4.3). */
 function tableCommand(operation: TableOperation): Command {
   const label = TABLE_OPERATIONS[operation];
   const align = operation.startsWith('align-') ? operation.slice('align-'.length) : null;

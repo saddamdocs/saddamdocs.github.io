@@ -134,7 +134,7 @@ describe('Enter (PLAN 4.2)', () => {
   it('moves an empty nested item out one level', () => {
     expect(run(continueMarkup, '- one\n\t- ‸')).toBe('- one\n- ‸');
   });
-  it('continues a callout from its title line and from its body (PLAN-ADDENDUM-1 7.1)', () => {
+  it('continues a callout from its title line and from its body (PLAN 4.17)', () => {
     expect(run(continueMarkup, '> [!NOTE] Title‸')).toBe('> [!NOTE] Title\n> ‸');
     expect(run(continueMarkup, '> [!NOTE] Title\n> Body‸')).toBe('> [!NOTE] Title\n> Body\n> ‸');
   });

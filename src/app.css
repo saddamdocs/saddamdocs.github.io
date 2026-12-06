@@ -7,9 +7,9 @@
 :root {
   /* PLAN 4.9: no dark theme, and no dark styling may leak into scrollbars or form controls. */
   color-scheme: light;
-  /* PLAN-ADDENDUM-1 8.3: the collapsed sidebar. */
+  /* PLAN 4.22: the collapsed sidebar. */
   --sidebar-bar-width: 36px;
-  /* Addendum 8.4: tree rows, one step smaller than the 14 px of the rest of the sidebar. */
+  /* PLAN 4.22: tree rows, one step smaller than the 14 px of the rest of the sidebar. */
   --tree-font-size: 13px;
   --tree-row-height: 26px;
 }

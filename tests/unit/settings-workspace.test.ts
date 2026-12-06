@@ -49,7 +49,7 @@ describe('settings (PLAN 4.9, 4.13)', () => {
     });
   });
 
-  it('"Strike through checked items" is off by default and survives a rewrite (PLAN-ADDENDUM-1 6.3)', () => {
+  it('"Strike through checked items" is off by default and survives a rewrite (PLAN 4.2)', () => {
     // A settings item written by v0.6.0, which does not know the key, reads as off.
     expect(parseSettings(JSON.stringify({ fontSize: 18 })).settings.strikeCheckedItems).toBe(false);
     expect(
@@ -65,7 +65,7 @@ describe('settings (PLAN 4.9, 4.13)', () => {
     });
   });
 
-  it('"Show note title" is on by default and survives a rewrite (PLAN-ADDENDUM-1 8.6)', () => {
+  it('"Show note title" is on by default and survives a rewrite (PLAN 4.21)', () => {
     // A settings item written by v0.6.0, which does not know the key, reads as on.
     expect(parseSettings(JSON.stringify({ fontSize: 18 })).settings.showNoteTitle).toBe(true);
     expect(parseSettings(JSON.stringify({ showNoteTitle: 'no' })).settings.showNoteTitle).toBe(

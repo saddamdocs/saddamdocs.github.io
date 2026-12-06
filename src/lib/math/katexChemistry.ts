@@ -1,5 +1,5 @@
 /**
- * KaTeX with its mhchem extension (PLAN-ADDENDUM-1 7.2, request C12): `\ce{…}` for chemical
+ * KaTeX with its mhchem extension (PLAN 4.10, request C12): `\ce{…}` for chemical
  * formulas and equations, `\pu{…}` for physical units, in inline and block math, on screen and in
  * print. The extension registers its macros on the `katex` module it imports, which is the same
  * file (`katex/dist/katex.mjs`) this module exports, so every render through `math/katex.ts` has

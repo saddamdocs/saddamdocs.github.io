@@ -1,6 +1,6 @@
 # Baseline changes
 
-Every golden file, parity reading or screenshot baseline changed on purpose gets one line here: what changed, why, and the section of the plan that asked for it (PLAN-ADDENDUM-1 4.4). The change itself is in its own commit.
+Every golden file, parity reading or screenshot baseline changed on purpose gets one line here: what changed, why, and the section of the plan that asked for it (PLAN 8, "Baselines"). The change itself is in its own commit.
 
 | Milestone | Baseline | What changed | Why |
 | --- | --- | --- | --- |

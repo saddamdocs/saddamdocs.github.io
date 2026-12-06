@@ -14,7 +14,7 @@
  * `drawSelection` stays in the editor for its cursor and for hiding the native selection; its own
  * selection layer is hidden by `selectionTheme`. The rectangles keep the class
  * `cm-selectionBackground`, so the colour rule of `setup.ts` and PLAN 6.1's translucent
- * backgrounds (A1 6.1) work unchanged.
+ * backgrounds (PLAN 4.9) work unchanged.
  *
  * The arithmetic (rows, their heights, the boxes) is pure and unit-tested
  * (`tests/unit/selection.test.ts`); the layer only measures the DOM in CodeMirror's measure phase.
@@ -246,7 +246,7 @@ function selectionMarkers(view: EditorView): RectangleMarker[] {
   const walk = (parent: Element): boolean => {
     for (const child of parent.children) {
       if (!(child instanceof HTMLElement) || child.classList.contains('cm-gap')) continue;
-      // The note's title is not part of the note: never drawn as selected (PLAN-ADDENDUM-1 8.6).
+      // The note's title is not part of the note: never drawn as selected (PLAN 4.21).
       if (child.classList.contains('cm-note-title')) continue;
       const start = view.posAtDOM(child, 0);
       if (start > last) return false;

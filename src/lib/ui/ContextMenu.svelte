@@ -1,7 +1,7 @@
 <!--
   @component
   The app's own right-click menu (PLAN 5.10, "Context menus"), used on the tree, the tabs and the
-  Trash, as the tab bar's "All tabs" list (PLAN-ADDENDUM-1 8.5), and in notes (9.1, 9.2).
+  Trash, as the tab bar's "All tabs" list (PLAN 4.6), and in notes (PLAN 4.18, 4.19).
 
   It opens at the pointer and stays inside the window, opening upwards or to the left when there is
   no room. An entry may open a submenu (▸), which opens beside it, again inside the window. Entries
@@ -100,7 +100,7 @@
     return () => clearTimeout(hoverTimer);
   });
 
-  // PLAN-ADDENDUM-1 9.1: scrolling anywhere closes the menu (capture: scroll events do not bubble).
+  // PLAN 4.18: scrolling anywhere closes the menu (capture: scroll events do not bubble).
   $effect(() => {
     const onScroll = (): void => onClose();
     window.addEventListener('scroll', onScroll, true);

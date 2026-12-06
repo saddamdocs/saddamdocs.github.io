@@ -57,7 +57,7 @@ export type ThemeVariable =
  * A complete theme: one colour per variable, as `#RRGGBB`, and the weight of keywords in code
  * (PLAN 4.9, "Code colours": bold in Solarized Light only). The backgrounds drawn inside notes,
  * `panel-note`, `highlight-note` and the callouts' `-bg`, are `#RRGGBBAA`: translucent, so the selection, which
- * CodeMirror draws behind the text, shows through them (PLAN-ADDENDUM-1 6.1). Over `--paper` each
+ * CodeMirror draws behind the text, shows through them (PLAN 4.9). Over `--paper` each
  * looks like its opaque twin (`panel`, `highlight`) within one unit per channel.
  */
 export type Theme = Readonly<Record<ThemeVariable, string>> & {
@@ -96,8 +96,8 @@ export const SOLARIZED_LIGHT: Theme = {
    */
   'text-faint': '#B5BCB6',
   /**
-   * The text of checked tasks (PLAN-ADDENDUM-1 6.3): the icon's dark green with 40% paper, 3.6:1 on
-   * paper. A deliberate exception to 4.5:1, approved by Felipe (addendum 1.3).
+   * The text of checked tasks (PLAN 4.2): the icon's dark green with 40% paper, 3.6:1 on
+   * paper. A deliberate exception to 4.5:1, approved by Felipe (PLAN 12).
    */
   'text-done': '#778680',
   /** Fills: primary buttons, checked task boxes, the snackbar, tooltips, the calendar's header row. */
@@ -121,7 +121,7 @@ export const SOLARIZED_LIGHT: Theme = {
   /** `==highlighted==` text and search matches inside notes: the gold `#E0A43A` at 40%. */
   'highlight-note': '#E0A43A66',
   /**
-   * Callouts (PLAN-ADDENDUM-1 7.1, DECISIONS A1 item 5): a bar, a bold title and a translucent
+   * Callouts (PLAN 4.17, DECISIONS A1 item 5): a bar, a bold title and a translucent
    * tint per family. Note takes Solarized's blue, the title darkened to `#1A6699` (Felipe's choice
    * at the M10a gate); its tint is the blue at 10%, `#E7EEF0` over paper.
    */
@@ -177,7 +177,7 @@ export const TAMANDUA_LIGHT: Theme = {
   'text-muted': '#596270',
   /** The calendar's days of neighbouring months: 1.8:1 on paper, as in Solarized Light. */
   'text-faint': '#B9BFC7',
-  /** Checked tasks: 3.8:1 on paper (PLAN-ADDENDUM-1 6.3). */
+  /** Checked tasks: 3.8:1 on paper (PLAN 4.2). */
   'text-done': '#7A828E',
   /** Fills: primary buttons, the snackbar, tooltips, the calendar's header row. A deep navy. */
   dark: '#14213D',
@@ -288,10 +288,10 @@ export const TEXT_COLORS: readonly { readonly id: TextColorId; readonly hex: str
 export type HighlightColorId = 'gold' | 'green' | 'yellow' | 'red';
 
 /**
- * The highlight colours (PLAN-ADDENDUM-1 9.1, DECISIONS A1 item 6). `stored` is the colour as it
+ * The highlight colours (PLAN 4.18, DECISIONS A1 item 6). `stored` is the colour as it
  * looks over Solarized Light's page (Tamanduá Light's until the M10f gate), written into the note (gold is `==text==` instead, and its
  * stored value is `--highlight`'s); `drawn` is its translucent form, which the editor draws so a
- * selection shows through it (6.1). Every text colour of the contrast test keeps 4.5:1 on all four.
+ * selection shows through it (PLAN 4.9). Every text colour of the contrast test keeps 4.5:1 on all four.
  * They are stored in notes as they are and do not follow the theme.
  */
 export const HIGHLIGHT_COLORS: readonly {

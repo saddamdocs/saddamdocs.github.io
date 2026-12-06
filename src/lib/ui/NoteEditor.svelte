@@ -11,7 +11,7 @@
   the next editor of that tab starts from it (PLAN 4.2). It first waits for the previous editor of
   the note to finish saving, so it never reads a text older than what that editor held.
 
-  A file outside the vault (PLAN-ADDENDUM-1 10, M10f gate) is read from and saved to the file
+  A file outside the vault (PLAN 4.23, M10f gate) is read from and saved to the file
   itself (`session.readText`, `session.textStore`); it keeps no snapshots, shows no vault images,
   takes no pasted images and keeps its name.
 
@@ -61,12 +61,12 @@
     if (editorView !== null) setEditorMode(editorView, mode);
   });
 
-  /** The name the title shows: the note's, or null while "Show note title" is off (8.6). */
+  /** The name the title shows: the note's, or null while "Show note title" is off (PLAN 4.21). */
   let titleName = $derived(
     session.settings.showNoteTitle ? session.itemName(tab.itemId) || null : null,
   );
 
-  // PLAN-ADDENDUM-1 8.6: a rename (here, in the tree or on another device) or the setting reaches
+  // PLAN 4.21: a rename (here, in the tree or on another device) or the setting reaches
   // the title at once; the title keeps what is typed in it while it has the focus.
   $effect(() => {
     const name = titleName;
@@ -137,7 +137,7 @@
               if (closed) return;
               session.setNoteStatus(itemId, {
                 words: countWords(current()),
-                // PLAN-ADDENDUM-1 8.2: the "Delete checked items" button follows.
+                // PLAN 4.20: the "Delete checked items" button follows.
                 checked: view === null ? 0 : countCheckedTasks(view.state),
               });
             }, WORD_COUNT_DELAY_MS);
@@ -166,7 +166,7 @@
             session.notify(openedText.noImages);
             return Promise.resolve(null);
           }),
-          // PLAN-ADDENDUM-1 9.1: Tamanduá's right-click menu; Shift+right-click keeps the browser's.
+          // PLAN 4.18: Tamanduá's right-click menu; Shift+right-click keeps the browser's.
           editorContextMenu((target) => session.openEditorMenu(itemId, paneIndex, target)),
           noteTitle(
             {
@@ -195,7 +195,7 @@
           session.setNoteStatus(itemId, { checked: countCheckedTasks(view.state) });
       }, WORD_COUNT_DELAY_MS);
       // Only the focused pane's editor takes the focus; a note just created has its name field
-      // focused in the tree, so the focus stays there, or in its title (addendum 8.6).
+      // focused in the tree, so the focus stays there, or in its title (PLAN 4.21).
       if (session.titleFocus === itemId) {
         session.titleFocus = null;
         if (!focusNoteTitle(view)) view.focus();

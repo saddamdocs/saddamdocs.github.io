@@ -4,12 +4,12 @@
  * - Contrast: in both themes, every text colour on every light background, plus `--on-dark` and
  *   `--accent` on `--dark`, and `--dark` on `--accent`, reaches WCAG AA (4.5:1). (Until the M10f
  *   gate only the cream theme did; the old Solarized Light it was not held to it is gone.)
- * - The translucent backgrounds inside notes (PLAN-ADDENDUM-1 6.1) look like their opaque twins
+ * - The translucent backgrounds inside notes (PLAN 4.9) look like their opaque twins
  *   over the page, within one unit per channel, in both themes; and text keeps its contrast on
  *   them, over the page and over the selection.
- * - Checked tasks' `--text-done` (addendum 6.3) reaches 3:1 on the page and on the translucent
+ * - Checked tasks' `--text-done` (PLAN 4.2) reaches 3:1 on the page and on the translucent
  *   code background, a deliberate exception to 4.5:1; highlights are left out (Felipe, M10a gate).
- * - Callouts (addendum 7.1): in Solarized Light each family's tint over the page is the swatches'
+ * - Callouts (PLAN 4.17): in Solarized Light each family's tint over the page is the swatches'
  *   colour; in both themes body, muted and title text keep their contrast on it, over the page and
  *   over the selection.
  * - Stored theme ids from before the M10f gate read as the theme each now means.
@@ -98,7 +98,7 @@ const NOTE_BACKGROUNDS: [ThemeVariable, ThemeVariable][] = [
   ['highlight-note', 'highlight'],
 ];
 
-/** Text that must keep 4.5:1 while selected; the rest of `TEXTS` keeps 3:1 (addendum 6.1). */
+/** Text that must keep 4.5:1 while selected; the rest of `TEXTS` keeps 3:1 (PLAN 4.9). */
 const STRONG_TEXTS: ThemeVariable[] = [
   'text',
   'heading',
@@ -129,7 +129,7 @@ describe('contrast formula', () => {
   });
 });
 
-describe('translucent backgrounds inside notes (PLAN-ADDENDUM-1 6.1)', () => {
+describe('translucent backgrounds inside notes (PLAN 4.9)', () => {
   it.each(BOTH)('look like their opaque twins over the page in %s', (_, theme) => {
     for (const [note, opaque] of NOTE_BACKGROUNDS) {
       const seen = channels(over(theme[note], theme.paper));
@@ -152,7 +152,7 @@ describe('translucent backgrounds inside notes (PLAN-ADDENDUM-1 6.1)', () => {
   });
 });
 
-describe('checked tasks (PLAN-ADDENDUM-1 6.3, a deliberate exception)', () => {
+describe('checked tasks (PLAN 4.2, a deliberate exception)', () => {
   it.each(BOTH)(
     'reach 3:1 on the page and on code inside notes, lighter than muted text, in %s',
     (_, t) => {
@@ -161,12 +161,12 @@ describe('checked tasks (PLAN-ADDENDUM-1 6.3, a deliberate exception)', () => {
       expect(contrast(t['text-done'], t.paper)).toBeLessThan(contrast(t['text-muted'], t.paper));
     },
   );
-  it('are 3.6:1 in Solarized Light, as approved (addendum 1.3)', () => {
+  it('are 3.6:1 in Solarized Light, as approved (PLAN 12)', () => {
     expect(contrast(SOLARIZED_LIGHT['text-done'], SOLARIZED_LIGHT.paper)).toBeCloseTo(3.6, 1);
   });
 });
 
-describe('callouts (PLAN-ADDENDUM-1 7.1, DECISIONS A1 item 5)', () => {
+describe('callouts (PLAN 4.17, DECISIONS A1 item 5)', () => {
   const families = ['note', 'warning', 'quote'] as const;
   const t = SOLARIZED_LIGHT;
   const bg = (f: (typeof families)[number]): ThemeVariable => `callout-${f}-bg`;
@@ -228,7 +228,7 @@ describe('the two themes (PLAN 4.9)', () => {
     for (const theme of [TAMANDUA_LIGHT, SOLARIZED_LIGHT]) {
       for (const [name, value] of Object.entries(theme)) {
         if (name.endsWith('-weight')) continue;
-        // Backgrounds inside notes carry an alpha (PLAN-ADDENDUM-1 6.1, 7.1).
+        // Backgrounds inside notes carry an alpha (PLAN 4.9, 4.17).
         expect(value, name).toMatch(
           /-(note|bg)$/.test(name) ? /^#[0-9A-Fa-f]{8}$/ : /^#[0-9A-Fa-f]{6}$/,
         );

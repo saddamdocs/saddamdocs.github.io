@@ -7,7 +7,7 @@
  * bullet and numbered lists with their hanging indent, tasks, quotes, callout titles (their boxes
  * come from `calloutBoxes.ts`), code-block lines and fences,
  * horizontal rules, escapes, footnotes (drawn `[1]`, the caret hidden), raw HTML, the colour span (PLAN 4.14), the coloured
- * highlight (PLAN-ADDENDUM-1 9.1), front matter,
+ * highlight (PLAN 4.18), front matter,
  * code-block labels, inline math
  * (a KaTeX widget, PLAN 4.10) and the source lines of a block formula being edited.
  * Images, rendered tables and drawn block formulas come from `blocks.ts`.
@@ -320,7 +320,7 @@ function listMark(c: Collector, mark: SyntaxNode): void {
       return;
     }
     // The bullet of a task is hidden; the checkbox (1em) takes its place, and the space after it
-    // is `--task-gap` wide whatever its columns (PLAN-ADDENDUM-1 6.2).
+    // is `--task-gap` wide whatever its columns (PLAN 4.2).
     c.hide(mark.from, taskMarker.from);
     c.widget(
       taskMarker.from,
@@ -405,7 +405,7 @@ function blockquote(c: Collector, node: SyntaxNode): void {
 }
 
 /**
- * A callout's first line (PLAN-ADDENDUM-1 7.1): the title in bold, in its family's colour. Off
+ * A callout's first line (PLAN 4.17): the title in bold, in its family's colour. Off
  * the cursor's line `[!type]` and its fold sign are hidden, and with no title written the type's
  * name stands in their place; on it, the raw `> [!type]` shows, muted.
  */
@@ -495,8 +495,8 @@ function colorSpan(c: Collector, node: SyntaxNode): void {
 }
 
 /**
- * The coloured highlight (PLAN-ADDENDUM-1 9.1, DECISIONS A1 item 6): the text on its background,
- * drawn translucent so a selection shows through (6.1), the tags hidden while untouched. The colour
+ * The coloured highlight (PLAN 4.18, DECISIONS A1 item 6): the text on its background,
+ * drawn translucent so a selection shows through (PLAN 4.9), the tags hidden while untouched. The colour
  * comes only from the parser's validated six-digit hex value.
  */
 function markSpan(c: Collector, node: SyntaxNode): void {
