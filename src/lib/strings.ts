@@ -8,6 +8,7 @@
 export const updates = {
   ready: 'A new version is ready',
   reload: 'Reload',
+  saveSlow: 'Still saving your notes. Reload again in a moment',
   offlineReady: 'Tamanduá is ready to work offline',
   registerFailed: 'Offline support could not start: ',
 } as const;

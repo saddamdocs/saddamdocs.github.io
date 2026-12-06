@@ -21,7 +21,7 @@
   import type { VaultDb } from './lib/store/db.ts';
   import { logEvent } from './lib/store/log.ts';
   import { screens as t, screens, syncText, updates as u } from './lib/strings.ts';
-  import { startUpdates } from './lib/updates.ts';
+  import { reloadForUpdate, startUpdates } from './lib/updates.ts';
   import Screen from './lib/ui/Screen.svelte';
   import Shell from './lib/ui/Shell.svelte';
   import Snackbar from './lib/ui/Snackbar.svelte';
@@ -121,22 +121,23 @@
     }
   }
 
+  /** "Reload" on a new version: saves, lets it take over, reloads (PLAN 4.16, `updates.ts`). */
+  const reloadAction = {
+    label: u.reload,
+    run: () => {
+      notices.dismiss();
+      const session = phase.kind === 'ready' ? phase.session : null;
+      void reloadForUpdate({
+        save: () => session?.saves.flushAll() ?? Promise.resolve(),
+        activate: () => reloadToUpdate(),
+        db: session?.vault.db ?? null,
+        onSaveSlow: () => notices.notify(u.saveSlow, reloadAction, 'sticky'),
+      }).catch((error: unknown) => console.error(error));
+    },
+  };
+
   const reloadToUpdate = startUpdates({
-    onNeedRefresh: () =>
-      notices.notifyWhenFree(
-        u.ready,
-        {
-          label: u.reload,
-          run: () => {
-            notices.dismiss();
-            // PLAN 4.16: Reload saves everything first.
-            const save =
-              phase.kind === 'ready' ? phase.session.saves.flushAll() : Promise.resolve();
-            void save.then(() => reloadToUpdate()).catch((error: unknown) => console.error(error));
-          },
-        },
-        'sticky',
-      ),
+    onNeedRefresh: () => notices.notifyWhenFree(u.ready, reloadAction, 'sticky'),
     onOfflineReady: () => notices.notifyWhenFree(u.offlineReady),
     onError: (error) => notices.notifyWhenFree(u.registerFailed + String(error)),
   });
