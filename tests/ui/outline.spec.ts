@@ -56,6 +56,12 @@ test('the table of contents lists the headings, indented, and goes to one', asyn
   );
   // One step per level of nesting; #### right under ## is one step in.
   expect(pads).toEqual([8, 24, 40, 24, 40]);
+  // More room above a higher level (Felipe, M10f gate round 2).
+  const gaps = await page
+    .getByTestId('outline')
+    .locator('li')
+    .evaluateAll((items) => items.map((li) => Number.parseFloat(getComputedStyle(li).marginTop)));
+  expect(gaps).toEqual([0, 4, 0, 4, 0]);
   await gateShot(page, 'm10f-outline', 'shell');
 
   await rows.filter({ hasText: 'On the road' }).click();

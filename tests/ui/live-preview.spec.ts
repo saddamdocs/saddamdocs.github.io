@@ -313,8 +313,8 @@ async function openKitchenSink(page: Page): Promise<void> {
 }
 
 for (const [name, theme] of [
-  ['tamandua-light', TAMANDUA_LIGHT],
-  ['solarized-light', SOLARIZED_LIGHT],
+  ['solarized', SOLARIZED_LIGHT],
+  ['tamandua', TAMANDUA_LIGHT],
 ] as const) {
   test(`kitchen-sink screenshot in ${name} (PLAN 6.1)`, async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 2300 });

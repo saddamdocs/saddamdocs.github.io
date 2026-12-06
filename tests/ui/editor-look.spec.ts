@@ -182,14 +182,14 @@ test('checked items are lighter, and "Strike through checked items" strikes them
   await setText(page, text);
   await setCursor(page, text.length);
   const done = page.locator('.cm-lp-task-done').first();
-  const doneColour = `rgb(${channels(TAMANDUA_LIGHT['text-done']).join(', ')})`;
+  const doneColour = `rgb(${channels(SOLARIZED_LIGHT['text-done']).join(', ')})`;
   await expect(done).toHaveCSS('color', doneColour);
   await expect(done.locator('.cm-lp-strong')).toHaveCSS('color', doneColour);
   await expect(done.locator('.cm-lp-link')).toHaveCSS('color', doneColour);
   await expect(done).toHaveCSS('text-decoration-line', 'none');
   // The unchecked item under it keeps the text colour.
   const open = page.locator('.cm-line', { hasText: 'open under it' });
-  await expect(open).toHaveCSS('color', `rgb(${channels(TAMANDUA_LIGHT.text).join(', ')})`);
+  await expect(open).toHaveCSS('color', `rgb(${channels(SOLARIZED_LIGHT.text).join(', ')})`);
   await expect(page.locator('.cm-lp-task-done')).toHaveCount(1);
   await gateShot(page, 'm10b-checked');
 
@@ -227,8 +227,8 @@ test('checked items are lighter, and "Strike through checked items" strikes them
   );
   expect(printed).toEqual([
     `done ${doneColour} line-through`,
-    `open rgb(${channels(TAMANDUA_LIGHT.text).join(', ')}) none`,
-    `open rgb(${channels(TAMANDUA_LIGHT.text).join(', ')}) none`,
+    `open rgb(${channels(SOLARIZED_LIGHT.text).join(', ')}) none`,
+    `open rgb(${channels(SOLARIZED_LIGHT.text).join(', ')}) none`,
   ]);
 });
 
@@ -303,11 +303,11 @@ test("a selection covers each line's text, not the width of the column (M10b gat
   const short = lines[0];
   if (short === undefined) throw new Error('no line');
   const y = (short.top + short.bottom) / 2;
-  expectColour(await pixel(page, short.right + 40, y), channels(TAMANDUA_LIGHT.paper), 'page');
+  expectColour(await pixel(page, short.right + 40, y), channels(SOLARIZED_LIGHT.paper), 'page');
   const gap = await coordsAt(page, 1);
   expectColour(
     await pixel(page, (gap?.left ?? 0) + 2, y),
-    channels(TAMANDUA_LIGHT.selection),
+    channels(SOLARIZED_LIGHT.selection),
     'text',
   );
   await gateShot(page, 'm10c-selection-rows');

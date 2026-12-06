@@ -6,10 +6,13 @@
  * this file into index.html and the manifest.
  *
  * Talks to: nothing at import time. `applyTheme()` writes the variables onto an element (the
- * document root at start-up). vite.config.ts imports `TAMANDUA_LIGHT` for the manifest colours.
+ * document root at start-up). vite.config.ts imports `DEFAULT_THEME` for the manifest colours.
  *
- * Tamanduá Light since M0; Solarized Light's values since M4, for the screenshot tests of live
- * preview in both themes (PLAN 7). M8 adds the setting that picks it.
+ * Two themes. At the M10f gate (6 December 2026) Felipe swapped their names: the cream theme built
+ * from the icon, the default since M0, is now "Solarized Light", unchanged; the old Solarized
+ * Light's colours are gone, and "Tamanduá Light" is a new, brighter theme, near-white paper with a
+ * light grey sidebar and blue accents (`docs/reference/Theme_idea.png`). The ids stored in the
+ * settings changed with them, so a device keeps the look it had (`themeIdOf`).
  */
 
 /** The names of the theme variables, without the leading `--`. */
@@ -28,6 +31,8 @@ export type ThemeVariable =
   | 'on-dark'
   | 'accent'
   | 'accent-text'
+  | 'link'
+  | 'check'
   | 'selection'
   | 'highlight'
   | 'panel-note'
@@ -50,7 +55,7 @@ export type ThemeVariable =
 
 /**
  * A complete theme: one colour per variable, as `#RRGGBB`, and the weight of keywords in code
- * (PLAN 4.9, "Code colours": bold in Tamanduá Light only). The backgrounds drawn inside notes,
+ * (PLAN 4.9, "Code colours": bold in Solarized Light only). The backgrounds drawn inside notes,
  * `panel-note`, `highlight-note` and the callouts' `-bg`, are `#RRGGBBAA`: translucent, so the selection, which
  * CodeMirror draws behind the text, shows through them (PLAN-ADDENDUM-1 6.1). Over `--paper` each
  * looks like its opaque twin (`panel`, `highlight`) within one unit per channel.
@@ -59,14 +64,15 @@ export type Theme = Readonly<Record<ThemeVariable, string>> & {
   readonly 'code-keyword-weight': '400' | '700';
 };
 
-/** Identifiers of the themes this version knows. */
-export type ThemeId = 'tamandua-light' | 'solarized-light';
+/** Identifiers of the themes this version knows, as stored in the settings. */
+export type ThemeId = 'solarized' | 'tamandua';
 
 /**
- * Tamanduá Light, the default theme (PLAN 4.9). Built from the icon's colours (Appendix A), the
- * nib gold and one red. The comment on each value says where it is used.
+ * Solarized Light, the default theme (PLAN 4.9; named Tamanduá Light until the M10f gate). Built
+ * from the icon's colours (Appendix A), the nib gold and one red. The comment on each value says
+ * where it is used.
  */
-export const TAMANDUA_LIGHT: Theme = {
+export const SOLARIZED_LIGHT: Theme = {
   /** Editor, dialogs, the active tab. The icon's cream with 75% white. */
   paper: '#FCF9F3',
   /** Sidebar, tab bars, Trash view. Cream with 45% white. */
@@ -102,6 +108,10 @@ export const TAMANDUA_LIGHT: Theme = {
   accent: '#E0A43A',
   /** Gold-coloured text on light backgrounds. Gold with 45% black. */
   'accent-text': '#7B5A20',
+  /** Link text, with the gold underline: the body text. */
+  link: '#1F3A34',
+  /** Checked task boxes and the settings' tick boxes: `--dark`. */
+  check: '#1F3A34',
   /** Selected text. Gold at 35% over paper. */
   selection: '#F2DBB2',
   /** `==highlighted==` text outside notes (print, the probe). Gold at 40% over paper. */
@@ -142,77 +152,117 @@ export const TAMANDUA_LIGHT: Theme = {
 };
 
 /**
- * Solarized Light (PLAN 4.9): the published Solarized palette for the same variables. Hover and
- * border are its base2 mixed with 10% base01 and 25% base1; the gold, the selection and highlight
- * tints and the red are shared with Tamanduá Light.
+ * Tamanduá Light (Felipe, M10f gate): brighter than Solarized Light, after
+ * `docs/reference/Theme_idea.png`. Paper close to white, a sober light grey sidebar, near-black
+ * text, a vivid blue for links, tick boxes, the active tab and the current week, and a deep navy
+ * for buttons, the snackbar and the calendar's header row. Every text colour reaches 4.5:1 on every
+ * light background, as in Solarized Light (`tests/unit/themes.test.ts`).
  */
-export const SOLARIZED_LIGHT: Theme = {
-  /** base3. */
-  paper: '#fdf6e3',
-  /** base2. */
-  sidebar: '#eee8d5',
-  /** base2. */
-  panel: '#eee8d5',
-  /** base2 with 10% base01. */
-  hover: '#DFDCCB',
-  /** base2 with 25% base1. */
-  border: '#D7D6C8',
-  /** base00. */
-  text: '#657b83',
-  /** base01. */
-  heading: '#586e75',
-  /** base1. */
-  'text-muted': '#93a1a1',
-  /** base1 with 50% base3: the calendar's days of neighbouring months, lighter than muted. */
-  'text-faint': '#C8CCC2',
-  /** base1: checked tasks (PLAN-ADDENDUM-1 6.3). */
-  'text-done': '#93a1a1',
-  /** base02. */
-  dark: '#073642',
-  /** base3. */
-  'on-dark': '#fdf6e3',
-  /** The nib gold, shared. */
-  accent: '#E0A43A',
-  /** Gold with 45% black, shared. */
-  'accent-text': '#7B5A20',
-  /** Selected text. */
-  selection: '#F3D9A8',
-  /** `==highlighted==` text. */
-  highlight: '#F1D59F',
-  /** `panel` (base2) inside notes: `#C1BEAB` at 25% over base3. */
-  'panel-note': '#C1BEAB40',
-  /** `highlight` inside notes: the shared gold at 40% over base3. */
-  'highlight-note': '#E0A43A66',
-  /** Callouts: blue, yellow and base1 for bar and title, each at 10% for the tint. */
-  'callout-note-bar': '#268bd2',
-  'callout-note-title': '#268bd2',
-  'callout-note-bg': '#268BD21A',
-  'callout-warning-bar': '#b58900',
-  'callout-warning-title': '#b58900',
-  'callout-warning-bg': '#B589001A',
-  'callout-quote-bar': '#93a1a1',
-  'callout-quote-title': '#93a1a1',
-  'callout-quote-bg': '#93A1A11A',
-  /** Errors, shared. */
-  danger: '#A23B2A',
-  /** Code colours (PLAN 4.9): keywords green. */
-  'code-keyword': '#859900',
+export const TAMANDUA_LIGHT: Theme = {
+  /** Editor, dialogs, the active tab: close to white. */
+  paper: '#FCFCFD',
+  /** Sidebar, tab bars, Trash view: a light grey. */
+  sidebar: '#F3F4F6',
+  /** Status bar, code blocks, inline code. */
+  panel: '#E9EBEE',
+  /** Hovered and selected rows. */
+  hover: '#E1E4E9',
+  /** Dividers, scrollbar thumbs. */
+  border: '#D0D5DC',
+  /** Body text, icons: near-black, 15.4:1 on paper. */
+  text: '#1F2328',
+  /** Headings, bold text. */
+  heading: '#111827',
+  /** Paths, counts, week numbers, code comments: 6.0:1 on paper. */
+  'text-muted': '#596270',
+  /** The calendar's days of neighbouring months: 1.8:1 on paper, as in Solarized Light. */
+  'text-faint': '#B9BFC7',
+  /** Checked tasks: 3.8:1 on paper (PLAN-ADDENDUM-1 6.3). */
+  'text-done': '#7A828E',
+  /** Fills: primary buttons, the snackbar, tooltips, the calendar's header row. A deep navy. */
+  dark: '#14213D',
+  /** Text on `--dark`. */
+  'on-dark': '#FFFFFF',
+  /** The vivid blue: active tab line, selected row bar, current week, link underlines, focus ring. */
+  accent: '#3B8EF0',
+  /** Blue text on light backgrounds: footnotes, the calendar's month, figures. */
+  'accent-text': '#1658C2',
+  /** Link text: the blue text. */
+  link: '#1658C2',
+  /** Checked task boxes and the settings' tick boxes: a blue with a white tick (3.9:1). */
+  check: '#2F7FE8',
+  /** Selected text: the blue at about 25% over paper. */
+  selection: '#D2E4FC',
+  /** `==highlighted==` text outside notes: `highlight-note` over paper. */
+  highlight: '#FEE89C',
+  /** Code blocks, inline code and table headers inside notes: a grey at 15%, `panel` over paper. */
+  'panel-note': '#7D889826',
+  /** `==highlighted==` text and search matches inside notes: a bright yellow at 50%. */
+  'highlight-note': '#FFD43B80',
+  /** Callouts: Note blue, Warning orange, Quote grey, each with a bar, a title and a tint. */
+  'callout-note-bar': '#3B8EF0',
+  'callout-note-title': '#1658C2',
+  'callout-note-bg': '#3B8EF01F',
+  'callout-warning-bar': '#F59E0B',
+  'callout-warning-title': '#9A4A05',
+  'callout-warning-bg': '#F59E0B24',
+  'callout-quote-bar': '#A3ABB7',
+  'callout-quote-title': '#596270',
+  'callout-quote-bg': '#A3ABB724',
+  /** Errors, failed saves. */
+  danger: '#C02626',
+  /** Code colours: keywords red, strings navy, titles violet, types brown, built-ins blue. */
+  'code-keyword': '#AE1C29',
   'code-keyword-weight': '400',
-  /** Strings and numbers cyan. */
-  'code-string': '#2aa198',
-  /** Titles and function names blue. */
-  'code-title': '#268bd2',
-  /** Types and attributes yellow. */
-  'code-type': '#b58900',
-  /** Built-ins red. */
-  'code-builtin': '#dc322f',
+  'code-string': '#0A3069',
+  'code-title': '#6E3CC9',
+  'code-type': '#8A3A00',
+  'code-builtin': '#0550AE',
 };
 
-/** Every theme by id. */
+/** Every theme by id, in the order the settings list them. */
 export const THEMES: Readonly<Record<ThemeId, Theme>> = {
-  'tamandua-light': TAMANDUA_LIGHT,
-  'solarized-light': SOLARIZED_LIGHT,
+  tamandua: TAMANDUA_LIGHT,
+  solarized: SOLARIZED_LIGHT,
 };
+
+/** The theme of a new vault, of the manifest and splash screen, and of printing. */
+export const DEFAULT_THEME_ID: ThemeId = 'solarized';
+
+/** The default theme's colours. */
+export const DEFAULT_THEME: Theme = SOLARIZED_LIGHT;
+
+/**
+ * The ids stored before the M10f gate, and the theme each now means: the cream theme kept its
+ * colours under its new name; the old Solarized Light was replaced by the new Tamanduá Light.
+ */
+const OLD_THEME_IDS: Readonly<Record<string, ThemeId>> = {
+  'tamandua-light': 'solarized',
+  'solarized-light': 'tamandua',
+};
+
+/**
+ * A stored theme id under its name since the M10f gate: an id stored before it becomes the theme
+ * it now means; any other value stays as it is, so a newer version's theme survives (PLAN 5.5).
+ *
+ * @param stored - The setting's value.
+ * @returns The value to keep.
+ */
+export function renamedThemeId(stored: string): string {
+  return OLD_THEME_IDS[stored] ?? stored;
+}
+
+/**
+ * The theme a stored setting names: one of `THEMES`, an id stored before the M10f gate, or the
+ * default for anything else (a newer version's theme, say).
+ *
+ * @param stored - The setting's value.
+ * @returns A theme id this version knows.
+ */
+export function themeIdOf(stored: string): ThemeId {
+  if (stored in THEMES) return stored as ThemeId;
+  return OLD_THEME_IDS[stored] ?? DEFAULT_THEME_ID;
+}
 
 /** The colours of the text colour palette (PLAN 4.14), by the name the palette shows. */
 export type TextColorId =
@@ -220,8 +270,8 @@ export type TextColorId =
 
 /**
  * The text colour palette (PLAN 4.14): the eight Solarized accents, in Solarized's order. They are
- * stored in notes as they are and do not follow the theme. On Tamanduá Light's paper they reach
- * 3.0:1 to 4.4:1, on Solarized Light's 2.9:1 to 4.3:1: enough to mark a few words.
+ * stored in notes as they are and do not follow the theme. On Solarized Light's paper they reach
+ * 3.0:1 to 4.4:1: enough to mark a few words.
  */
 export const TEXT_COLORS: readonly { readonly id: TextColorId; readonly hex: string }[] = [
   { id: 'yellow', hex: '#b58900' },
@@ -239,7 +289,7 @@ export type HighlightColorId = 'gold' | 'green' | 'yellow' | 'red';
 
 /**
  * The highlight colours (PLAN-ADDENDUM-1 9.1, DECISIONS A1 item 6). `stored` is the colour as it
- * looks over Tamanduá Light's page, written into the note (gold is `==text==` instead, and its
+ * looks over Solarized Light's page (Tamanduá Light's until the M10f gate), written into the note (gold is `==text==` instead, and its
  * stored value is `--highlight`'s); `drawn` is its translucent form, which the editor draws so a
  * selection shows through it (6.1). Every text colour of the contrast test keeps 4.5:1 on all four.
  * They are stored in notes as they are and do not follow the theme.

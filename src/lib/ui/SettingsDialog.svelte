@@ -31,7 +31,7 @@
   import { RestFailure } from '../sync/rest.ts';
   import { FONTS, NOTE_FONT_IDS, registerFont } from '../settings/fonts.ts';
   import { DEFAULT_SETTINGS, RANGES } from '../settings/schema.ts';
-  import { THEMES, type ThemeId } from '../settings/themes.ts';
+  import { THEMES, themeIdOf, type ThemeId } from '../settings/themes.ts';
   import KeyReveal from './KeyReveal.svelte';
   import SyncForm from './SyncForm.svelte';
 
@@ -470,14 +470,13 @@
               {@const theme = THEMES[id]}
               <label
                 class="theme"
-                class:chosen={session.settings.theme === id}
+                class:chosen={themeIdOf(session.settings.theme) === id}
                 data-testid={`theme-${id}`}
               >
                 <input
                   type="radio"
                   name="theme"
-                  checked={session.settings.theme === id ||
-                    (id === 'tamandua-light' && !(session.settings.theme in THEMES))}
+                  checked={themeIdOf(session.settings.theme) === id}
                   onchange={() => session.changeSettings({ theme: id })}
                 />
                 <span

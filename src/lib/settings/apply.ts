@@ -4,7 +4,7 @@
  * (`--done-decoration`, PLAN-ADDENDUM-1 6.3, read by the editor and by print), all as CSS
  * variables on the root; and the
  * window's title bar colour (`<meta name="theme-color">`), which the installed app takes from the
- * theme's panel colour, as the manifest does for Tamanduá Light.
+ * theme's panel colour, as the manifest does for the default theme.
  *
  * Talks to: `settings/themes.ts`, `settings/fonts.ts`, the root element's style and the document's
  * theme-colour meta element.
@@ -12,7 +12,7 @@
 
 import { applyFonts } from './fonts.ts';
 import type { Settings } from './schema.ts';
-import { THEMES, TAMANDUA_LIGHT, applyTheme, type ThemeId } from './themes.ts';
+import { THEMES, applyTheme, themeIdOf } from './themes.ts';
 
 /** The widest text column when "Readable line width" is on, in px (PLAN 4.9). */
 const READABLE_WIDTH_PX = 700;
@@ -25,7 +25,7 @@ const READABLE_WIDTH_PX = 700;
  * @returns Nothing.
  */
 export function applyAppearance(settings: Settings, root: HTMLElement): void {
-  const theme = settings.theme in THEMES ? THEMES[settings.theme as ThemeId] : TAMANDUA_LIGHT;
+  const theme = THEMES[themeIdOf(settings.theme)];
   applyTheme(theme, root);
   root.ownerDocument
     .querySelector('meta[name="theme-color"]')

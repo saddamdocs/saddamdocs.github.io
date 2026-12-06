@@ -20,7 +20,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { channelDefinition, isChannelName, type ChannelName } from './src/lib/channel.ts';
 import { contentSecurityPolicy } from './src/lib/csp.ts';
-import { TAMANDUA_LIGHT } from './src/lib/settings/themes.ts';
+import { DEFAULT_THEME } from './src/lib/settings/themes.ts';
 
 /** The local Realtime Database emulator (firebase.json) and its default namespace (PLAN 5.8). */
 const EMULATOR = {
@@ -224,8 +224,8 @@ export default defineConfig(({ mode }) => {
       htmlPlaceholders({
         CSP: csp,
         APP_NAME: def.appName,
-        THEME_COLOR: TAMANDUA_LIGHT.panel,
-        PAPER: TAMANDUA_LIGHT.paper,
+        THEME_COLOR: DEFAULT_THEME.panel,
+        PAPER: DEFAULT_THEME.paper,
       }),
       svelte(),
       VitePWA({
@@ -244,8 +244,8 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           display: 'standalone',
           // PLAN 4.16: the tab bar's cream, so an installed window's title bar blends in.
-          theme_color: TAMANDUA_LIGHT.panel,
-          background_color: TAMANDUA_LIGHT.paper,
+          theme_color: DEFAULT_THEME.panel,
+          background_color: DEFAULT_THEME.paper,
           // PLAN-ADDENDUM-1 10: the installed app offers to open Markdown files (App.svelte takes
           // them from `launchQueue`), and Brave hands a file to the open window rather than
           // opening a second one. Chromium resets the user's permission whenever `file_handlers`
