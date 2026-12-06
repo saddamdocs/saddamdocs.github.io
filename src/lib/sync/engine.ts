@@ -951,7 +951,11 @@ export class SyncEngine {
       // with its base text if it is dirty, or its own text if it is clean, because a clean item's
       // text is the last version it synced.
       baseMeta = item.base ?? (item.dirty ? null : metaOf(item));
-      baseText = item.dirty ? (stored?.baseText ?? null) : storedText;
+      // A dirty item that never synced anywhere (no `base`, as a note made here before connecting,
+      // or a guide note made on both sides with its fixed id, PLAN 7 M11) has no common ancestor:
+      // an empty one makes any disagreement a conflict copy rather than a loss (I5), and equal
+      // texts merge cleanly. With a `base` and no `baseText`, the text did not change here.
+      baseText = item.dirty ? (stored?.baseText ?? (item.base === null ? '' : null)) : storedText;
     } else if (item.rev === 0) {
       // This device never recorded an upload of the item, yet the database has it: its upload
       // reached the database and the page closed before the local commit. Revision 1 is exactly
