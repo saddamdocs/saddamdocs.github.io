@@ -5,7 +5,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { newFolder, newNote, startLocal, treeRow } from '../support/app.ts';
+import { newFolder, newNote, startLocal, trashGuides, treeRow } from '../support/app.ts';
 import { editorText, selection, setCursor, setText } from '../support/editor.ts';
 
 /** The groups of results: note name, folder and match count, as shown. */
@@ -47,6 +47,8 @@ async function layout(page: Page): Promise<string[][]> {
 
 test.beforeEach(async ({ page }) => {
   await startLocal(page);
+  // The counts below are of these notes only.
+  await trashGuides(page);
   await newNote(page, 'Plano de ação');
   await setText(page, '# Plano de ação\n\nRevisar a ação nova.\nNada aqui.\n');
   await newFolder(page, 'ideas');

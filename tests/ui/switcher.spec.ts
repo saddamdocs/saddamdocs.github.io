@@ -5,7 +5,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { newFolder, newNote, startLocal, treeRow } from '../support/app.ts';
+import { newFolder, newNote, startLocal, trashGuides, treeRow } from '../support/app.ts';
 import { editorText, selection, setText } from '../support/editor.ts';
 
 /** The quick switcher's results, as their visible text. */
@@ -30,6 +30,8 @@ async function layout(page: Page): Promise<string[][]> {
 
 test.beforeEach(async ({ page }) => {
   await startLocal(page);
+  // The lists below are of the notes each test makes.
+  await trashGuides(page);
 });
 
 test.describe('quick switcher', () => {

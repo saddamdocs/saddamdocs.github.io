@@ -10,7 +10,7 @@
  */
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { newNote, startLocal, treeRow, typeName } from '../support/app.ts';
+import { GUIDES, newNote, startLocal, treeRow, typeName } from '../support/app.ts';
 import { editorText, setText } from '../support/editor.ts';
 
 /** The names on each pane's tabs, the active tab of each marked with a star. */
@@ -181,7 +181,8 @@ test('Ctrl+O opens the quick switcher, and the app shortcuts wait while it is op
   await expect(page.getByTestId('sidebar')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(switcher).toBeHidden();
-  await expect(page.locator('[role="treeitem"]')).toHaveCount(1);
+  // No note was made behind the dialog: "Only" and the two guide notes.
+  await expect(page.locator('[role="treeitem"]')).toHaveCount(1 + GUIDES.length);
 });
 
 test('Ctrl+F, Ctrl+H and Ctrl+Shift+F, in the editor and outside it; Brave does nothing', async ({

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { unzipSync, zipSync } from 'fflate';
-import { newNote, startLocal, treeRow, treeText } from '../support/app.ts';
+import { GUIDES, newNote, startLocal, trashGuides, treeRow, treeText } from '../support/app.ts';
 import { editorText } from '../support/editor.ts';
 
 const FIXTURE_FOLDER = fileURLToPath(new URL('../fixtures/import/source', import.meta.url));
@@ -49,7 +49,7 @@ test('a folder imports with its structure, a summary, and Undo import', async ({
   await expect(summary).toContainText('doc.pdf: not a Markdown note or a supported image');
   await summary.getByRole('button', { name: 'Close' }).click();
   await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).click();
-  await expect.poll(() => treeText(page)).toEqual(['images', 'Notas', 'README']);
+  await expect.poll(() => treeText(page)).toEqual(['images', 'Notas', 'README', ...GUIDES]);
   await treeRow(page, 'Notas').click();
   await expect.poll(() => treeText(page)).toContain('  empty');
 
@@ -81,6 +81,9 @@ test('R12: export, then import into an empty vault, reproduces everything byte f
   const other = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
   const page2 = await other.newPage();
   await startLocal(page2);
+  // Its own guide notes go to the Trash, which export leaves out; the archive brings the first
+  // vault's guides as ordinary notes.
+  await trashGuides(page2);
   await openData(page2);
   const archive = zipSync(Object.fromEntries(Object.entries(first)));
   await page2.getByTestId('import-files').setInputFiles({
