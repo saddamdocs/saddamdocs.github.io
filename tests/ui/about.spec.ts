@@ -124,7 +124,10 @@ test('Reset app files removes the worker and caches, reloads, and keeps the note
   expect(before.every((n) => n.startsWith('tamandua-next'))).toBe(true);
   await openAbout(page);
   await page.getByTestId('reset-files').click();
+  // The reload itself, not the old page's shell, which stays visible until it starts.
+  const reloaded = page.waitForEvent('load', { timeout: 15_000 });
   await page.getByTestId('confirm').getByRole('button', { name: 'Reset app files' }).click();
+  await reloaded;
   // The page reloads from the network and the note is still there.
   await expect(page.getByTestId('shell')).toBeVisible({ timeout: 15_000 });
   await expect(treeRow(page, 'Fica')).toBeVisible();
