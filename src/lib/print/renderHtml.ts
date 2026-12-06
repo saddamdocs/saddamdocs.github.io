@@ -9,14 +9,14 @@
  *   (`parser/math.ts`), drawn by KaTeX with the editor's options (`math/katex.ts`).
  * - The colour span (PLAN 4.14): the same exact shape, validated the same way
  *   (`parser/colorSpan.ts`); the colour reaches the page only as a checked `#rrggbb`.
- * - The coloured highlight (PLAN-ADDENDUM-1 9.1): `<mark style="background:#rrggbb">`, by the same
+ * - The coloured highlight (PLAN 4.18): `<mark style="background:#rrggbb">`, by the same
  *   rules (`parser/markSpan.ts`), printed in its stored colour, as the PDF's paper is white.
  * - Footnotes: a reference `[^label]` anywhere, a definition paragraph `[^label]: text`
  *   (`parser/footnote.ts`), printed where they stand, as the editor shows them: `[1]`, raised for
  *   a reference, level with the text for a definition.
  * - Task items `- [ ]` and `- [x]` (GFM, as `@lezer/markdown` reads them).
  * - Front matter at the top, printed as a dim monospace block (`parser/frontMatter.ts`).
- * - Callouts (PLAN-ADDENDUM-1 7.1): a box with its title. Here the header is read by the editor's
+ * - Callouts (PLAN 4.17): a box with its title. Here the header is read by the editor's
  *   own function, `livePreview/callouts.ts`, which is pure; a copy would only be a second reading.
  *
  * No markdown-it plugin is used: each rule here is a line-for-line copy of the editor's algorithm,
@@ -351,7 +351,7 @@ function paragraphMarkers(state: StateCore): void {
     if (item?.type === 'list_item_open' && task !== null) {
       const done = task[1] !== ' ';
       paragraph.meta = { ...paragraph.meta, task: done };
-      // The close closes the span that holds the item's own text (PLAN-ADDENDUM-1 6.3).
+      // The close closes the span that holds the item's own text (PLAN 4.2).
       const close = state.tokens[i + 1];
       if (close?.type === 'paragraph_close') close.meta = { ...close.meta, task: done };
       // On the item, not the paragraph, whose tags a tight list hides.
@@ -367,7 +367,7 @@ function isBlank(tokens: readonly Token[]): boolean {
 }
 
 /**
- * Callouts (PLAN-ADDENDUM-1 7.1): a quote whose first paragraph starts on its first line with
+ * Callouts (PLAN 4.17): a quote whose first paragraph starts on its first line with
  * `[!type]`, read by the editor's own `parseCalloutHeader`, becomes
  * `<div class="callout callout-note">`, its first line the title (`<div class="callout-title">`,
  * the type's name when none is written) and the rest of the quote the body. It runs after the
@@ -588,7 +588,7 @@ export function createMarkdown(katex: Katex | null): Markdown {
  * @param text - The note's text.
  * @param katex - KaTeX, loaded; null prints formulas as their source.
  * @param title - The note's name, printed first as a level-1 heading while "Show note title" is
- *   on (PLAN-ADDENDUM-1 8.6); null prints none.
+ *   on (PLAN 4.21); null prints none.
  * @returns The page's HTML: the title, front matter, then the note. Never throws on any text.
  */
 export function renderNote(text: string, katex: Katex | null, title: string | null = null): string {

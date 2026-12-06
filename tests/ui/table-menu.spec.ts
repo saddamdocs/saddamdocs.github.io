@@ -1,5 +1,5 @@
 /**
- * M10e UI tests of the table items of the right-click menu (PLAN-ADDENDUM-1 9.2): every operation
+ * M10e UI tests of the table items of the right-click menu (PLAN 4.19): every operation
  * from a rendered table (the cell under the pointer), from the cell being edited in place (M10e
  * gate) and from the table's source in source mode (the cell under the cursor); the items appear only in a table and are disabled where they do not apply; sorting
  * is one undo step with a History snapshot first.
@@ -223,7 +223,7 @@ for (const [where, openMenu, source] of [
   ['cell being edited (M10e gate)', onEditedCell, false],
   ['table source in source mode', onSource, true],
 ] as const) {
-  test(`every table operation from the ${where} (9.2)`, async ({ page }) => {
+  test(`every table operation from the ${where} (PLAN 4.19)`, async ({ page }) => {
     await open(page);
     if (source) await page.keyboard.press('Control+e');
     for (const { path, after } of CASES) {
@@ -278,7 +278,7 @@ test('the table items show only in a table, and are disabled where they do not a
   await expect(item(page, 'Move column right')).toBeDisabled();
 });
 
-test('sorting is one undo step, with History first (section 3, 9.2)', async ({ page }) => {
+test('sorting is one undo step, with History first (PLAN 4.3, 4.19)', async ({ page }) => {
   await open(page);
   await onRendered(page);
   await item(page, 'Sort by column (A to Z)').click();

@@ -1,8 +1,8 @@
 <!--
   @component
-  The collapsed sidebar (PLAN-ADDENDUM-1 8.3): a bar 36 px wide (`--sidebar-bar-width`) on
+  The collapsed sidebar (PLAN 4.22): a bar 36 px wide (`--sidebar-bar-width`) on
   `--sidebar` with a `--border` edge, holding one button, "Expand sidebar", whose tooltip is "Show
-  sidebar (Ctrl+\)". It runs the registry's `toggle-sidebar` command (8.1), which brings the
+  sidebar (Ctrl+\)". It runs the registry's `toggle-sidebar` command (PLAN 4.18), which brings the
   sidebar back at the width it had. The sidebar cannot be hidden entirely any more.
 
   Talks to: `app/session.svelte.ts`, `commands/registry.ts`, `Icon.svelte`.

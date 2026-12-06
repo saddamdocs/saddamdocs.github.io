@@ -54,8 +54,8 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/app/notices.svelte.ts` | The snackbar's state |
 | `src/lib/app/keys.ts` | Key combinations: parsing and matching (PLAN 4.12, spike B) |
 | `src/lib/app/shortcuts.ts` | The app-wide shortcuts and their actions (PLAN 4.12), find and search included |
-| `src/lib/commands/registry.ts` | One table of the actions the tab bar, the sidebar bar and the shortcuts share (PLAN-ADDENDUM-1 8.1): label, tooltip, shortcut, `isEnabled`, `run` |
-| `src/lib/commands/editor.ts` | The right-click menu's commands in notes (PLAN-ADDENDUM-1 9.1, 9.2): Format, Highlight, Paragraph, Insert and table items, each a pure transform and one undo step |
+| `src/lib/commands/registry.ts` | One table of the actions the tab bar, the sidebar bar and the shortcuts share (PLAN 4.18): label, tooltip, shortcut, `isEnabled`, `run` |
+| `src/lib/commands/editor.ts` | The right-click menu's commands in notes (PLAN 4.18, 4.19): Format, Highlight, Paragraph, Insert and table items, each a pure transform and one undo step |
 | `src/lib/store/schema.ts` | Record types of every IndexedDB store (PLAN 5.3) |
 | `src/lib/store/db.ts` | Opening, migrations, newer-data guard, `writeTx` with strict durability |
 | `src/lib/store/log.ts` | Diagnostic log, 500 entries, no note text |
@@ -96,7 +96,7 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/editor/livePreview/tableEditing.ts` | Tables edited where drawn (M10e gate): the cell editor, Tab/Enter/arrows, the add strips, the cursor rule |
 | `src/lib/editor/livePreview/freeze.ts` | The drag freeze in the editor state, shared by both providers |
 | `src/lib/editor/livePreview/images.ts` | The `imageHost` facet (look up, read, wait for an image) and the remembered heights |
-| `src/lib/editor/livePreview/callouts.ts` | Callouts (PLAN-ADDENDUM-1 7.1): the header read from a string (shared with print), `detectCallout` over the tree (pure) |
+| `src/lib/editor/livePreview/callouts.ts` | Callouts (PLAN 4.17): the header read from a string (shared with print), `detectCallout` over the tree (pure) |
 | `src/lib/editor/livePreview/calloutBoxes.ts` | The callout boxes as block wrappers in a state field, updated around each edit only |
 | `src/lib/editor/livePreview/widgets/sideScroll.ts` | The frame that lets a wide table or formula scroll sideways, with edge shadows and a kept position (7.3) |
 | `src/lib/editor/codeLanguages.ts` | Code-block languages from `@codemirror/language-data`, the code colours, the label text |
@@ -115,13 +115,13 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/editor/linkOpening.ts` | Ctrl+click on links: the link under a position, which addresses may open, reference definitions |
 | `src/lib/editor/color.ts` | The text-colour tool of PLAN 4.14: the changes that wrap, recolour or unwrap a selection, line by line (pure) |
 | `src/lib/editor/selection.ts` | The selection drawn over each line's text only, not the column's width (DECISIONS "Addendum 1, M10c") |
-| `src/lib/editor/tasks.ts` | Checked tasks from the syntax tree: the count, and "Delete checked items" as one change with tidying and renumbering (PLAN-ADDENDUM-1 8.2, pure) |
-| `src/lib/editor/noteTitle.ts` | The note's title above its text: a block widget with a field that renames the note, focus for new notes (PLAN-ADDENDUM-1 8.6) |
+| `src/lib/editor/tasks.ts` | Checked tasks from the syntax tree: the count, and "Delete checked items" as one change with tidying and renumbering (PLAN 4.20, pure) |
+| `src/lib/editor/noteTitle.ts` | The note's title above its text: a block widget with a field that renames the note, focus for new notes (PLAN 4.21) |
 | `src/lib/editor/insertCallout.ts` | The change that inserts a callout, for the menu of M10e (pure) |
-| `src/lib/editor/format.ts` | The menu's Format, Paragraph and Insert transforms: strikethrough, inline code and math, clear formatting, line types, blocks, footnote (PLAN-ADDENDUM-1 9.1, pure) |
-| `src/lib/editor/tables.ts` | Pipe tables: parse, rewrite, the table and cell at a position, and the operations of PLAN-ADDENDUM-1 9.2, one change each (pure) |
-| `src/lib/editor/contextMenu.ts` | Where the right-click menu opens and what it acts on: pointer or cursor, rendered or source table cell; Shift+right-click left to the browser (PLAN-ADDENDUM-1 9.1) |
-| `src/lib/ui/editorMenu.ts` | The right-click menu's entries in the approved order, from the command registry; `EditorMenu.svelte` draws them (PLAN-ADDENDUM-1 9.1, 9.2) |
+| `src/lib/editor/format.ts` | The menu's Format, Paragraph and Insert transforms: strikethrough, inline code and math, clear formatting, line types, blocks, footnote (PLAN 4.18, pure) |
+| `src/lib/editor/tables.ts` | Pipe tables: parse, rewrite, the table and cell at a position, and the operations of PLAN 4.19, one change each (pure) |
+| `src/lib/editor/contextMenu.ts` | Where the right-click menu opens and what it acts on: pointer or cursor, rendered or source table cell; Shift+right-click left to the browser (PLAN 4.18) |
+| `src/lib/ui/editorMenu.ts` | The right-click menu's entries in the approved order, from the command registry; `EditorMenu.svelte` draws them (PLAN 4.18, 4.19) |
 | `src/lib/ui/icons.ts` | The icon shapes, Tamanduá's and Lucide's, in plain TypeScript so `.ts` files can import them |
 | `src/lib/ui/menu.ts` | The menu entry type, in plain TypeScript for the same reason |
 | `src/lib/math/katex.ts` | KaTeX loaded on demand, its options and limits, one formula to HTML or an error (PLAN 4.10); shared by live preview and the print page |
@@ -191,7 +191,7 @@ Add it to the right group in `src/lib/strings.ts` and import it.
 
 ### …add a theme variable
 
-Add the name to `ThemeVariable` in `src/lib/settings/themes.ts`, a value with a comment in every theme, and, if it is a text colour, add it to the pairs of `tests/unit/themes.test.ts` (PLAN 4.9). A background drawn inside a note's text is translucent, `#RRGGBBAA`, with a name ending in `-note` and an opaque twin it must match over the page, so the selection shows through it (PLAN-ADDENDUM-1 6.1); the same test checks the match. Components use only the variables: that test fails on a colour value anywhere else in `src/`. A shadow or an overlay mixes one, as in `color-mix(in srgb, var(--dark) 25%, transparent)`.
+Add the name to `ThemeVariable` in `src/lib/settings/themes.ts`, a value with a comment in every theme, and, if it is a text colour, add it to the pairs of `tests/unit/themes.test.ts` (PLAN 4.9). A background drawn inside a note's text is translucent, `#RRGGBBAA`, with a name ending in `-note` and an opaque twin it must match over the page, so the selection shows through it (PLAN 4.9); the same test checks the match. Components use only the variables: that test fails on a colour value anywhere else in `src/`. A shadow or an overlay mixes one, as in `color-mix(in srgb, var(--dark) 25%, transparent)`.
 
 ### …add a user action
 

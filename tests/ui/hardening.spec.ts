@@ -11,7 +11,7 @@ import { newNote, startLocal, treeRow } from '../support/app.ts';
 test("context menus: the app's own on the tree and in notes; Shift keeps the browser's in notes", async ({
   page,
 }) => {
-  // PLAN 5.10 left the editor's menu to the browser; PLAN-ADDENDUM-1 9.1 gives notes Tamanduá's
+  // PLAN 5.10 left the editor's menu to the browser; PLAN 4.18 gives notes Tamanduá's
   // menu and keeps the browser's (with its spelling suggestions) on Shift+right-click.
   await startLocal(page);
   await newNote(page, 'Menu test');

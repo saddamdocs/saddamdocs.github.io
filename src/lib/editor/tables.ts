@@ -1,5 +1,5 @@
 /**
- * Table operations (PLAN-ADDENDUM-1 9.2): the rows and columns of a GFM table added, moved,
+ * Table operations (PLAN 4.19): the rows and columns of a GFM table added, moved,
  * duplicated, aligned, deleted and sorted from the right-click menu, and Insert ▸ Table.
  *
  * Pure, in two layers:
@@ -9,7 +9,7 @@
  * - `tableAt`, `cellAtPos` and `tableEdit` find a table in an editor state and turn an operation
  *   into one transaction, which the menu's commands dispatch.
  *
- * The rules of 9.2:
+ * The rules of PLAN 4.19:
  * - A row is split into cells at every `|` not escaped by a backslash, exactly as
  *   `@lezer/markdown`'s table parser splits it, so the cells are the ones the editor draws. An
  *   escaped pipe stays escaped, inside inline code too.
@@ -59,7 +59,7 @@ export interface CellRef {
   readonly col: number;
 }
 
-/** The operations of the menu (9.2, as Felipe approved them at the M10a gate). */
+/** The operations of the menu (PLAN 4.19, as Felipe approved them at the M10a gate). */
 export type TableOperation =
   | 'add-row-before'
   | 'add-row-after'
@@ -287,7 +287,7 @@ function padded(cells: readonly string[], columns: number): string[] {
 }
 
 /**
- * Writes a table back (9.2, "Rewriting"): outer pipes, one space inside each cell, the alignment
+ * Writes a table back (PLAN 4.19, "Rewriting"): outer pipes, one space inside each cell, the alignment
  * row per column, short rows padded, long rows kept.
  *
  * @param table - The table.
@@ -323,14 +323,14 @@ export function serializeTable(table: ParsedTable): { text: string; cells: numbe
   return { text: lines.join('\n'), cells: offsets };
 }
 
-/** Whether a cell's text reads as a number (9.2): digits, a sign, one `.` or `,`. */
+/** Whether a cell's text reads as a number (PLAN 4.19): digits, a sign, one `.` or `,`. */
 const NUMBER = /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/;
 
 /** Compares text cells: Portuguese and English rules, digits by value, accents and case alike. */
 const COLLATOR = new Intl.Collator(['pt', 'en'], { numeric: true, sensitivity: 'base' });
 
 /**
- * The body rows sorted by a column (9.2, "Sorting"): by value when every non-empty cell of the
+ * The body rows sorted by a column (PLAN 4.19, "Sorting"): by value when every non-empty cell of the
  * column reads as a number, otherwise as text with `COLLATOR`; empty cells last either way; stable.
  */
 function sortedRows(table: ParsedTable, col: number, descending: boolean): TableRow[] {
@@ -364,7 +364,7 @@ export function headerIsEmpty(rows: readonly { readonly cells: readonly string[]
 }
 
 /**
- * Whether an operation applies to a cell (9.2): the header row is never moved, duplicated or
+ * Whether an operation applies to a cell (PLAN 4.19): the header row is never moved, duplicated or
  * deleted, and nothing is added above it; the first row does not move up, nor the last one down;
  * a header with text can be removed, an empty one replaced by the first row;
  * the edge columns do not move outwards; the last column is not deleted; sorting needs body rows.
@@ -440,7 +440,7 @@ function removed<T>(items: readonly T[], index: number): T[] {
 }
 
 /**
- * Applies an operation (9.2) to a parsed table.
+ * Applies an operation (PLAN 4.19) to a parsed table.
  *
  * @param table - The table.
  * @param operation - Any operation but `delete-table`, which `tableEdit` handles.
@@ -567,7 +567,7 @@ export function tableAt(state: EditorState, pos: number): TableSpan | null {
 }
 
 /**
- * The cell that holds a position in a table's source (9.2: "the cell under the cursor"). The
+ * The cell that holds a position in a table's source (PLAN 4.19: "the cell under the cursor"). The
  * alignment row counts as the header; a position past the last cell counts as the last one.
  *
  * @param state - The editor state.
@@ -603,7 +603,7 @@ export function cellAtPos(state: EditorState, span: TableSpan, pos: number): Cel
 
 /**
  * The transaction of a table operation: the table rewritten in one change, the cursor in the cell
- * the operation affected (9.2). Delete table removes its lines and leaves the cursor where it was.
+ * the operation affected (PLAN 4.19). Delete table removes its lines and leaves the cursor where it was.
  *
  * @param state - The editor state.
  * @param span - The table, from `tableAt`.

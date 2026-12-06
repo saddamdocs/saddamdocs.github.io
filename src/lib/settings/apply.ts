@@ -1,7 +1,7 @@
 /**
  * Applies the appearance settings to the page (PLAN 4.9): the theme's colours, the fonts, the font
  * size, the line height, the readable line width and whether checked tasks are struck through
- * (`--done-decoration`, PLAN-ADDENDUM-1 6.3, read by the editor and by print), all as CSS
+ * (`--done-decoration`, PLAN 4.2, read by the editor and by print), all as CSS
  * variables on the root; and the
  * window's title bar colour (`<meta name="theme-color">`), which the installed app takes from the
  * theme's panel colour, as the manifest does for the default theme.

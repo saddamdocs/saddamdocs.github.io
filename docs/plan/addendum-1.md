@@ -1,3 +1,24 @@
+Folded into `PLAN.md` on 6 December 2026 (revision 3, see its section 1.12). `PLAN.md` is again the single source of truth; this file is kept for the record, and for the citations in `docs/DECISIONS.md`, `docs/PROGRESS.md`, `docs/MANUAL_TESTS.md` and `tests/BASELINES.md`, which refer to its sections. Where they now live in `PLAN.md`:
+
+| Addendum | PLAN.md |
+|---|---|
+| 1.3 Decisions | 12, "Confirmed for addendum 1" |
+| 6.1 Selection and translucent backgrounds | 4.2 (Selection), 4.9 |
+| 6.2 Lists and checkboxes, 6.3 Checked items | 4.2, 4.9, 4.13 |
+| 7.1 Callouts | 4.17 |
+| 7.2 Chemistry | 4.10 |
+| 7.3 Wide tables and formulas | 4.19, 4.10 |
+| 8.1 Commands | 4.18 |
+| 8.2 Delete checked items | 4.20 |
+| 8.3 Sidebar bar, 8.4 Tree | 4.22 |
+| 8.5 Tabs | 4.6 |
+| 8.6 Note title | 4.21 |
+| 9.1 Right-click menu | 4.18, 4.14 (coloured highlights) |
+| 9.2 Table operations | 4.19 |
+| 10 Opening `.md` files | 4.23, 4.16 |
+| 11 Additions to M11 | 7, the M11 row |
+| 4.4 Baselines | 8, "Baselines" |
+
 # Tamanduá: plan addendum 1, changes between M10 and M11
 
 5 December 2026 · Felipe Pavan

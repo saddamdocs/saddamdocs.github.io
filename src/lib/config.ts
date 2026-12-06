@@ -266,22 +266,22 @@ export const PRINT_FONT_SIZE_PT = 11;
 export const PRINT_WAIT_MS = 10_000;
 
 /**
- * How long the full parse may take before "Delete checked items" acts, in ms (PLAN-ADDENDUM-1
- * 8.2). A note is parsed in far less; past it, only the parsed part is considered. Range: 500 ms
+ * How long the full parse may take before "Delete checked items" acts, in ms (PLAN
+ * 4.20). A note is parsed in far less; past it, only the parsed part is considered. Range: 500 ms
  * to 5 s.
  */
 export const DELETE_CHECKED_PARSE_BUDGET_MS = 2000;
 
 /**
  * How long the parse may take when the checked tasks are counted for the button's tooltip, in ms
- * (PLAN-ADDENDUM-1 8.2); past it, the parsed part is counted. Runs after typing pauses, so it must
+ * (PLAN 4.20); past it, the parsed part is counted. Runs after typing pauses, so it must
  * stay well under a frame's budget times a few. Range: 20 to 200 ms.
  */
 export const CHECKED_COUNT_PARSE_BUDGET_MS = 100;
 
 /**
  * How long the pointer rests on a menu entry before its submenu opens, or before another entry's
- * submenu closes, in ms (PLAN-ADDENDUM-1 9.1). The pause lets a pointer on its way to a submenu
+ * submenu closes, in ms (PLAN 4.18). The pause lets a pointer on its way to a submenu
  * cross the entries between. Shorter feels quicker but closes submenus on the way; longer feels
  * slow. Range: 100 to 400 ms.
  */

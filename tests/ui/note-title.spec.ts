@@ -1,5 +1,5 @@
 /**
- * M10d UI tests of the note's title above its text (PLAN-ADDENDUM-1 8.6): it shows the name like a
+ * M10d UI tests of the note's title above its text (PLAN 4.21): it shows the name like a
  * level-1 heading in both modes; renaming through it updates the tree, the tab and the window
  * title; a refused name shows its reason, after Enter and after leaving the field; Escape
  * cancels; a new note focuses its title with "Untitled" selected; the setting turns it off; it is
@@ -26,7 +26,7 @@ async function noteWithText(page: Page, name: string, text: string): Promise<voi
   await setText(page, text);
 }
 
-test('the title shows the name like a heading, in both modes, outside the text (8.6)', async ({
+test('the title shows the name like a heading, in both modes, outside the text (PLAN 4.21)', async ({
   page,
 }) => {
   await noteWithText(page, 'Groceries', '# Heading 1\n\nOne two three.');
@@ -93,7 +93,7 @@ test('the title shows the name like a heading, in both modes, outside the text (
   await expect(title(page)).toHaveValue('Groceries');
 });
 
-test('renaming through the title updates the tree, the tab and the window title (8.6)', async ({
+test('renaming through the title updates the tree, the tab and the window title (PLAN 4.21)', async ({
   page,
 }) => {
   await noteWithText(page, 'Old name', 'Some text.');
@@ -113,7 +113,7 @@ test('renaming through the title updates the tree, the tab and the window title 
   await expect(title(page)).toHaveValue('From the tree');
 });
 
-test('a refused name shows its reason; Escape cancels (8.6)', async ({ page }) => {
+test('a refused name shows its reason; Escape cancels (PLAN 4.21)', async ({ page }) => {
   await noteWithText(page, 'Fine', 'Text.');
   await newNote(page, 'Taken');
   // After Enter: the reason under the title, and the field stays open.
@@ -142,7 +142,7 @@ test('a refused name shows its reason; Escape cancels (8.6)', async ({ page }) =
   );
 });
 
-test('a new note focuses its title with "Untitled" selected (8.6)', async ({ page }) => {
+test('a new note focuses its title with "Untitled" selected (PLAN 4.21)', async ({ page }) => {
   await startLocal(page);
   await page.getByTestId('new-note').click();
   await expect(title(page)).toBeFocused();
@@ -163,7 +163,7 @@ test('a new note focuses its title with "Untitled" selected (8.6)', async ({ pag
   expect(await editorText(page)).toBe('Body.');
 });
 
-test('with "Show note title" off there is no title, and names go in the tree (8.6)', async ({
+test('with "Show note title" off there is no title, and names go in the tree (PLAN 4.21)', async ({
   page,
 }) => {
   await noteWithText(page, 'Visible', 'Text.');
@@ -178,7 +178,7 @@ test('with "Show note title" off there is no title, and names go in the tree (8.
   await expect(treeRow(page, 'Named in the tree')).toBeVisible();
 });
 
-test('the printed page starts with the title, unless it is off (8.6)', async ({ page }) => {
+test('the printed page starts with the title, unless it is off (PLAN 4.21)', async ({ page }) => {
   await noteWithText(page, 'Printed', '---\ntags: [a]\n---\nBody text.');
   const firstPrinted = async (): Promise<string> => {
     await page.evaluate(() => {

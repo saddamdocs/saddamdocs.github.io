@@ -1,12 +1,12 @@
 /**
- * M10b UI tests of the editor's look (PLAN-ADDENDUM-1 section 6):
+ * M10b UI tests of the editor's look (PLAN 4.2, 4.9):
  *
- * - 6.1: a selection shows inside a code block, inline code and a highlight, in both themes. The
+ * - PLAN 4.9: a selection shows inside a code block, inline code and a highlight, in both themes. The
  *   case of `docs/reference/highlighted_block_code.png`: before M10b the block's opaque background
  *   was painted over the selection, so the pixels stayed the panel's colour.
- * - 6.2: list items start 1em further right than before, and a checkbox's text starts 0.35em
+ * - PLAN 4.2: list items start 1em further right than before, and a checkbox's text starts 0.35em
  *   after it, at 16 px and 24 px, also inside a quote.
- * - 6.3: checked tasks in `--text-done`, bold and links included, nested items in their own
+ * - PLAN 4.2: checked tasks in `--text-done`, bold and links included, nested items in their own
  *   colour; "Strike through checked items" in Settings → Editor, in the editor and in print.
  *
  * - M10b gate (Felipe): a selection covers each line's text, not the width of the column; rows and
@@ -63,7 +63,7 @@ for (const [name, theme] of [
   ['Tamanduá Light', TAMANDUA_LIGHT],
   ['Solarized Light', SOLARIZED_LIGHT],
 ] as const) {
-  test(`a selection shows in a code block, inline code and a highlight in ${name} (6.1)`, async ({
+  test(`a selection shows in a code block, inline code and a highlight in ${name} (PLAN 4.9)`, async ({
     page,
   }) => {
     await freshNote(page);
@@ -120,7 +120,7 @@ for (const [name, theme] of [
   });
 }
 
-test('list items start 1em further right, and checkbox text 0.35em after the box (6.2)', async ({
+test('list items start 1em further right, and checkbox text 0.35em after the box (PLAN 4.2)', async ({
   page,
 }) => {
   await freshNote(page);
@@ -173,7 +173,7 @@ test('list items start 1em further right, and checkbox text 0.35em after the box
   }
 });
 
-test('checked items are lighter, and "Strike through checked items" strikes them (6.3)', async ({
+test('checked items are lighter, and "Strike through checked items" strikes them (PLAN 4.2, 4.13)', async ({
   page,
 }) => {
   await freshNote(page);

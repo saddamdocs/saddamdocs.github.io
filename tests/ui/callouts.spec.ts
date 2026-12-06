@@ -1,5 +1,5 @@
 /**
- * M10c UI tests of callouts (PLAN-ADDENDUM-1 7.1, DECISIONS A1 item 5): a callout is a box with a
+ * M10c UI tests of callouts (PLAN 4.17, DECISIONS A1 item 5): a callout is a box with a
  * 4 px bar in its family's colour, a translucent tint, rounded corners and a bold title; its text
  * starts 0.75em from the bar; the box does not move when the cursor enters it and reveals
  * `> [!NOTE]`; a selection shows through the tint; a formula inside is drawn once, its source shown
@@ -68,7 +68,7 @@ async function calloutNote(page: Page): Promise<void> {
   await nextFrames(page);
 }
 
-test('a callout is a box with a bar, a tint and a bold title in its colours (7.1)', async ({
+test('a callout is a box with a bar, a tint and a bold title in its colours (PLAN 4.17)', async ({
   page,
 }) => {
   await calloutNote(page);
@@ -112,7 +112,7 @@ test('a callout is a box with a bar, a tint and a bold title in its colours (7.1
   await gateShot(page, 'm10c-callouts-tamandua');
 });
 
-test('the box stays put when the cursor reveals "> [!NOTE]" (7.1, PLAN 4.2 rule 3)', async ({
+test('the box stays put when the cursor reveals "> [!NOTE]" (PLAN 4.17; 4.2 rule 3)', async ({
   page,
 }) => {
   await calloutNote(page);
@@ -136,7 +136,7 @@ test('the box stays put when the cursor reveals "> [!NOTE]" (7.1, PLAN 4.2 rule 
   expect(await boxes()).toBe(before);
 });
 
-test('a selection shows through the callout tint (7.1, 6.1)', async ({ page }) => {
+test('a selection shows through the callout tint (PLAN 4.17, 4.9)', async ({ page }) => {
   await calloutNote(page);
   const from = NOTE.indexOf('A warning without');
   await setCursor(page, from, from + 'A warning without'.length);
@@ -160,7 +160,9 @@ test('a selection shows through the callout tint (7.1, 6.1)', async ({ page }) =
   );
 });
 
-test('the print page draws the callouts as boxes, with their titles (7.1)', async ({ page }) => {
+test('the print page draws the callouts as boxes, with their titles (PLAN 4.17)', async ({
+  page,
+}) => {
   await calloutNote(page);
   await page.evaluate(() => {
     const w = window as unknown as { printedCallouts: string[] | null };

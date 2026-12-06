@@ -1,5 +1,5 @@
 /**
- * The title of a callout written without one (PLAN-ADDENDUM-1 7.1): the type's name ("Note",
+ * The title of a callout written without one (PLAN 4.17): the type's name ("Note",
  * "Warning") in place of the hidden `[!type]`, in the title's bold and colour. While the cursor is
  * on the line the raw `> [!type]` shows instead (`buildInline.ts`). Clicks pass through, so the
  * cursor lands on the line and reveals it.

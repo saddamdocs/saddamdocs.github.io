@@ -1,7 +1,7 @@
 <!--
   @component
   One editor pane (PLAN 4.1, 4.6): its tab bar, the banners about its note (a failed save, a merge
-  that kept both versions, a file outside the vault, PLAN-ADDENDUM-1 10), and the active tab's note, image, History view or the Calendar (PLAN
+  that kept both versions, a file outside the vault, PLAN 4.23), and the active tab's note, image, History view or the Calendar (PLAN
   4.8), whose code loads the first time it shows. A pointer press or
   the keyboard focus inside the pane focuses it, so the status bar and the window title follow.
 
@@ -139,7 +139,7 @@
     {@const itemId = tab.itemId}
     {@const file = session.external[itemId]}
     {@const copy = { label: openedText.makeCopy, run: () => void session.copyExternal(itemId) }}
-    <!-- PLAN-ADDENDUM-1 10, M10f gate: the file is edited where it is; a copy is offered. -->
+    <!-- PLAN 4.23, M10f gate: the file is edited where it is; a copy is offered. -->
     {#if file?.changed === true}
       <Banner
         kind="error"

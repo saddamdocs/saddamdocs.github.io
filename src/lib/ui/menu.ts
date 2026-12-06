@@ -1,6 +1,6 @@
 /**
  * The entries of the app's menus (`ContextMenu.svelte`): the tree's, the tabs', the Trash's,
- * "All tabs", and the right-click menu in notes (PLAN-ADDENDUM-1 9.1, 9.2).
+ * "All tabs", and the right-click menu in notes (PLAN 4.18, 4.19).
  *
  * Talks to: `icons.ts` (type only).
  */
@@ -18,7 +18,7 @@ export type MenuEntry = {
   readonly icon?: IconName;
   /** A round swatch of this colour at the left, in place of an icon (Format ▸ Highlight ▸). */
   readonly swatch?: string;
-  /** The shortcut, shown at the right (PLAN-ADDENDUM-1 9.1). */
+  /** The shortcut, shown at the right (PLAN 4.18). */
   readonly shortcut?: string;
   readonly danger?: boolean;
   readonly disabled?: boolean;

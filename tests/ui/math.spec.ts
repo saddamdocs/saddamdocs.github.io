@@ -3,7 +3,7 @@
  * has loaded, the cursor reveals a formula's source, a formula KaTeX cannot read shows its source
  * in red with the error as a tooltip, and prices and code never become math. The parsing rules
  * themselves are covered by the goldens and the parity list. Chemistry (`\ce`, `\pu`, mhchem) is
- * drawn too (PLAN-ADDENDUM-1 7.2).
+ * drawn too (PLAN 4.10).
  *
  * Talks to: the app at `vite preview` (Playwright's `webServer`), `tests/support/`.
  */
@@ -68,7 +68,7 @@ test('prices, escaped dollars and code stay text', async ({ page }) => {
   await expect(page.locator('.cm-content')).toContainText('It costs $5 and $10.');
 });
 
-test('chemistry: \\ce and \\pu are drawn, and a broken one shows in red (PLAN-ADDENDUM-1 7.2)', async ({
+test('chemistry: \\ce and \\pu are drawn, and a broken one shows in red (PLAN 4.10)', async ({
   page,
 }) => {
   const text =

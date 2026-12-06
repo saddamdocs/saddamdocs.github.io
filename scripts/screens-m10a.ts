@@ -1,5 +1,5 @@
 /**
- * Takes the screenshot of the M10a gate (PLAN-ADDENDUM-1 section 5): the colour swatches of
+ * Takes the screenshot of the M10a gate (section 5 of addendum 1, now `docs/plan/addendum-1.md`): the colour swatches of
  * `docs/reference/addendum-1-swatches.html`. The file-opening probe's cards (5.3) were taken here
  * too until M10f replaced the probe with the real thing. Usage:
  * `node scripts/screens-m10a.ts <output folder>`.

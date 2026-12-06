@@ -256,7 +256,7 @@ test("a rename on A reaches B's tree; changes made offline upload on reconnectin
   await expect(a.page.getByTestId('sync-chip')).toHaveText('Synced', { timeout: 10_000 });
   await connect(b, key);
   await expect(treeRow(b.page, 'Antes')).toBeVisible();
-  // B has the note open: its title follows the rename too (PLAN-ADDENDUM-1 8.6).
+  // B has the note open: its title follows the rename too (PLAN 4.21).
   await treeRow(b.page, 'Antes').click();
   await expect(b.page.getByTestId('note-title')).toHaveValue('Antes');
 
@@ -578,7 +578,7 @@ test('a change synced from A is found by a search on B (PLAN 4.7, M7)', async ({
   await b.context.close();
 });
 
-test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9, M8, A1 6.3, 8.6)', async ({
+test('appearance and editor settings changed on A apply on B, at once (PLAN 4.2, 4.9, 4.21, M8)', async ({
   browser,
 }) => {
   const a = await newDevice(browser);
@@ -595,7 +595,7 @@ test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9,
   await a.page.getByTestId('theme-tamandua').click();
   await a.page.getByTestId('font-merriweather').check();
   await a.page.getByTestId('font-size').fill('19');
-  // An editor setting too (PLAN-ADDENDUM-1 6.3).
+  // An editor setting too (PLAN 4.2).
   await a.page.getByTestId('settings-section-editor').click();
   await a.page.getByTestId('strike-checked').check();
   await a.page.getByTestId('show-note-title').uncheck();

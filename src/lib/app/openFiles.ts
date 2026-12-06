@@ -1,5 +1,5 @@
 /**
- * Files outside the vault (PLAN-ADDENDUM-1 section 10, changed at the M10f gate): the installed app
+ * Files outside the vault (PLAN 4.23, changed at the M10f gate): the installed app
  * is offered under "Open with" for Markdown (`file_handlers` in the manifest, `vite.config.ts`),
  * and Chromium hands each launch to `window.launchQueue` as file handles. Felipe: a clicked file
  * opens as itself, outside the vault, and changes are saved to it, unless he makes a copy in the

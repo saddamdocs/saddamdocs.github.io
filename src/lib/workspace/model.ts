@@ -46,7 +46,7 @@ export interface Workspace {
   /** Sidebar width in px, 180 to 480 (PLAN 4.1). */
   readonly sidebarWidth: number;
   /**
-   * Whether the sidebar is expanded; false shows the collapsed bar (PLAN-ADDENDUM-1 8.3). The
+   * Whether the sidebar is expanded; false shows the collapsed bar (PLAN 4.22). The
    * width is kept while collapsed. The name is from PLAN 4.1, when Ctrl+\ hid it entirely.
    */
   readonly sidebarVisible: boolean;

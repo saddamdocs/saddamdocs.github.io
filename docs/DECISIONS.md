@@ -610,7 +610,7 @@ First-screen JavaScript: 224.4 KB of 300 KB (220.7 KB at M9): the math widgets, 
 
 ## Addendum 1, M10a: references and spikes
 
-Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3).
+Entries for `PLAN-ADDENDUM-1.md` start with "A1" (its section 3). Since 6 December 2026 the addendum is folded into `PLAN.md` and kept as `docs/plan/addendum-1.md`, whose first lines map its sections to `PLAN.md`'s.
 
 ### Decisions
 

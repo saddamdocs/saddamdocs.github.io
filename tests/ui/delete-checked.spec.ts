@@ -1,5 +1,5 @@
 /**
- * M10d UI tests of "Delete checked items" (PLAN-ADDENDUM-1 8.1, 8.2): the button sits left of Text
+ * M10d UI tests of "Delete checked items" (PLAN 4.18, 4.20): the button sits left of Text
  * colour and Split, counts the checked tasks in its tooltip, is disabled when there are none or
  * the tab is not a note; deleting is one edit (Ctrl+Z restores everything, and only that),
  * History has the text from before, and the snackbar says what went and what was kept, with Undo.
@@ -50,7 +50,7 @@ async function taskNote(page: Page): Promise<void> {
   await setText(page, NOTE, NOTE.length);
 }
 
-test('the buttons at the right end: Delete checked items, Text colour, Split (8.2)', async ({
+test('the buttons at the right end: Delete checked items, Text colour, Split (PLAN 4.20)', async ({
   page,
 }) => {
   await taskNote(page);
@@ -63,7 +63,7 @@ test('the buttons at the right end: Delete checked items, Text colour, Split (8.
   await expect(button(page)).toBeEnabled();
 });
 
-test('deleting is one edit, with History first and an Undo (8.2)', async ({ page }) => {
+test('deleting is one edit, with History first and an Undo (PLAN 4.20)', async ({ page }) => {
   await taskNote(page);
   await expect(button(page)).toBeEnabled();
   await button(page).click();
@@ -87,7 +87,9 @@ test('deleting is one edit, with History first and an Undo (8.2)', async ({ page
   await expect(page.getByTestId('history')).toContainText('after editing');
 });
 
-test('typing just before deleting stays when the deletion is undone (8.2)', async ({ page }) => {
+test('typing just before deleting stays when the deletion is undone (PLAN 4.20)', async ({
+  page,
+}) => {
   await taskNote(page);
   await expect(button(page)).toBeEnabled();
   // A key typed in a line that goes, then the button at once: inside the history's 500 ms
@@ -102,7 +104,7 @@ test('typing just before deleting stays when the deletion is undone (8.2)', asyn
   await expect.poll(() => editorText(page)).toBe(NOTE.replace('milk', 'milk!'));
 });
 
-test('disabled with no checked tasks, and on the Calendar (8.2)', async ({ page }) => {
+test('disabled with no checked tasks, and on the Calendar (PLAN 4.20)', async ({ page }) => {
   await startLocal(page);
   await newNote(page, 'Nothing done');
   await page.locator('.cm-content').click();

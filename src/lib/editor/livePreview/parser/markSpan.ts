@@ -1,5 +1,5 @@
 /**
- * The coloured highlight (PLAN-ADDENDUM-1 9.1, DECISIONS A1 item 6):
+ * The coloured highlight (PLAN 4.18, DECISIONS A1 item 6):
  * `<mark style="background:#d8e1cd">text</mark>`, the second piece of HTML a note may hold, beside
  * the colour span. Markdown's `==text==` has one colour, gold; Format ▸ Highlight ▸ writes this
  * shape for green, yellow and red. Only this shape is recognised: a `mark` with a double-quoted

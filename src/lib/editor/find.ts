@@ -187,7 +187,7 @@ const findTheme = EditorView.theme({
     borderBottom: '1px solid var(--border)',
   },
   // Other matches: the highlight tint, framed in gold so they differ from `==highlighted==` text.
-  // Translucent, as every background inside a note (PLAN-ADDENDUM-1 6.1).
+  // Translucent, as every background inside a note (PLAN 4.9).
   '.cm-searchMatch': {
     backgroundColor: 'var(--highlight-note)',
     outline: '1px solid var(--accent)',
