@@ -100,6 +100,11 @@ export const sidebar = {
   trash: 'Trash',
   settings: 'Settings',
   vaultName: 'Notes',
+  /** Felipe, M10f gate: the table of contents of the note in front, in place of the tree. */
+  outline: 'Table of contents',
+  outlineTitle: 'Contents',
+  outlineNoNote: 'Open a note to see its headings here.',
+  outlineEmpty: 'This note has no headings.',
   emptyVault: 'No notes yet. Create one with the first button above.',
   resize: 'Resize the sidebar',
   /** PLAN-ADDENDUM-1 8.3: the sidebar collapses to a bar. */
