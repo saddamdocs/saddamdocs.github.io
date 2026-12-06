@@ -29,6 +29,7 @@ import { codeHighlight } from './codeLanguages.ts';
 import { findInNote } from './find.ts';
 import { markdownReadOnly, markdownSupport } from './language.ts';
 import { inlinePreview } from './livePreview/inline.ts';
+import { tableEditing } from './livePreview/tableEditing.ts';
 import { linkOpening } from './linkOpening.ts';
 import { textSelection } from './selection.ts';
 import { LARGE_NOTE_CHARS } from '../config.ts';
@@ -70,7 +71,10 @@ const previewCompartment = new Compartment();
 
 /** The extensions of a mode: live preview, or source mode's syntax colours. */
 function modeExtensions(mode: EditorMode): Extension {
-  return mode === 'preview' ? inlinePreview() : syntaxHighlighting(sourceHighlight);
+  // Tables are edited where they are drawn in live preview only (M10e gate).
+  return mode === 'preview'
+    ? [inlinePreview(), tableEditing()]
+    : syntaxHighlighting(sourceHighlight);
 }
 
 /**

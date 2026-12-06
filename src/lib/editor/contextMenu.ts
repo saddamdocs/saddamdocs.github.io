@@ -9,9 +9,10 @@
  * - Shift+F10 and the keyboard's Menu key open it at the cursor.
  * - A right-click outside the selection first moves the cursor to the click; inside it, the
  *   selection stays.
- * - On a rendered table the cursor does not move, so the table stays drawn while the menu is open:
- *   the menu remembers the cell under the pointer, the table items act on it, and any other item
- *   first puts the cursor at that cell's text. In a table's source, the cell under the cursor.
+ * - On a drawn table's cell that is not being edited the cursor does not move: the menu remembers
+ *   the cell under the pointer, the table items act on it, and any other item first puts the
+ *   cursor at that cell's text. In the cell being edited (`tableEditing.ts`) the menu acts on its
+ *   selection, as in text. In a table's source (source mode), the cell under the cursor.
  *
  * Talks to: `@codemirror/view`, `@codemirror/state`, `livePreview/blocks.ts` (the rendered table's
  * cell), `editor/tables.ts` (the source's cell).
@@ -20,6 +21,7 @@
 import { EditorSelection, Prec, type Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin, keymap } from '@codemirror/view';
 import { renderedCellAt } from './livePreview/blocks.ts';
+import { cellEditorOf } from './livePreview/tableEditing.ts';
 import { cellAtPos, tableAt, type CellRef } from './tables.ts';
 
 /** What the menu acts on, besides the editor's selection. */
@@ -51,10 +53,14 @@ function sourceTable(view: EditorView, pos: number): MenuTarget['table'] {
   return { pos: span.from, cell: cellAtPos(view.state, span, pos) };
 }
 
-/** The menu at the cursor, as the keys open it. */
+/** The menu at the cursor, as the keys open it; in a table cell, at the cell editor's cursor. */
 function atCursor(view: EditorView): MenuTarget {
   const head = view.state.selection.main.head;
-  const coords = view.coordsAtPos(head);
+  const cell = cellEditorOf(view);
+  const coords =
+    cell !== null && cell.hasFocus
+      ? cell.coordsAtPos(cell.state.selection.main.head)
+      : view.coordsAtPos(head);
   const box = view.contentDOM.getBoundingClientRect();
   return {
     x: coords?.left ?? box.left,
@@ -82,6 +88,26 @@ export function editorContextMenu(open: (target: MenuTarget) => void): Extension
   const byMouse = (event: MouseEvent, view: EditorView): boolean => {
     if (event.button !== 2 || event.shiftKey) return false;
     event.preventDefault();
+    // In the cell being edited: its text, like the note's (M10e gate, `tableEditing.ts`).
+    const editor =
+      event.target instanceof Element && event.target.closest('.cm-lp-cell-editor') !== null
+        ? cellEditorOf(view)
+        : null;
+    if (editor !== null) {
+      const pos = editor.posAtCoords({ x: event.clientX, y: event.clientY }, false);
+      const inside = editor.state.selection.ranges.some(
+        (r) => !r.empty && pos >= r.from && pos <= r.to,
+      );
+      if (!inside) editor.dispatch({ selection: EditorSelection.cursor(pos) });
+      open({
+        x: event.clientX,
+        y: event.clientY,
+        keyboard: false,
+        at: null,
+        table: sourceTable(view, view.state.selection.main.head),
+      });
+      return true;
+    }
     const cell = renderedCellAt(view, event.target);
     if (cell !== null) {
       open({

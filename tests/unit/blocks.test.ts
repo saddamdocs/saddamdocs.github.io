@@ -103,12 +103,12 @@ describe('when the block field rebuilds (PLAN 6.1, "Performance")', () => {
     const [after] = moved.facet(EditorView.decorations);
     expect(after).toBe(before);
   });
-  it('rebuilds when the cursor enters a table, showing its source', () => {
+  it('keeps a table drawn when the cursor enters it (M10e gate)', () => {
     const state = stateOf(doc, 1);
     const inTable = state.update({ selection: EditorSelection.cursor(doc.indexOf('| 1')) }).state;
     const [before] = state.facet(EditorView.decorations);
     const [after] = inTable.facet(EditorView.decorations);
-    expect(after).not.toBe(before);
+    expect(after).toBe(before);
   });
   it('only maps its decorations during a composition', () => {
     const state = stateOf(doc, 1);
@@ -125,11 +125,10 @@ describe('when the block field rebuilds (PLAN 6.1, "Performance")', () => {
     };
     expect(tables(state)).toBe(1);
     const change = { changes: { from: cell, insert: 'é' }, selection: { anchor: cell + 1 } };
-    // A composition that leaves the cursor in the table keeps the table drawn...
+    // A composition in a cell keeps the table drawn, and so does ordinary typing (M10e gate).
     const composing = state.update({ ...change, userEvent: 'input.type.compose' }).state;
     expect(tables(composing)).toBe(1);
-    // ...while ordinary typing there reveals its source.
-    expect(tables(state.update({ ...change, userEvent: 'input.type' }).state)).toBe(0);
+    expect(tables(state.update({ ...change, userEvent: 'input.type' }).state)).toBe(1);
   });
   it('asks the host again on refreshBlocks', () => {
     const asked: string[] = [];

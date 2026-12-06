@@ -71,3 +71,42 @@ export function markdownSupport(): LanguageSupport {
 export function markdownReadOnly(): LanguageSupport {
   return new LanguageSupport(tamanduaMarkdown);
 }
+
+/**
+ * Block syntax that a table cell cannot hold: a cell's editor reads its text as inline Markdown
+ * only, so a cell that starts with `-`, `#` or `>` is not drawn as a list, a heading or a quote
+ * while it is edited (M10e gate, `livePreview/tableEditing.ts`).
+ */
+const CELL_BLOCKS = [
+  'FootnoteDefinition',
+  'LinkReference',
+  'IndentedCode',
+  'BlockMath',
+  'FencedCode',
+  'Blockquote',
+  'FrontMatter',
+  'HorizontalRule',
+  'BulletList',
+  'OrderedList',
+  'ATXHeading',
+  'HTMLBlock',
+  'Table',
+  'SetextHeading',
+];
+
+/** Tamanduá's Markdown with its inline syntax only, for the text of one table cell. */
+const cellMarkdown = new Language(
+  commonmarkLanguage.data,
+  editorParser().configure({ remove: CELL_BLOCKS }),
+  [],
+  'markdown',
+);
+
+/**
+ * The language of a table cell's editor: inline Markdown only (M10e gate).
+ *
+ * @returns The language support.
+ */
+export function cellMarkdownSupport(): LanguageSupport {
+  return new LanguageSupport(cellMarkdown);
+}

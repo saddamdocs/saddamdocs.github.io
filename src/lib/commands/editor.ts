@@ -190,6 +190,8 @@ export const TABLE_OPERATIONS: Readonly<Record<TableOperation, string>> = {
   'delete-column': t.deleteColumn,
   'sort-ascending': t.sortAscending,
   'sort-descending': t.sortDescending,
+  'remove-header': t.removeHeader,
+  'restore-header': t.restoreHeader,
   'delete-table': t.deleteTable,
 };
 

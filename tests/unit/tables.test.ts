@@ -12,6 +12,7 @@ import {
   applyTableOperation,
   canApply,
   cellAtPos,
+  headerIsEmpty,
   parseTable,
   serializeTable,
   splitRow,
@@ -268,6 +269,34 @@ describe('sorting', () => {
 
   it('keeps the header in place', () => {
     expect(sorted(['z', 'a'])).toEqual(['a', 'z']);
+  });
+});
+
+describe('tables without a header (M10e gate)', () => {
+  const ALIGNED = lines('| a | b |', '| :--- | ---: |', '| 1 | 2 |');
+
+  it('removes the header: an empty one above, the old one becomes the first row', () => {
+    expect(op(ALIGNED, 'remove-header', { row: 1, col: 1 })).toEqual({
+      text: lines('|  |  |', '| :--- | ---: |', '| a | b |', '| 1 | 2 |'),
+      cell: { row: 2, col: 1 },
+    });
+  });
+
+  it('uses the first row as the header again, and only then', () => {
+    const headerless = lines('|  |  |', '| :--- | ---: |', '| a | b |', '| 1 | 2 |');
+    expect(op(headerless, 'restore-header', { row: 1, col: 0 })).toEqual({
+      text: ALIGNED,
+      cell: { row: 0, col: 0 },
+    });
+    expect(op(headerless, 'remove-header', { row: 1, col: 0 })).toBeNull();
+    expect(op(ALIGNED, 'restore-header', { row: 1, col: 0 })).toBeNull();
+    // An empty header with no row under it stays.
+    expect(op(lines('|  |  |', '| --- | --- |'), 'restore-header', { row: 0, col: 0 })).toBeNull();
+  });
+
+  it('reads a header of spaces as empty', () => {
+    expect(headerIsEmpty([{ cells: [' ', ''] }, { cells: ['x'] }])).toBe(true);
+    expect(headerIsEmpty([{ cells: ['', 'b'] }])).toBe(false);
   });
 });
 

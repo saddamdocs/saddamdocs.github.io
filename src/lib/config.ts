@@ -23,6 +23,19 @@ export const SCHEMA_VERSION = 1;
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
+ * After "Reload" (PLAN 4.16), how long to wait for the new version to take over the page before
+ * reloading it anyway, in ms. The service worker normally reloads it within a second; a page that
+ * is not controlled by the worker (opened with Ctrl+F5) never hears from it. Range: 1 to 10 s.
+ */
+export const UPDATE_RELOAD_FALLBACK_MS = 3000;
+
+/**
+ * After "Reload", how long to wait for every open note to be saved, in ms, before saying that
+ * saving is slow and leaving the page as it is. Range: 3 to 30 s.
+ */
+export const UPDATE_SAVE_WAIT_MS = 10_000;
+
+/**
  * How long the snackbar stays on screen when it has no action, in milliseconds. Notices with an
  * action (such as "Reload") stay until the user acts. Range: 3 to 10 seconds.
  */
@@ -273,3 +286,10 @@ export const CHECKED_COUNT_PARSE_BUDGET_MS = 100;
  * slow. Range: 100 to 400 ms.
  */
 export const MENU_SUBMENU_DELAY_MS = 200;
+
+/**
+ * The width of the strips along a drawn table's right and bottom edges that add a column or a
+ * row (M10e gate), in px. The room is kept whether or not the strip shows, so hovering never moves
+ * the text. Range: 10 to 24 px.
+ */
+export const TABLE_ADD_STRIP_PX = 14;

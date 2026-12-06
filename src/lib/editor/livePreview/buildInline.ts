@@ -6,10 +6,10 @@
  * Handles: headings, bold, italic, strikethrough, highlight, inline code, links and bare URLs,
  * bullet and numbered lists with their hanging indent, tasks, quotes, callout titles (their boxes
  * come from `calloutBoxes.ts`), code-block lines and fences,
- * horizontal rules, escapes, footnotes, raw HTML, the colour span (PLAN 4.14), the coloured
+ * horizontal rules, escapes, footnotes (drawn `[1]`, the caret hidden), raw HTML, the colour span (PLAN 4.14), the coloured
  * highlight (PLAN-ADDENDUM-1 9.1), front matter,
  * code-block labels, inline math
- * (a KaTeX widget, PLAN 4.10) and the source lines of a table or a block formula being edited.
+ * (a KaTeX widget, PLAN 4.10) and the source lines of a block formula being edited.
  * Images, rendered tables and drawn block formulas come from `blocks.ts`.
  *
  * Every hidden marker is a replace decoration without a widget, never atomic, so the cursor can
@@ -477,15 +477,6 @@ function frontMatter(c: Collector, node: SyntaxNode): void {
 }
 
 /**
- * A table: while the cursor is inside it, its raw source in monospace (PLAN 4.2); otherwise
- * `blocks.ts` draws it in place of these lines.
- */
-function tableSource(c: Collector, node: SyntaxNode): void {
-  if (!c.touched(node.from, node.to, 'block')) return;
-  for (const line of c.linesOf(node.from, node.to)) c.line(line.from, 'cm-lp-table-source');
-}
-
-/**
  * The colour span (PLAN 4.14): the text in its colour, the tags hidden while untouched. The colour
  * comes only from the parser's validated six-digit hex value, so nothing else of the tag can
  * reach the page's styles. The children (bold, links and the rest) are drawn as usual inside it.
@@ -616,7 +607,7 @@ function visit(c: Collector, ref: SyntaxNodeRef): boolean | undefined {
       frontMatter(c, ref.node);
       return false;
     case 'Table':
-      tableSource(c, ref.node);
+      // Always drawn by `blocks.ts` in live preview, its cells edited in place (M10e gate).
       return false;
     case 'ColorSpan':
       colorSpan(c, ref.node);
@@ -634,10 +625,17 @@ function visit(c: Collector, ref: SyntaxNodeRef): boolean | undefined {
       if (!c.touched(ref.from, ref.to, 'inline')) c.hide(ref.from, ref.from + 1);
       break;
     case 'FootnoteReference':
+      // Drawn `[1]`: the caret shows only while the cursor touches it (M10e gate).
       c.mark(ref.from, ref.to, 'cm-lp-footnote');
+      if (!c.touched(ref.from, ref.to, 'inline')) c.hide(ref.from + 1, ref.from + 2);
       break;
     case 'FootnoteLabel':
+      // `[^1]:` drawn `[1]`, level with the text; caret and colon show while touched.
       c.mark(ref.from, ref.to, 'cm-lp-footnote-label');
+      if (!c.touched(ref.from, ref.to, 'inline')) {
+        c.hide(ref.from + 1, ref.from + 2);
+        c.hide(ref.to - 1, ref.to);
+      }
       break;
     default:
       break;

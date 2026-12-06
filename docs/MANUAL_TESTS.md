@@ -834,35 +834,66 @@ Screenshots of what to expect are in `docs/screenshots/m10e/`; compare them with
 
 ### Fedora
 
-- [ ] **F-M10e-1 The menu.** Right-click in a note's text: Tamanduá's menu opens (Format, Paragraph,
+- [x] **F-M10e-1 The menu.** Right-click in a note's text: Tamanduá's menu opens (Format, Paragraph,
       Insert, Delete checked items), not Brave's. Hover over Format: its submenu opens beside it,
       with icons and the shortcuts Ctrl+B, Ctrl+I and Alt+T. Right-click near the window's right and
       bottom edges: the menu and its submenus stay inside the window. Scroll the note or click
       elsewhere: the menu closes.
 - [ ] **F-M10e-2 Spelling.** Type a misspelt word and hold Shift while you right-click it: Brave's
       own menu appears, with its spelling suggestions.
-- [ ] **F-M10e-3 The keyboard.** Put the cursor in a word and press Shift+F10 (and the Menu key, if
+- [x] **F-M10e-3 The keyboard.** Put the cursor in a word and press Shift+F10 (and the Menu key, if
       your keyboard has one): the menu opens at the cursor. Down, Right, Left, Enter and Escape move
       through it; Escape closes it and the cursor is where it was.
-- [ ] **F-M10e-4 Format.** Select a word and right-click it: the selection stays. Try Bold,
+- [x] **F-M10e-4 Format.** Select a word and right-click it: the selection stays. Try Bold,
       Strikethrough, Inline code, Inline math, then Clear formatting on a sentence that has several:
       the markers go. Format ▸ Highlight ▸ Green, Yellow and Red: the word gets a soft background,
       the same in light and dark themes; Gold is the usual `==` highlight; Remove highlight takes it
       off. Ctrl+P: the PDF shows the same colours. Each change is undone by one Ctrl+Z.
-- [ ] **F-M10e-5 Paragraph.** Right-click a heading: Paragraph ▸ has a tick on its level. Turn a few
+- [x] **F-M10e-5 Paragraph.** Right-click a heading: Paragraph ▸ has a tick on its level. Turn a few
       selected lines into a bullet list, a numbered list, tasks, a quote and back to body text.
-- [ ] **F-M10e-6 Insert.** Insert a link, a footnote, a table, a Note callout, a rule, a code block
+- [x] **F-M10e-6 Insert.** Insert a link, a footnote, a table, a Note callout, a rule, a code block
       and a math block, each in the middle of a paragraph and on an empty line: each goes on its
       own lines and nothing runs into the text around it.
-- [ ] **F-M10e-7 Tables.** Right-click a cell of a drawn table: the table stays drawn and the menu
+- [x] **F-M10e-7 Tables.** Right-click a cell of a drawn table: the table stays drawn and the menu
       shows Row, Column, the two sorts and Delete table. Try every Row and Column item; the column's
       alignment has a tick; items that cannot apply (moving the header, moving the last column
       right) are grey. Put the cursor in the table's source and do the same with Shift+F10.
-- [ ] **F-M10e-8 Sorting.** Sort a column of names with accents (Água, ação, casa) and one of
+- [x] **F-M10e-8 Sorting.** Sort a column of names with accents (Água, ação, casa) and one of
       numbers with commas (10, 2, -1,5): the order is the one you would expect, with empty cells
       last. Ctrl+Z restores the order in one step, and History (right-click the tab) has the text
       from before the sort.
 
+### Fedora, the fixes from the first gate (6 December 2026)
+
+Screenshots in `docs/screenshots/m10e/` (`m10e-gate-*.png`).
+
+- [ ] **F-M10e-9 Reload.** This version is installed by the old Reload, so Ctrl+F5 may be needed
+      once. At the next "A new version is ready", press Reload with a note open and just edited:
+      the window reloads within about 3 seconds, and the note has your last change. If it does not:
+      before pressing Reload, open the console (Ctrl+Shift+I, Console, tick "Preserve log"), then
+      press Reload and send me the lines starting with `Tamanduá update-`; they say where it
+      stopped.
+- [ ] **F-M10e-2 Spelling, again.** First, in Brave, open `brave://settings/languages`: is "Check for
+      spelling errors" on, and are your languages (Portuguese, English) ticked under it? Then type
+      a new misspelt word, such as `cassa recieve`, in a note: is it underlined in red? Is the same
+      word underlined in another site's text box (any web form)? Tell me the three answers. Then
+      hold Shift and right-click the word: Brave's menu, with its suggestions.
+- [ ] **F-M10e-10 Footnotes.** Write `Text[^1]` and, below, `[^1]: Explanation`. With the cursor
+      elsewhere: a raised `[1]` and, below, `[1] Explanation`, with no `^` and no `:`. Click on each:
+      its full source shows. Ctrl+E: the source everywhere.
+- [ ] **F-M10e-11 Tables stay drawn.** Click a cell: the table stays drawn and you type in the cell.
+      Add words with spaces, a `|` and accents; Ctrl+Z undoes; Ctrl+B makes a selected word bold.
+      Tab, Shift+Tab, Enter and the arrows move between cells; Tab in the last cell and Enter in
+      the last row add a row; Up from the top row, Down from the last and Escape leave the table.
+      From the line above, Down enters the first cell. Ctrl+E shows the table's text, and Ctrl+E
+      again draws it.
+- [ ] **F-M10e-12 Add a row or a column.** Hover the table's bottom edge: a strip with `+`, "Add row
+      below"; click it: a new row, the cursor in it. The right edge does the same for a column.
+      A new empty row is as tall as the others.
+- [ ] **F-M10e-13 Without a header.** Right-click a cell ▸ Remove header: the header's text becomes
+      the first ordinary row and no header is drawn. Ctrl+P: the PDF shows no header either.
+      Right-click ▸ Use first row as header: it is back.
+
 ### Windows (at the addendum's last gate)
 
-- [ ] **W-M10e-1** F-M10e-1, F-M10e-2 and F-M10e-7 in the installed window on Windows.
+- [x] **W-M10e-1** F-M10e-1, F-M10e-2 and F-M10e-7 in the installed window on Windows.
