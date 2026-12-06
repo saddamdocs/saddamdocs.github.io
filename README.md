@@ -15,6 +15,27 @@ In a note, a right-click opens Tamanduá's menu (Format, Paragraph, Insert, and 
 columns and sorting inside a table); Shift+F10 or the Menu key opens it at the cursor. For Brave's
 own menu, with its spelling suggestions, hold Shift while you right-click.
 
+## Opening `.md` files with Tamanduá
+
+The installed app can open Markdown files from your computer. Each file is imported as a copy, a
+note in the folder "Opened files", and opens in a new tab. Changes are saved in Tamanduá, not in
+the original file; "Download .md" on the note's banner gives you the file back. Opening the same
+file again, unchanged, opens the same note. Images next to the file do not come along: to bring
+them, import the folder (Settings → Data → Import Markdown).
+
+The first time, Brave may ask whether Tamanduá may open the file; allow it.
+
+- **Fedora (Files):** right-click a `.md` file → **Open With…** → **Tamanduá**. To make it the
+  default, choose it in **Open With…** and turn on "Always use for this file type".
+- **Windows (Explorer):** right-click a `.md` file → **Open with** → **Choose another app** →
+  **Tamanduá**. To make it the default, press **Always** (Windows 11) or tick "Always use this app
+  to open .md files" (Windows 10).
+
+If Tamanduá is not in the list, open the app once so that Brave picks up its new version, close
+it, and try again. If it is still missing, reinstall it from Brave (the app's menu → Uninstall,
+then install it again from the site). When uninstalling, leave "Also clear data" unticked: that
+data is your notes on this device.
+
 The full README (first use, devices, the sync key and passphrase, backups, export and import, the
 recovery tool, Brave settings, shortcuts) is written in milestone M11.
 
