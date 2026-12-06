@@ -61,7 +61,13 @@ test('the table of contents lists the headings, indented, and goes to one', asyn
     .getByTestId('outline')
     .locator('li')
     .evaluateAll((items) => items.map((li) => Number.parseFloat(getComputedStyle(li).marginTop)));
-  expect(gaps).toEqual([0, 4, 0, 4, 0]);
+  expect(gaps).toEqual([0, 2, 0, 2, 0]);
+  // Compact rows, each highlight from its indentation (Felipe, round 3).
+  expect(await rows.first().evaluate((b) => b.getBoundingClientRect().height)).toBe(22);
+  const highlights = await rows.evaluateAll((list) =>
+    list.map((b) => Number.parseFloat(getComputedStyle(b, '::after').left)),
+  );
+  expect(highlights).toEqual([0, 20, 36, 20, 36]);
   await gateShot(page, 'm10f-outline', 'shell');
 
   await rows.filter({ hasText: 'On the road' }).click();

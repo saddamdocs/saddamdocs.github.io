@@ -469,7 +469,7 @@ After "A new version is ready" → Reload. Screenshots of what to expect: `docs/
 
 After "A new version is ready" → Reload. Screenshots of what to expect: `docs/screenshots/m10f/m10f-theme-note.png`, `m10f-theme-calendar.png`, `m10f-theme-settings.png` and `m10f-outline.png`.
 
-- [ ] **F-M10f-13 Your theme stays.** After the update the app looks as before. In Settings → Appearance, the cream theme you use is now called "Solarized Light" and is chosen.
-- [ ] **F-M10f-14 The new Tamanduá Light.** Choose "Tamanduá Light": the page is close to white, the sidebar and tab bar light grey, links and ticked boxes blue, the active tab and selected note marked in blue. Look at a note with callouts, a table, code and highlights, then the calendar (current week in blue, navy header rows) and a right-click menu. Say what you would change.
-- [ ] **F-M10f-15 It syncs and stays.** Reload: Tamanduá Light stays. On another device synced with this one, the theme follows. Switch back to Solarized Light if you prefer it for now.
-- [ ] **F-M10f-16 Table of contents spacing.** In a note with several levels of headings, the table of contents leaves more room above each top-level heading, a little above each second-level one, and none above deeper ones.
+- [x] **F-M10f-13 Your theme stays.** After the update the app looks as before. In Settings → Appearance, the cream theme you use is now called "Solarized Light" and is chosen.
+- [x] **F-M10f-14 The new Tamanduá Light.** Choose "Tamanduá Light": the page is close to white, the sidebar and tab bar light grey, links and ticked boxes blue, the active tab and selected note marked in blue. Look at a note with callouts, a table, code and highlights, then the calendar (current week in blue, navy header rows) and a right-click menu. Say what you would change.
+- [x] **F-M10f-15 It syncs and stays.** Reload: Tamanduá Light stays. On another device synced with this one, the theme follows. Switch back to Solarized Light if you prefer it for now.
+- [x] **F-M10f-16 Table of contents spacing.** In a note with several levels of headings, the table of contents leaves more room above each top-level heading, a little above each second-level one, and none above deeper ones.

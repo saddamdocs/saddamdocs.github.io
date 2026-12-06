@@ -514,7 +514,8 @@ export const settingsText = {
   px: (n: number) => `${String(n)} px`,
   lineHeight: 'Line height',
   readableWidth: 'Readable line width',
-  readableWidthHint: 'Keeps the text column at most 700 px wide, centred.',
+  readableWidthHint: (px: number) =>
+    `Keeps the text column at most ${String(px)} px wide, centred.`,
   weekChip: 'Week chip in the status bar',
   weekChipHint: 'Shows the ISO week number, for example WN 47; a click opens the calendar.',
   newTabTitle: 'New tabs start in',

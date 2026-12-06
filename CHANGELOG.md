@@ -2,6 +2,19 @@
 
 Every release of the stable channel, newest first. Each entry gives the schema version of PLAN 5.3: an older release is safe to put back only if its schema version is the same as the current one.
 
+## 0.8.0 (M10e and M10f: the right-click menu, tables, files from the computer, table of contents, a new theme)
+
+Schema version: 1, as in 0.7.0 and every release before it, so all are safe to put back. No change to the database rules. If 0.7.0 is put back: the theme setting's new names are not known to it, so it shows its default theme, the cream one; green, yellow and red highlights show as their HTML (`<mark style=…>`); a table without a header row shows an empty header row.
+
+- Right-click in a note opens Tamanduá's own menu: Format (bold, italic, strikethrough, highlight in gold, green, yellow or red, inline code, inline math, text colour, clear formatting), Paragraph (with a tick on the current line's kind), Insert (including callouts) and "Delete checked items". Inside a table it adds Row, Column, Sort and Delete table. Shift+F10 and the Menu key open it at the cursor; Shift+right-click still gives Brave's menu, with its spelling suggestions.
+- Tables are always drawn, except in source mode; click a cell to edit it in place. Thin strips along a table's bottom and right edges add a row or a column. "Remove header" makes a table without a header row. Sorting a table keeps a History copy first, and Ctrl+Z undoes it in one step.
+- Footnotes read `[1]`, raised, in the text, and `[1] Text` at the bottom; click one to see its source.
+- Opening `.md` files with Tamanduá ("Open With" in Files or Explorer): the file opens in a tab as itself, outside the vault, and what you type is saved to the file, keeping its line endings. The first save asks Brave's permission ("Save changes to …?"). "Make a copy in the vault" turns it into a note in "Opened files". The sidebar lists such files under "Outside the vault" while their tabs are open. The README explains how to make Tamanduá the default for `.md` files.
+- Table of contents: the button left of the Trash shows the headings of the note in front, each level indented under the one above; click one to go to it.
+- Themes: the cream theme is now called "Solarized Light", unchanged, and stays the default. "Tamanduá Light" is a new, brighter theme: a page close to white, a light grey sidebar and blue accents. A device keeps the look it had.
+- "Readable line width" now keeps the text column at most 750 px wide (it was 700 px).
+- "Reload" on "A new version is ready" reloads the page itself if the new version has not taken over within 3 seconds.
+
 ## 0.7.0 (M10a to M10d: the editor's look, callouts, chemistry, sidebar and tabs)
 
 Schema version: 1, as in 0.6.0 and every release before it, so all are safe to put back. No change to the database rules. The two new settings below are kept unchanged by 0.6.0. If 0.6.0 is put back while the sidebar is collapsed, the sidebar is hidden instead; Ctrl+\ brings it back.

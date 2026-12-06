@@ -22,7 +22,7 @@ export interface Settings {
   fontSize: number;
   /** Line height, 1.2 to 2.0 (PLAN 4.9). */
   lineHeight: number;
-  /** Text column at most 700 px, centred (PLAN 4.9). */
+  /** Text column at most `READABLE_WIDTH_PX` (750 px), centred (PLAN 4.9). */
   readableLineWidth: boolean;
   /**
    * Theme id (PLAN 4.9): `tamandua` or `solarized`. The ids stored before the M10f gate,
