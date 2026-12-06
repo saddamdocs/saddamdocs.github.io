@@ -5,6 +5,10 @@
  * `<prefix>`, to save and step aside. If the holder does not let go within 2 s, the new page takes
  * the lock with `steal`.
  *
+ * The same channel carries `.md` files opened with the app (PLAN-ADDENDUM-1 10): a window that
+ * Brave opened for files while another holds the lock hands their names and bytes to the holder,
+ * which opens them (`sendFiles`, `onFiles`).
+ *
  * Owns the lock and the channel. Saving before stepping aside is the caller's job, through the
  * `onYield` callback.
  *
@@ -19,12 +23,26 @@ interface YieldMessage {
   readonly type: 'yield';
 }
 
+/** A file handed to the holder: its name and bytes (PLAN-ADDENDUM-1 10). */
+export interface HandedFile {
+  readonly name: string;
+  readonly bytes: Uint8Array<ArrayBuffer> | null;
+}
+
+/** Message handing opened files to the holder. */
+interface FilesMessage {
+  readonly type: 'open-files';
+  readonly files: readonly HandedFile[];
+}
+
 /** Callbacks of the lock's owner. */
 export interface LockHandlers {
   /** Another page asked for the lock: save everything and close the stream before it returns. */
   onYield: () => Promise<void>;
   /** This page lost the lock (it yielded, or the lock was stolen): show the "open elsewhere" screen. */
   onLost: () => void;
+  /** Another window handed over files opened with the app, while this page holds the lock. */
+  onFiles?: (files: readonly HandedFile[]) => void;
 }
 
 /** The one-window lock of this channel. */
@@ -73,6 +91,18 @@ export class InstanceLock {
   }
 
   /**
+   * Hands files opened with the app to the window that holds the lock (PLAN-ADDENDUM-1 10).
+   *
+   * @param files - The files, with their bytes.
+   * @returns Nothing; the holder opens them.
+   */
+  sendFiles(files: readonly HandedFile[]): void {
+    const channel = new BroadcastChannel(this.channelName);
+    channel.postMessage({ type: 'open-files', files } satisfies FilesMessage);
+    channel.close();
+  }
+
+  /**
    * Requests the lock and, once granted, holds it until `release` is called or it is stolen.
    *
    * @returns True once the lock is held; false when `ifAvailable` found it taken.
@@ -103,12 +133,17 @@ export class InstanceLock {
     });
   }
 
-  /** Listens for "yield" requests while holding the lock. */
+  /** Listens for "yield" requests and handed files while holding the lock. */
   private listen(): void {
     this.channel?.close();
     this.channel = new BroadcastChannel(this.channelName);
-    this.channel.onmessage = (event: MessageEvent<YieldMessage>) => {
-      if (event.data.type !== 'yield' || this.release === null) return;
+    this.channel.onmessage = (event: MessageEvent<YieldMessage | FilesMessage>) => {
+      if (this.release === null) return;
+      if (event.data.type === 'open-files') {
+        this.handlers?.onFiles?.(event.data.files);
+        return;
+      }
+      if (event.data.type !== 'yield') return;
       const handlers = this.handlers;
       void (handlers?.onYield() ?? Promise.resolve())
         .catch((error: unknown) => {

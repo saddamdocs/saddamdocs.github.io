@@ -2,12 +2,14 @@
   @component
   The root of the app: takes the one-window lock (PLAN 5.10), starts up (PLAN 4.1, 4.16), and shows
   the screen that fits: the welcome screen, the shell, "open in another window", "saved by a newer
-  version", or a storage error. Also owns the update prompt (PLAN 4.16) and, on the next channel
-  only, the spike B and D probe at `?probe` and the file-opening probe of PLAN-ADDENDUM-1 5.3
-  (`probe/LaunchProbe.svelte`), which shows what arrives when a `.md` file is opened with the app.
+  version", or a storage error. Also owns the update prompt (PLAN 4.16), the spike B and D probe at
+  `?probe` on the next channel only, and `.md` files opened with the installed app
+  (PLAN-ADDENDUM-1 10): it takes each launch from `window.launchQueue` and opens the files once the
+  vault is ready, or hands them to the window that holds the lock and shows "open in another
+  window".
 
-  Talks to: `instance/lock.ts`, `app/boot.ts`, `app/notices.svelte.ts`, `updates.ts`,
-  `channel.ts`, `strings.ts`, and the screens in `lib/ui/`.
+  Talks to: `instance/lock.ts`, `app/boot.ts`, `app/notices.svelte.ts`, `app/openFiles.ts`,
+  `updates.ts`, `channel.ts`, `strings.ts`, and the screens in `lib/ui/`.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -17,7 +19,8 @@
   import { Notices } from './lib/app/notices.svelte.ts';
   import type { Session } from './lib/app/session.svelte.ts';
   import { IS_NEXT_BUILD } from './lib/channel.ts';
-  import { InstanceLock } from './lib/instance/lock.ts';
+  import { InstanceLock, type HandedFile } from './lib/instance/lock.ts';
+  import { launchQueueOf, readLaunchFiles } from './lib/app/openFiles.ts';
   import type { VaultDb } from './lib/store/db.ts';
   import { logEvent } from './lib/store/log.ts';
   import { screens as t, screens, syncText, updates as u } from './lib/strings.ts';
@@ -42,6 +45,28 @@
   // The probe exists only on the next channel; on stable this folds to false at build time.
   let showProbe = $state(IS_NEXT_BUILD && new URLSearchParams(location.search).has('probe'));
 
+  /** Files opened with the app that wait for the vault, or for the lock's holder to be known. */
+  let pendingFiles: HandedFile[] = [];
+
+  /** Opens the waiting files here, or hands them to the window that holds the lock. */
+  function deliverFiles(): void {
+    if (pendingFiles.length === 0) return;
+    const files = pendingFiles;
+    if (phase.kind === 'ready') {
+      pendingFiles = [];
+      void phase.session.openFiles(files);
+    } else if (phase.kind === 'elsewhere') {
+      pendingFiles = [];
+      lock.sendFiles(files);
+    }
+  }
+
+  // The files wait until the vault is open (after the welcome screen, if need be) or until this
+  // window knows another holds the lock.
+  $effect(() => {
+    if (phase.kind === 'ready' || phase.kind === 'elsewhere') deliverFiles();
+  });
+
   const handlers = {
     onYield: async (): Promise<void> => {
       // PLAN 5.10: save everything before stepping aside.
@@ -49,6 +74,10 @@
     },
     onLost: (): void => {
       phase = { kind: 'elsewhere', heldBefore: true };
+    },
+    onFiles: (files: readonly HandedFile[]): void => {
+      pendingFiles = [...pendingFiles, ...files];
+      deliverFiles();
     },
   };
 
@@ -144,6 +173,12 @@
 
   onMount(() => {
     if (showProbe) return;
+    // PLAN-ADDENDUM-1 10: Brave queues each launch until a consumer is set; an ordinary start of
+    // the app comes through too, with no files.
+    launchQueueOf(window)?.setConsumer((params) => {
+      if (params.files.length === 0) return;
+      void readLaunchFiles(params).then((files) => handlers.onFiles(files));
+    });
     void lock.acquire(handlers).then(async (held) => {
       if (held) await start();
       else phase = { kind: 'elsewhere', heldBefore: false };
@@ -197,13 +232,6 @@
 {/if}
 
 <Snackbar {notices} />
-
-{#if IS_NEXT_BUILD}
-  <!-- Spike A1 5.3: loaded on the next channel only, and left out of stable builds. -->
-  {#await import('./lib/probe/LaunchProbe.svelte') then launch}
-    <launch.default inProbePage={showProbe} />
-  {/await}
-{/if}
 
 <style>
   .detail {

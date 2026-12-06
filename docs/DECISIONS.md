@@ -1836,3 +1836,53 @@ in. Work p95: 11.5 ms at the start, 9.9 ms in the middle, 11.5 ms at the end (la
 Typing budget after the fixes, measured on 6 December 2026 as above: work p95 12.1 ms at the
 start, 10.9 ms in the middle, 12.5 ms at the end (latency p95 17.8, 18.9 and 17.9 ms), within the
 16 ms budget.
+
+### Gate
+
+Felipe accepted M10e on 6 December 2026, with the fixes above (MANUAL_TESTS M10e, Fedora).
+F-M10e-2 (spelling) is skipped: still no red underline on his machine, which he puts down to
+Brave and checks later. W-M10e-1 waits for the addendum's last gate on Windows.
+
+## Addendum 1, M10f: opening `.md` files from the computer
+
+### Decisions
+
+1. **A1 10: the probe becomes the real thing.** Spike 5.3's probe card (`probe/launch.ts`,
+   `LaunchProbe.svelte`, its tests and its screenshots in `scripts/screens-m10a.ts`) is removed.
+   `app/openFiles.ts` keeps its reading of a launch. App.svelte sets the `launchQueue` consumer
+   when it mounts, on both channels; a launch with no files (an ordinary start) is ignored.
+2. **A1 10: the manifest, both channels.** `file_handlers` declares `text/markdown` for `.md` and
+   `.markdown`, with the action `/` (the spike's `/?probe=files` led to the probe page), and the
+   `.md` icon Felipe chose (`docs/reference/tamandua-file-note-small.svg`) as PNGs of 32 and
+   256 px (`npm run icons`, whose resizing now works for drawings of any size). `launch_handler`
+   stays `focus-existing`, then `auto`. vite-plugin-pwa's type has no `icons` on a file handler,
+   so the handler is a named constant in `vite.config.ts`. Since the action changed, Brave may ask
+   for permission again on next; the stable app gets all of this with Felipe's next release.
+3. **A1 10: a file becomes a copy** (`session.openFiles`): a note in "Opened files" at the vault's
+   top, made if missing, by the import rules of PLAN 4.15 (UTF-8 only, `\r\n` to `\n`, no
+   byte-order mark, names made valid). The folder and the new notes are written in one
+   transaction (`vault.importItems`), so they sync like any import. Each note opens in a new tab
+   of the focused pane; the last one is in front, and "Opened files" is expanded in the tree.
+4. **A1 10: the same file again.** An earlier copy is a note of "Opened files" named as the file,
+   or that name with ` (n)`, ignoring case, whose text (the open editor's, if it is open) is the
+   same: it opens, focusing its tab if it has one. Otherwise the new copy takes the first free
+   name from ` (2)` on. Two files with the same name and text in one launch open one note.
+5. **A1 10: the banner.** "Imported from your computer. Changes are saved in Tamanduá, not in the
+   original file.", with "Download .md" (the note's download, PLAN 4.15) and "Dismiss". When the
+   note links to images by relative paths, it adds "To bring images too, import the folder
+   (Settings → Data).". The banner lasts until dismissed or the app closes; it is not stored.
+6. **A1 10: what cannot be opened.** A file that is not `.md` or `.markdown`, not UTF-8, a folder
+   or unreadable is not imported; the snackbar names the files (on screen only). The log gets
+   counts only (`files-opened: 2 opened, 1 new, 1 skipped`), never a name or text.
+7. **A1 10: one window.** Files that arrive before the vault is open (the welcome screen, the sync
+   key screen) wait and open once it is. A window that Brave opens for files while another holds
+   the lock (if `focus-existing` is not honoured) hands their names and bytes to the holder over
+   the lock's BroadcastChannel (`instance/lock.ts`, `sendFiles` and `onFiles`) and shows the
+   usual "Tamanduá is open in another window" screen.
+8. **A1 10: README.** "Opening `.md` files with Tamanduá": "Open With" in Files and Explorer, making
+   it the default, and reinstalling (with "Also clear data" left unticked) if the app is not
+   listed.
+
+### Deviations
+
+None.
