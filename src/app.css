@@ -30,7 +30,7 @@ body {
 }
 
 a {
-  color: var(--text);
+  color: var(--link);
   text-decoration: underline 2px var(--accent);
   text-underline-offset: 3px;
 }
@@ -61,7 +61,7 @@ button.secondary:hover:not(:disabled) {
 input[type='checkbox'],
 input[type='radio'],
 input[type='range'] {
-  accent-color: var(--dark);
+  accent-color: var(--check);
 }
 
 /* PLAN 4.9: a 2 px dark outline with a 2 px gold ring outside it, on every focusable element. */

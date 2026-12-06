@@ -18,7 +18,7 @@ App.svelte ─ one-window lock → boot() → Welcome | Shell | lock / newer-dat
 
 Export goes: `Session.exportZip` → `transfer/exportZip.ts` plans the paths and reads the bytes → `transfer/zip.ts` → the zip worker → `transfer/download.ts`. Import goes the other way: picker → `transfer/zip.ts` (for a `.zip`) → `transfer/importFiles.ts` plans every item and the summary → `Vault.importItems` writes them in one transaction.
 
-Printing goes: Ctrl+P or the tab menu → `Session.printNote` saves pending edits and reads the note's text → imports `print/print.ts` on first use → `print/renderHtml.ts` (markdown-it, with KaTeX from `math/katex.ts`) builds the page in a print-only container in Tamanduá Light → the vault's images replace the placeholders → `window.print()` → `afterprint` removes it all.
+Printing goes: Ctrl+P or the tab menu → `Session.printNote` saves pending edits and reads the note's text → imports `print/print.ts` on first use → `print/renderHtml.ts` (markdown-it, with KaTeX from `math/katex.ts`) builds the page in a print-only container in the default theme (Solarized Light, the cream theme) → the vault's images replace the placeholders → `window.print()` → `afterprint` removes it all.
 
 Sync goes: a local change marks items dirty (`vault/records.ts`) → the vault tells the engine (`VaultChange`, origin `local`) → after a quiet second (at most 10 s) `SyncEngine.pump` seals the item (`sync/format.ts`, `sync/crypto.ts`) and sends one multi-path `PATCH` (`sync/rest.ts`) → the other device's stream (`sync/stream.ts`) sees `head` change → its engine catches up, opens the record and applies it: a clean item takes it (`Vault.applyRemote`); a dirty one is merged (`sync/merge.ts`, then `Vault.applyMerge`, with a conflict copy when lines overlap); a tombstone is applied by `tombstoneAction` (`Vault.applyTombstone`). An open note is merged in one synchronous step with its editor (`Session.editorText` / `setEditorText`), after its save finishes. When a catch-up ends, `afterCatchUp` runs the folder rules F1 to F4 (`sync/folders.ts`), the cycle repair and the purge by the database's time (`sync/purge.ts`). What the user must know arrives as a `SyncNotice` (`Session.onSyncNotice`: the conflict banner, the snackbar).
 
@@ -76,7 +76,7 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/transfer/download.ts` | Saving a Blob through the browser's download; date stamps |
 | `src/lib/settings/schema.ts` | Settings, defaults, ranges, safe parsing |
 | `src/lib/settings/store.ts` | Settings item load and save; a change applies to the page first, then saves; remote changes apply at once |
-| `src/lib/settings/themes.ts` | Theme variables of Tamanduá Light and Solarized Light; the only file with colour values |
+| `src/lib/settings/themes.ts` | Theme variables of Tamanduá Light (bright) and Solarized Light (cream, the default; the names swapped at the M10f gate); the only file with colour values |
 | `src/lib/settings/fonts.ts` | Font registry (Inter, Atkinson Hyperlegible Next, Literata, Merriweather, the system font; JetBrains Mono for code); the only file with font names |
 | `src/lib/settings/apply.ts` | Writes theme, fonts and sizes as CSS variables, and the window's title bar colour |
 | `src/lib/workspace/model.ts` | One or two panes, their tabs, the divider, expanded folders; pure functions |

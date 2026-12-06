@@ -13,7 +13,7 @@
 
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { TAMANDUA_LIGHT } from '../../src/lib/settings/themes.ts';
+import { DEFAULT_THEME } from '../../src/lib/settings/themes.ts';
 import { importFolder, newNote, startLocal, treeRow } from '../support/app.ts';
 import { setText } from '../support/editor.ts';
 
@@ -85,7 +85,7 @@ test('Ctrl+P prints the note: its page, its title, then afterprint cleans up', a
   expect(p.calls).toBe(1);
   expect(p.title).toBe('Kitchen sink');
   expect(p.hiddenApp).toBe(true);
-  expect(p.paper.toLowerCase()).toBe(TAMANDUA_LIGHT.paper.toLowerCase());
+  expect(p.paper.toLowerCase()).toBe(DEFAULT_THEME.paper.toLowerCase());
   // Headings, a KaTeX formula, the coloured span and the front matter.
   expect(p.html).toContain('<h1>Heading 1</h1>');
   expect(p.html).toContain('class="katex"');

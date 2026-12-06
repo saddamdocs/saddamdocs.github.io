@@ -106,7 +106,7 @@ try {
 
   // Solarized Light.
   await page.getByTestId('settings').click();
-  await page.getByTestId('theme-solarized-light').click();
+  await page.getByTestId('theme-tamandua').click();
   await page.getByTestId('settings-dialog').getByRole('button', { name: 'Close' }).click();
   await scrollToMath(page);
   await shot('m10-4-solarized');

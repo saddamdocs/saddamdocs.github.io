@@ -118,7 +118,7 @@ export const livePreviewTheme = EditorView.theme({
     borderRadius: '3px',
   },
   '.cm-lp-link': {
-    color: 'var(--text)',
+    color: 'var(--link)',
     textDecoration: 'underline 2px var(--accent)',
     textUnderlineOffset: '3px',
   },
@@ -202,8 +202,8 @@ export const livePreviewTheme = EditorView.theme({
     position: 'relative',
   },
   '.cm-lp-checkbox.cm-lp-checked': {
-    backgroundColor: 'var(--dark)',
-    borderColor: 'var(--dark)',
+    backgroundColor: 'var(--check)',
+    borderColor: 'var(--check)',
     '&::after': {
       content: '""',
       position: 'absolute',

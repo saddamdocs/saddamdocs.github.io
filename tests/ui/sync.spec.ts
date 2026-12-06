@@ -592,7 +592,7 @@ test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9,
     page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-text'));
 
   await a.page.keyboard.press('Control+Comma');
-  await a.page.getByTestId('theme-solarized-light').click();
+  await a.page.getByTestId('theme-tamandua').click();
   await a.page.getByTestId('font-merriweather').check();
   await a.page.getByTestId('font-size').fill('19');
   // An editor setting too (PLAN-ADDENDUM-1 6.3).
@@ -604,7 +604,7 @@ test('appearance and editor settings changed on A apply on B, at once (PLAN 4.9,
 
   // B connects and takes A's appearance.
   await connect(b, key);
-  await expect.poll(() => paper(b.page)).toBe('#fdf6e3');
+  await expect.poll(() => paper(b.page)).toBe('#FCFCFD');
   expect(await noteFont(b.page)).toContain('Merriweather');
   expect(await fontSize(b.page)).toBe('19px');
   expect(

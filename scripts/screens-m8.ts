@@ -60,13 +60,13 @@ try {
   await dialog.getByTestId('reminder-days').scrollIntoViewIfNeeded();
   await shot('m8-data');
   await section('appearance');
-  await page.getByTestId('theme-solarized-light').click();
+  await page.getByTestId('theme-tamandua').click();
   await shot('m8-appearance-solarized');
   await close();
   await shot('m8-solarized');
 
   await page.keyboard.press('Control+,');
-  await page.getByTestId('theme-tamandua-light').click();
+  await page.getByTestId('theme-solarized').click();
   await close();
   await shot('m8-tamandua');
 
