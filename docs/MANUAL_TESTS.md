@@ -454,13 +454,22 @@ At NEXT_URL in the installed "Tamanduá (next)" window, after "A new version is 
 
 After "A new version is ready" → Reload. Screenshots of what to expect: `docs/screenshots/m10f/m10f-outside-vault.png` and `m10f-outline.png`. Use a copy of a `.md` file you don't mind changing, such as `teste-tamandua.md`.
 
-- [ ] **F-M10f-7 The file itself.** Open `teste-tamandua.md` with Tamanduá (next). Its tab opens with the banner "This file is outside the vault. Changes are saved to the file on your computer.", and the sidebar shows "OUTSIDE THE VAULT" above "NOTES" with `teste-tamandua` under it; nothing new in "Opened files". Type a line, wait a second, and open the file in a text editor: the line is there. If Brave asks for permission to save, or the banner says "Allow saving", note the exact wording and choices, then allow.
-- [ ] **F-M10f-8 Another program's change.** With the tab still open, change the file in the text editor and save. Type in Tamanduá: the banner turns red, "Another program changed this file…", and the file keeps the text editor's version. "Overwrite the file" writes Tamanduá's text over it.
-- [ ] **F-M10f-9 Make a copy.** "Make a copy in the vault": the tab now shows the note `teste-tamandua` in "Opened files", the snackbar says so, and "OUTSIDE THE VAULT" disappears. Type more: the file on the computer no longer changes.
-- [ ] **F-M10f-10 Closing.** Open two files, then close one tab: its entry leaves the sidebar. Close the other: the heading "OUTSIDE THE VAULT" disappears too.
-- [ ] **F-M10f-11 Table of contents.** Open a note with headings of several levels. The button left of the Trash ("Table of contents") shows "CONTENTS" with the headings, no `#`, each level indented under the one above. A click on one puts the cursor on that heading. Add a heading: it appears a moment after you stop typing. Switch tabs: the list follows. The button again shows the tree.
-- [ ] **F-M10f-12 One row of buttons.** The sidebar's eight buttons still sit on one row, its line lined up with the tab bar's.
+- [x] **F-M10f-7 The file itself.** Open `teste-tamandua.md` with Tamanduá (next). Its tab opens with the banner "This file is outside the vault. Changes are saved to the file on your computer.", and the sidebar shows "OUTSIDE THE VAULT" above "NOTES" with `teste-tamandua` under it; nothing new in "Opened files". Type a line, wait a second, and open the file in a text editor: the line is there. If Brave asks for permission to save, or the banner says "Allow saving", note the exact wording and choices, then allow. Felipe says: see /docs/reference/Brave_permission.png
+- [x] **F-M10f-8 Another program's change.** With the tab still open, change the file in the text editor and save. Type in Tamanduá: the banner turns red, "Another program changed this file…", and the file keeps the text editor's version. "Overwrite the file" writes Tamanduá's text over it. Felipe says: The banner didn't show. However, when moving to another note and back, the changes done externally were incorporated in the opened file. Leave like that.
+- [x] **F-M10f-9 Make a copy.** "Make a copy in the vault": the tab now shows the note `teste-tamandua` in "Opened files", the snackbar says so, and "OUTSIDE THE VAULT" disappears. Type more: the file on the computer no longer changes.
+- [x] **F-M10f-10 Closing.** Open two files, then close one tab: its entry leaves the sidebar. Close the other: the heading "OUTSIDE THE VAULT" disappears too.
+- [x] **F-M10f-11 Table of contents.** Open a note with headings of several levels. The button left of the Trash ("Table of contents") shows "CONTENTS" with the headings, no `#`, each level indented under the one above. A click on one puts the cursor on that heading. Add a heading: it appears a moment after you stop typing. Switch tabs: the list follows. The button again shows the tree.
+- [x] **F-M10f-12 One row of buttons.** The sidebar's eight buttons still sit on one row, its line lined up with the tab bar's.
 
 ### Gate fixes on Windows (Explorer, Brave)
 
-- [ ] **W-M10f-2** F-M10f-7, F-M10f-9 and F-M10f-11 on Windows. Note any permission prompt's wording. A file with Windows line endings keeps them when saved (open it in Notepad afterwards; it should look the same).
+- [x] **W-M10f-2** F-M10f-7, F-M10f-9 and F-M10f-11 on Windows. Note any permission prompt's wording. A file with Windows line endings keeps them when saved (open it in Notepad afterwards; it should look the same).
+
+### Second round: the new Tamanduá Light and the table of contents (Fedora)
+
+After "A new version is ready" → Reload. Screenshots of what to expect: `docs/screenshots/m10f/m10f-theme-note.png`, `m10f-theme-calendar.png`, `m10f-theme-settings.png` and `m10f-outline.png`.
+
+- [ ] **F-M10f-13 Your theme stays.** After the update the app looks as before. In Settings → Appearance, the cream theme you use is now called "Solarized Light" and is chosen.
+- [ ] **F-M10f-14 The new Tamanduá Light.** Choose "Tamanduá Light": the page is close to white, the sidebar and tab bar light grey, links and ticked boxes blue, the active tab and selected note marked in blue. Look at a note with callouts, a table, code and highlights, then the calendar (current week in blue, navy header rows) and a right-click menu. Say what you would change.
+- [ ] **F-M10f-15 It syncs and stays.** Reload: Tamanduá Light stays. On another device synced with this one, the theme follows. Switch back to Solarized Light if you prefer it for now.
+- [ ] **F-M10f-16 Table of contents spacing.** In a note with several levels of headings, the table of contents leaves more room above each top-level heading, a little above each second-level one, and none above deeper ones.

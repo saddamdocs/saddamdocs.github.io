@@ -158,7 +158,7 @@
     padding: 0;
     border: none;
     background: none;
-    color: var(--text);
+    color: var(--link);
     font: inherit;
     text-decoration: underline;
     text-decoration-color: var(--accent);

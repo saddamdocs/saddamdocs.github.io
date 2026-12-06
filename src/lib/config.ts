@@ -299,3 +299,10 @@ export const TABLE_ADD_STRIP_PX = 14;
  * parsed so far, in ms (Felipe at the M10f gate, `editor/outline.ts`).
  */
 export const OUTLINE_PARSE_MS = 100;
+
+/**
+ * The space above a heading of the table of contents, in px, by how many headings it sits under:
+ * top-level headings stand apart, the second level a little, deeper levels sit close (Felipe, M10f
+ * gate round 2). The last value is for every deeper level.
+ */
+export const OUTLINE_GAPS_PX: readonly number[] = [12, 4, 0];

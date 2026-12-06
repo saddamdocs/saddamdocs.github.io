@@ -21,7 +21,7 @@
 import { PRINT_FONT_SIZE_PT, PRINT_WAIT_MS } from '../config.ts';
 import type { ImageTarget } from '../editor/livePreview/images.ts';
 import { loadKatex, type Katex } from '../math/katex.ts';
-import { TAMANDUA_LIGHT, applyTheme } from '../settings/themes.ts';
+import { DEFAULT_THEME, applyTheme } from '../settings/themes.ts';
 import { images as imageText, printText as t } from '../strings.ts';
 import './print.css';
 import { renderNote } from './renderHtml.ts';
@@ -133,7 +133,7 @@ export async function printNote(source: PrintSource, win: Window = window): Prom
   const root = doc.createElement('div');
   root.className = PRINT_ROOT_CLASS;
   root.setAttribute('aria-hidden', 'true');
-  applyTheme(TAMANDUA_LIGHT, root);
+  applyTheme(DEFAULT_THEME, root);
   root.style.setProperty('--print-font-size', `${String(PRINT_FONT_SIZE_PT)}pt`);
   const title = doc.title;
   let urls: string[] = [];

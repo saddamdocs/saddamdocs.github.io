@@ -72,7 +72,7 @@ test('a callout is a box with a bar, a tint and a bold title in its colours (7.1
   page,
 }) => {
   await calloutNote(page);
-  const t = TAMANDUA_LIGHT;
+  const t = SOLARIZED_LIGHT;
   await expect(page.locator('.cm-lp-callout')).toHaveCount(5);
   const note = page.locator('.cm-lp-callout-note').first();
   await expect(note).toHaveCSS('border-left-width', '4px');
@@ -106,10 +106,10 @@ test('a callout is a box with a bar, a tint and a bold title in its colours (7.1
   expect(Math.abs((body?.left ?? 0) - (box.left + 4) - 0.75 * em)).toBeLessThanOrEqual(1);
   // A callout inside a callout is a box inside the box.
   await expect(page.locator('.cm-lp-callout-note .cm-lp-callout-warning')).toHaveCount(1);
-  await gateShot(page, 'm10c-callouts-tamandua');
-  await applyThemeColours(page, SOLARIZED_LIGHT);
-  await expect(note).toHaveCSS('border-left-color', rgb(SOLARIZED_LIGHT['callout-note-bar']));
   await gateShot(page, 'm10c-callouts-solarized');
+  await applyThemeColours(page, TAMANDUA_LIGHT);
+  await expect(note).toHaveCSS('border-left-color', rgb(TAMANDUA_LIGHT['callout-note-bar']));
+  await gateShot(page, 'm10c-callouts-tamandua');
 });
 
 test('the box stays put when the cursor reveals "> [!NOTE]" (7.1, PLAN 4.2 rule 3)', async ({
@@ -145,7 +145,7 @@ test('a selection shows through the callout tint (7.1, 6.1)', async ({ page }) =
   // The space after "A": selected text without ink.
   const space = await coordsAt(page, from + 1);
   const y = ((space?.top ?? 0) + (space?.bottom ?? 0)) / 2;
-  const t = TAMANDUA_LIGHT;
+  const t = SOLARIZED_LIGHT;
   expectColour(
     await pixel(page, (space?.left ?? 0) + 2, y),
     over(t['callout-warning-bg'], t.selection),
@@ -187,7 +187,7 @@ test('the print page draws the callouts as boxes, with their titles (7.1)', asyn
   await page.waitForFunction(
     () => (window as unknown as { printedCallouts: unknown }).printedCallouts !== null,
   );
-  const t = TAMANDUA_LIGHT;
+  const t = SOLARIZED_LIGHT;
   expect(
     await page.evaluate(() => (window as unknown as { printedCallouts: string[] }).printedCallouts),
   ).toEqual([

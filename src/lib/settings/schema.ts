@@ -7,10 +7,12 @@
  * missing, of the wrong type or out of range reads as its default; keys this version does not know
  * are kept, so a newer version's settings survive an older one (PLAN 5.5).
  *
- * Talks to: `settings/fonts.ts` for the font ids. Pure; used by `settings/store.ts`.
+ * Talks to: `settings/fonts.ts` for the font ids, `settings/themes.ts` for the theme ids. Pure;
+ * used by `settings/store.ts`.
  */
 
 import { DEFAULT_NOTE_FONT } from './fonts.ts';
+import { DEFAULT_THEME_ID, renamedThemeId } from './themes.ts';
 
 /** Every synced setting. Device-only values (the device name) live in the `state` store. */
 export interface Settings {
@@ -22,7 +24,10 @@ export interface Settings {
   lineHeight: number;
   /** Text column at most 700 px, centred (PLAN 4.9). */
   readableLineWidth: boolean;
-  /** Theme id (PLAN 4.9): `tamandua-light` or `solarized-light`; M8 adds the picker. */
+  /**
+   * Theme id (PLAN 4.9): `tamandua` or `solarized`. The ids stored before the M10f gate,
+   * `tamandua-light` and `solarized-light`, read as the theme each now means (`renamedThemeId`).
+   */
   theme: string;
   /** Clicking a note opens it in a new tab (PLAN 4.6, 4.13). */
   alwaysOpenInNewTab: boolean;
@@ -52,7 +57,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   fontSize: 16,
   lineHeight: 1.6,
   readableLineWidth: true,
-  theme: 'tamandua-light',
+  theme: DEFAULT_THEME_ID,
   alwaysOpenInNewTab: false,
   confirmDeleteForever: true,
   showAllFiles: false,
@@ -122,7 +127,7 @@ export function parseSettings(text: string | null): StoredSettings {
     fontSize: inRange(raw.fontSize, RANGES.fontSize, d.fontSize),
     lineHeight: inRange(raw.lineHeight, RANGES.lineHeight, d.lineHeight),
     readableLineWidth: bool(raw.readableLineWidth, d.readableLineWidth),
-    theme: typeof raw.theme === 'string' ? raw.theme : d.theme,
+    theme: typeof raw.theme === 'string' ? renamedThemeId(raw.theme) : d.theme,
     alwaysOpenInNewTab: bool(raw.alwaysOpenInNewTab, d.alwaysOpenInNewTab),
     confirmDeleteForever: bool(raw.confirmDeleteForever, d.confirmDeleteForever),
     showAllFiles: bool(raw.showAllFiles, d.showAllFiles),

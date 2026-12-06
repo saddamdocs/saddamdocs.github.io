@@ -503,7 +503,7 @@ export const settingsText = {
   },
   saveFailed: 'The settings could not be saved on this device. They apply until you reload.',
   themeTitle: 'Theme',
-  themes: { 'tamandua-light': 'Tamanduá Light', 'solarized-light': 'Solarized Light' },
+  themes: { tamandua: 'Tamanduá Light', solarized: 'Solarized Light' },
   fontTitle: 'Font for notes',
   fontHint: 'Used in every note and when printing. The interface and code keep their own fonts.',
   fontSample: 'Ação, coração e pão: the quick brown fox jumps over the lazy dog.',
