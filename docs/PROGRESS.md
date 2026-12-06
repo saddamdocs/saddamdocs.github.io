@@ -25,7 +25,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10d | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0` |
 | M10e | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e`; released as `v0.8.0` |
 | M10f | Accepted by Felipe on 6 December 2026, Fedora and Windows, with a third round of small changes; tagged `m10f`; M10e and M10f released as `v0.8.0` |
-| M11 | Not started. Addendum 1 is folded into PLAN.md (revision 3, 6 December 2026); Felipe starts M11 in a new session |
+| M11 | In progress on branch `m11-polish` (started 6 December 2026) |
 
 ## M0: environment, skeleton and deploy
 
@@ -407,6 +407,21 @@ Branch `fold-addendum-1`, after Felipe's "All pass on the stable version" for `v
 | 3 | The decisions of 1.3, as confirmed and later changed, in PLAN.md 12; section 11's additions in the M11 row of PLAN.md 7; the baselines rule in PLAN.md 8; new risks in PLAN.md 11 | done |
 | 4 | Code comments cite PLAN.md instead of the addendum (about 260 citations in 90 files, and ARCHITECTURE); DECISIONS, PROGRESS, MANUAL_TESTS and BASELINES keep theirs as records | done |
 | 5 | The addendum moved to `docs/plan/addendum-1.md`, with a first line on the fold and a map of its sections to PLAN.md's | done |
+
+## M11: polish, guides and release
+
+Branch `m11-polish`. PLAN 7, M11 row; the definition of done of PLAN 2.
+
+| # | Task | State |
+| --- | --- | --- |
+| 1 | "Move to a new key" (PLAN 4.5, 6.3): engine, Settings → Sync, a moved device connects with the new key; sync tests | in progress |
+| 2 | Settings → About: version, storage state and Brave advice, "Install as an app", "Reset app files", "Copy diagnostics" (PLAN 4.16, 5.9) | to do |
+| 3 | Two guide notes in `src/lib/vault/guides/`: seeded in new vaults with fixed ids, "Add the guide notes", the shortcut-table test, parity and screenshot | to do |
+| 4 | Header comments on every source file (`.css`, workflows included), checked by `npm run check` | to do |
+| 5 | ARCHITECTURE.md for a newcomer (flows, structure with its test, module map, how-to guides); README "Code tour" and the definition of done's topics | to do |
+| 6 | `THIRD_PARTY_LICENSES.md` current and served; a last pass for stale comments | to do |
+| 7 | Performance pass against every budget of PLAN 8 | to do |
+| 8 | MANUAL_TESTS (the full checklist, Fedora and Windows), screenshots, docs and gate | to do |
 
 ## Next
 
