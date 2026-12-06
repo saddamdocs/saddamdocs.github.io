@@ -277,6 +277,8 @@ export const menuText = {
   sortAscending: 'Sort by column (A to Z)',
   sortDescending: 'Sort by column (Z to A)',
   deleteTable: 'Delete table',
+  removeHeader: 'Remove header',
+  restoreHeader: 'Use first row as header',
   /** The menu's accessible name. */
   label: 'Note menu',
 } as const;

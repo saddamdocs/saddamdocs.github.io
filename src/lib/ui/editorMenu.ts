@@ -3,8 +3,8 @@
  * approved at the M10a gate (DECISIONS A1 items 4 and 6; `docs/reference/Right_click_menu.png`,
  * `Table_menu_1.png`, `Table_menu_2.png`):
  *
- * Format ▸, Paragraph ▸, Insert ▸ | Delete checked items | inside a table: Row ▸, Column ▸ |
- * Sort by column (A to Z), (Z to A), Delete table.
+ * Format ▸, Paragraph ▸, Insert ▸ | Delete checked items | inside a table: Row ▸, Column ▸,
+ * Remove header (or Use first row as header) | Sort by column (A to Z), (Z to A), Delete table.
  *
  * Every entry runs a command of the registry (8.1); an entry that does not apply is disabled, not
  * hidden. Icons are Lucide's shapes (`Icon.svelte`); the highlight colours show a swatch.
@@ -62,6 +62,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'table-sort-ascending': 'arrow-down-a-z',
   'table-sort-descending': 'arrow-up-z-a',
   'table-delete-table': 'trash-2',
+  'table-remove-header': 'panel-top',
+  'table-restore-header': 'panel-top',
 };
 
 /**
@@ -174,6 +176,10 @@ export function editorMenuEntries(context: CommandContext, onRun?: () => void): 
           entry('table-delete-column'),
         ],
       },
+      // One item, named by what it would do (M10e gate: a table without a header).
+      COMMANDS['table-restore-header'].isEnabled(context)
+        ? entry('table-restore-header')
+        : entry('table-remove-header'),
       null,
       entry('table-sort-ascending'),
       entry('table-sort-descending'),

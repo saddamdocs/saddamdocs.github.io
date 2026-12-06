@@ -308,6 +308,8 @@ export const livePreviewTheme = EditorView.theme({
       'linear-gradient(to left, color-mix(in srgb, var(--dark) 16%, transparent), transparent)',
   },
   '.cm-lp-more-left::before, .cm-lp-more-right::after': { opacity: '1' },
+  // An empty cell holds a line of text too, so an empty row is as tall as one with text (M10e gate).
+  '.cm-lp-table :is(th, td):empty::before': { content: '"\\200b"' },
   '.cm-lp-table th': {
     fontWeight: '700',
     color: 'var(--heading)',
