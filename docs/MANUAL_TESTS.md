@@ -908,27 +908,27 @@ Brave may ask for permission again, because the file handler changed. Screenshot
 
 ### Fedora (Files, Brave)
 
-- [ ] **F-M10f-1 With the app closed.** Close every Tamanduá (next) window. In Files, right-click
+- [x] **F-M10f-1 With the app closed.** Close every Tamanduá (next) window. In Files, right-click
       `teste-tamandua.md` → "Open With…" → "Tamanduá (next)". If Brave asks for permission, note
       its exact wording and its choices, then allow. The app opens on the note: a tab named
       `teste-tamandua`, the folder "Opened files" in the tree, and a banner "Imported from your
       computer…" with "Download .md" and "Dismiss".
-- [ ] **F-M10f-2 With the app open.** Leave the window open, on another note. Open `segundo.md` the
+- [x] **F-M10f-2 With the app open.** Leave the window open, on another note. Open `segundo.md` the
       same way: it opens in a new tab of the same window, with no second window. Was there a
-      permission prompt this time?
-- [ ] **F-M10f-3 The same file again.** Open `teste-tamandua.md` again: its tab comes to the front,
+      permission prompt this time? Felipe says: No.
+- [x] **F-M10f-3 The same file again.** Open `teste-tamandua.md` again: its tab comes to the front,
       and "Opened files" still has one `teste-tamandua`. Change the file in a text editor, save,
       and open it again: a second note `teste-tamandua (2)` with the new text.
-- [ ] **F-M10f-4 Several files.** Select two `.md` files in Files and open them together: two
+- [x] **F-M10f-4 Several files.** Select two `.md` files in Files and open them together: two
       tabs. Type in one; the original file on the computer is unchanged. "Download .md" on the
       banner saves the note's text as a file.
-- [ ] **F-M10f-5 The icon.** Does Files show the Tamanduá page icon on `.md` files, or the
-      default icon? (Either is fine; this is to record it.)
-- [ ] **F-M10f-6 Making it the default.** Follow the README's "Opening `.md` files with Tamanduá"
+- [x] **F-M10f-5 The icon.** Does Files show the Tamanduá page icon on `.md` files, or the
+      default icon? (Either is fine; this is to record it.) Felipe says: default icon, not tamandua's. On Windows the icon is a blank page.
+- [x] **F-M10f-6 Making it the default.** Follow the README's "Opening `.md` files with Tamanduá"
       for Fedora: a double-click on a `.md` file then opens it in Tamanduá. Undo it afterwards if
       you prefer another editor.
 
 ### Windows (Explorer, Brave)
 
-- [ ] **W-M10f-1** F-M10f-1 to F-M10f-5 in Explorer ("Open with" → "Choose another app"), with
+- [x] **W-M10f-1** F-M10f-1 to F-M10f-5 in Explorer ("Open with" → "Choose another app"), with
       the README's Windows steps for F-M10f-6. Note the permission prompt's wording.
