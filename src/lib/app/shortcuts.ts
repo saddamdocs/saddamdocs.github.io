@@ -46,6 +46,8 @@ export type ShortcutAction =
 
 /** One app-wide shortcut. */
 export interface AppShortcut {
+  /** The keys as the manual and the README write them, for example `Ctrl+Shift+\\`. */
+  readonly label: string;
   readonly combo: Combo;
   readonly action: ShortcutAction;
   /** Runs even while a dialog is open: saving is always safe, and so is the font size. */
@@ -54,7 +56,7 @@ export interface AppShortcut {
 
 /** Builds a row. */
 function bind(label: string, action: ShortcutAction, inDialogs = false): AppShortcut {
-  return { combo: parseCombo(label), action, inDialogs };
+  return { label, combo: parseCombo(label), action, inDialogs };
 }
 
 /** The app-wide shortcuts, in the order of PLAN 4.12. */
@@ -81,6 +83,35 @@ export const APP_SHORTCUTS: readonly AppShortcut[] = [
   bind('Alt+-', 'font-smaller', true),
   bind('Alt+0', 'font-reset', true),
 ];
+
+/**
+ * The shortcuts bound inside one component rather than app-wide (see the header), and the mouse
+ * gesture that opens the browser's own menu (PLAN 4.18). With `APP_SHORTCUTS` they are every
+ * shortcut the app has: the manual's shortcut table and the README list exactly these
+ * (`tests/unit/guides.test.ts`).
+ */
+export const COMPONENT_SHORTCUTS: readonly { readonly label: string; readonly where: string }[] = [
+  { label: 'Ctrl+B', where: 'editor/setup.ts, commands/editor.ts' },
+  { label: 'Ctrl+I', where: 'editor/setup.ts, commands/editor.ts' },
+  { label: 'Ctrl+K', where: 'editor/setup.ts, commands/editor.ts' },
+  { label: 'Ctrl+Z', where: 'CodeMirror history, editor/setup.ts' },
+  { label: 'Ctrl+Y', where: 'CodeMirror history, editor/setup.ts' },
+  { label: 'Ctrl+Shift+Z', where: 'CodeMirror history, editor/setup.ts' },
+  { label: 'Shift+F10', where: 'editor/contextMenu.ts' },
+  { label: 'Menu key', where: 'editor/contextMenu.ts' },
+  { label: 'Shift+right-click', where: 'editor/contextMenu.ts (leaves the browser its menu)' },
+  { label: 'F2', where: 'ui/FileTree.svelte' },
+  { label: 'Delete', where: 'ui/FileTree.svelte' },
+];
+
+/**
+ * Every shortcut's keys, app-wide and inside components, as the manual writes them.
+ *
+ * @returns The labels, app-wide ones first.
+ */
+export function allShortcutLabels(): string[] {
+  return [...APP_SHORTCUTS.map((s) => s.label), ...COMPONENT_SHORTCUTS.map((s) => s.label)];
+}
 
 /**
  * The app-wide shortcut a key press is, if any.

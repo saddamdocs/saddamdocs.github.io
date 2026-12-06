@@ -6,8 +6,13 @@
  * then load metadata, settings and the workspace (start-up never reads note texts other than those
  * of open tabs), apply the appearance, and purge Trash items past their time.
  *
- * Talks to: `store/db.ts`, `vault/operations.ts`, `settings/store.ts`, `settings/apply.ts`,
- * `workspace/store.ts`, `autosave/controller.ts`, `device.ts`, `store/log.ts`.
+ * Also the flows of the welcome screen and of Settings → Sync: start a synced vault (with the guide
+ * notes of PLAN 7 M11, as "Use only on this device" has), connect, resume, check or forget the
+ * passphrase, disconnect, move to a new key, and remove all data.
+ *
+ * Talks to: `store/db.ts`, `vault/operations.ts`, `vault/guides/`, `settings/store.ts`,
+ * `settings/apply.ts`, `workspace/store.ts`, `autosave/controller.ts`, `device.ts`, `store/log.ts`,
+ * `sync/` (keys, REST, engine, moving to a new key).
  */
 
 import { SaveRegistry } from '../autosave/controller.ts';
@@ -30,8 +35,10 @@ import {
   type UnlockProblem,
 } from '../sync/keys.ts';
 import { Rest, channelEndpoint } from '../sync/rest.ts';
+import { markOldKey, moveToNewKey, type MoveHost, type OldKeyState } from '../sync/moveKey.ts';
 import { SCHEMA_VERSION } from '../config.ts';
 import { newId } from '../vault/ids.ts';
+import { loadGuides } from '../vault/guides/index.ts';
 import { Vault } from '../vault/operations.ts';
 import { loadWorkspace, WorkspaceSaver } from '../workspace/store.ts';
 import type { Notices } from './notices.svelte.ts';
@@ -83,7 +90,7 @@ export async function startLocalVault(db: VaultDb, notices: Notices): Promise<Se
     tx.done,
   ]);
   await logEvent(db, 'info', 'vault-created', 'local');
-  return startSession(db, notices);
+  return startSession(db, notices, true);
 }
 
 /**
@@ -91,15 +98,18 @@ export async function startLocalVault(db: VaultDb, notices: Notices): Promise<Se
  *
  * @param db - The open database.
  * @param notices - The snackbar.
+ * @param newVault - A vault just started from the welcome screen: it gets the guide notes
+ *   (PLAN 7, M11) before sync starts, so they upload with it.
  * @returns The running session.
  */
-async function startSession(db: VaultDb, notices: Notices): Promise<Session> {
+async function startSession(db: VaultDb, notices: Notices, newVault = false): Promise<Session> {
   const stored = (await db.get('state', 'deviceName'))?.value;
   // A holder, so a rename in Settings → Sync applies to every later change (PLAN 4.13).
   const device = {
     name: typeof stored === 'string' && stored !== '' ? stored : await defaultDeviceName(),
   };
   const vault = await Vault.load(db, () => device.name);
+  if (newVault) await vault.addGuides(await loadGuides());
   const settings = await SettingsStore.load(vault);
   applyAppearance(settings.current, document.documentElement);
   settings.subscribe((s) => applyAppearance(s, document.documentElement));
@@ -125,6 +135,7 @@ async function startSession(db: VaultDb, notices: Notices): Promise<Session> {
   if (!synced) purge();
   setInterval(purge, PURGE_INTERVAL_MS);
   await session.loadExportState();
+  session.pendingMove = (await db.get('state', 'movedFrom')) !== undefined;
   if (synced) await attachSync(session, db, true);
   // PLAN 4.16: at every start until granted. Never awaited: start-up does not wait for it.
   void requestPersistence(db).then((state) => (session.persistState = state));
@@ -177,12 +188,16 @@ export async function attachSync(
   return engine;
 }
 
-/** Stores what a synced device keeps (PLAN 5.3, 5.4): key, salt, derived key, mode, name. */
+/**
+ * Stores what a synced device keeps (PLAN 5.3, 5.4): key, salt, derived key, mode, name; after a
+ * move to a new key, also the old key and salt whose `moved` marker is still to be written.
+ */
 async function storeSyncState(
   db: VaultDb,
   key: string,
   unlocked: Unlocked,
   deviceName: string,
+  movedFrom?: { readonly key: string; readonly salt: string },
 ): Promise<void> {
   // Hashed before the transaction: a transaction closes if the page awaits anything else.
   const fingerprint = await keyFingerprint(key);
@@ -199,6 +214,9 @@ async function storeSyncState(
     state.put({ name: 'cursor', value: 0 }),
     state.put({ name: 'vaultMode', value: 'synced' satisfies VaultMode }),
     tx.objectStore('keys').put({ salt: unlocked.salt, key: unlocked.key }),
+    movedFrom === undefined
+      ? Promise.resolve()
+      : state.put({ name: 'movedFrom', value: movedFrom }),
     tx.done,
   ]);
 }
@@ -235,13 +253,15 @@ export async function startSyncedVault(
     await attachSync(session, db, true);
     return { session, key };
   }
-  // startSession attaches and starts the engine, because the mode is now `synced`.
-  return { session: await startSession(db, notices), key };
+  // startSession attaches and starts the engine, because the mode is now `synced`; the new
+  // vault's guide notes upload with it.
+  return { session: await startSession(db, notices, true), key };
 }
 
 /**
- * "Connect to my vault" for a device with no notes of its own (PLAN 4.5; M3c adds devices that
- * have notes): checks the passphrase against `info` first, then downloads the vault with progress.
+ * "Connect to my vault" from the welcome screen, for a device with no vault yet (PLAN 4.5; a device
+ * with notes connects from Settings → Sync, `connectHere`): checks the passphrase against `info`
+ * first, then downloads the vault with progress.
  *
  * @param db - The open database.
  * @param notices - The snackbar.
@@ -271,12 +291,14 @@ export async function connectVault(
 }
 
 /**
- * "Connect to my vault" from Settings → Sync on a device that already has notes (PLAN 4.5, 6.3):
- * checks the passphrase against `info` first; a key other than the one this device last used
+ * "Connect to my vault" from Settings → Sync on a device that already has notes (PLAN 4.5, 6.3),
+ * and connecting with the new key after the vault moved to it on another device (the old key's
+ * engine is stopped first): checks the passphrase against `info` first; a key other than the one
+ * this device last used
  * resets every item's revision; then reconcile merges the vault with the notes here, uploads what
  * the vault lacks, and deletes nothing.
  *
- * @param session - The running session (sync off).
+ * @param session - The running session (sync off, or moved).
  * @param db - The open database.
  * @param key - The sync key, as read by `readSyncKey`.
  * @param choice - Device name and passphrase.
@@ -293,6 +315,12 @@ export async function connectHere(
 ): Promise<{ problem: UnlockProblem } | null> {
   const unlocked = await unlockVault(new Rest(channelEndpoint(key)), choice.passphrase);
   if ('problem' in unlocked) return unlocked;
+  // A device whose vault moved to a new key still has the old key's engine, stopped for good
+  // (PLAN 6.3, "Move to a new key" step 5): it goes before the new key's revisions are reset.
+  if (session.sync !== null) {
+    await session.sync.stopAndWait();
+    session.detachSync();
+  }
   const last = (await db.get('state', 'lastKeyHash'))?.value;
   if (last !== (await keyFingerprint(key))) await session.vault.resetSync();
   await storeSyncState(db, key, unlocked, choice.deviceName);
@@ -301,6 +329,118 @@ export async function connectHere(
   await engine?.reconcile(progress);
   engine?.start();
   return null;
+}
+
+/** The old key of this device, read for "Move to a new key", or null when it cannot be used. */
+async function currentKey(
+  db: VaultDb,
+): Promise<{ key: string; salt: string; cryptoKey: CryptoKey } | null> {
+  const key = (await db.get('state', 'key'))?.value;
+  const salt = (await db.get('state', 'salt'))?.value;
+  if (typeof key !== 'string' || typeof salt !== 'string') return null;
+  const stored = await db.get('keys', salt);
+  return stored === undefined ? null : { key, salt, cryptoKey: stored.key };
+}
+
+/** The move's host (`sync/moveKey.ts`) for the running session. */
+function moveHost(
+  session: Session,
+  db: VaultDb,
+  old: { readonly key: string; readonly salt: string },
+): MoveHost {
+  return {
+    rest: (key) => new Rest(channelEndpoint(key)),
+    stopOld: async () => {
+      await session.sync?.stopAndWait();
+      session.detachSync();
+    },
+    switchTo: async (key, unlocked) => {
+      await storeSyncState(db, key, unlocked, session.deviceName, old);
+      session.pendingMove = true;
+      const engine = await attachSync(session, db, false);
+      if (engine === null) throw new Error('the new key was not stored');
+      return engine;
+    },
+    forgetOld: () => forgetOldKey(session, db, old.salt),
+  };
+}
+
+/** Forgets the old key after its marker is written: its state and its derived key. */
+async function forgetOldKey(session: Session, db: VaultDb, oldSalt: string): Promise<void> {
+  const tx = writeTx(db, ['state', 'keys']);
+  await Promise.all([
+    tx.objectStore('state').delete('movedFrom'),
+    tx.objectStore('keys').delete(oldSalt),
+    tx.done,
+  ]);
+  session.pendingMove = false;
+}
+
+/**
+ * "Move to a new key" in Settings → Sync (PLAN 4.5, 6.3): a new key and passphrase, everything on
+ * this device uploaded under it, and the old key marked as moved.
+ *
+ * @param session - The running session, syncing.
+ * @param db - The open database.
+ * @param passphrase - The new passphrase.
+ * @param progress - Items uploaded so far, and how many in all.
+ * @returns The new key, to show with Copy, and what became of the old key's marker.
+ * @throws RangeError for a short passphrase; Error when sync is paused here (no derived key, so
+ *   the marker could not be sealed); RestFailure when the database cannot be reached before
+ *   anything changed.
+ */
+export async function moveVaultToNewKey(
+  session: Session,
+  db: VaultDb,
+  passphrase: string,
+  progress: (done: number, total: number) => void,
+): Promise<{ key: string; old: OldKeyState }> {
+  const old = await currentKey(db);
+  if (old === null) throw new Error('sync is paused on this device');
+  await session.saves.flushAll();
+  await logEvent(db, 'info', 'key-move-started', '');
+  const result = await moveToNewKey(
+    session.vault,
+    { rest: new Rest(channelEndpoint(old.key)), key: old.cryptoKey },
+    passphrase,
+    moveHost(session, db, old),
+    progress,
+  );
+  await logEvent(db, 'info', 'key-moved', result.old);
+  return { key: result.key, old: result.old };
+}
+
+/**
+ * Writes the old key's `moved` marker when the move could not do it (PLAN 6.3 step 4): the
+ * uploads under the new key had not finished. Offered in Settings → Sync while it is pending.
+ *
+ * @param session - The running session.
+ * @param db - The open database.
+ * @returns The marker's state; `pending` while this device still has changes to upload.
+ * @throws RestFailure when the database cannot be reached.
+ */
+export async function finishKeyMove(session: Session, db: VaultDb): Promise<OldKeyState> {
+  const from = (await db.get('state', 'movedFrom'))?.value as
+    { key?: unknown; salt?: unknown } | undefined;
+  if (typeof from?.key !== 'string' || typeof from.salt !== 'string') {
+    session.pendingMove = false;
+    return 'marked';
+  }
+  await session.sync?.syncNow();
+  if (session.vault.dirtyItems().length > 0) return 'pending';
+  const stored = await db.get('keys', from.salt);
+  const old = { key: from.key, salt: from.salt };
+  if (stored === undefined) {
+    // Without the old vault's key the marker cannot be sealed; nothing more can be done for it.
+    await forgetOldKey(session, db, old.salt);
+    return 'already';
+  }
+  const state = await markOldKey(
+    { rest: new Rest(channelEndpoint(old.key)), key: stored.key },
+    moveHost(session, db, old),
+  );
+  await logEvent(db, 'info', 'key-moved', state);
+  return state;
 }
 
 /**
@@ -378,10 +518,12 @@ export async function disconnectDevice(session: Session, db: VaultDb): Promise<v
     state.delete('key'),
     state.delete('salt'),
     state.delete('cursor'),
+    state.delete('movedFrom'),
     state.put({ name: 'vaultMode', value: 'local' satisfies VaultMode }),
     tx.objectStore('keys').clear(),
     tx.done,
   ]);
+  session.pendingMove = false;
   await logEvent(db, 'info', 'device-disconnected', '');
 }
 

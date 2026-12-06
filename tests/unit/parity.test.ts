@@ -12,8 +12,11 @@
  * `callout-title` (PLAN 4.17). Markers are dropped, white space is collapsed, and blocks
  * are separated by a blank line. See `tests/fixtures/parity/README.md`.
  *
+ * The guide note "Writing in Markdown" (`src/lib/vault/guides/`) is read the same way, against
+ * `guide-writing-in-markdown.reading`, so every element it shows reads alike on screen and on paper.
+ *
  * Talks to: `src/lib/editor/livePreview/parser/`, `src/lib/print/renderHtml.ts`,
- * `src/lib/editor/linkOpening.ts` (link labels), the fixtures.
+ * `src/lib/editor/linkOpening.ts` (link labels), the fixtures, the guide.
  */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -361,14 +364,36 @@ function printReading(text: string): string {
   return reading.toString();
 }
 
+/** The guide note "Writing in Markdown", a case of its own (PLAN 7, M11); its reading is here. */
+const GUIDE = {
+  note: join(
+    import.meta.dirname,
+    '..',
+    '..',
+    'src',
+    'lib',
+    'vault',
+    'guides',
+    'writing-in-markdown.md',
+  ),
+  reading: join(DIR, 'guide-writing-in-markdown.reading'),
+};
+
 describe('the parity list (PLAN 4.11)', () => {
   const cases = readdirSync(DIR).filter((f) => f.endsWith('.md') && f !== 'README.md');
   it('has cases', () => {
     expect(cases.length).toBeGreaterThan(15);
   });
-  for (const file of cases) {
-    const note = readFileSync(join(DIR, file), 'utf8');
-    const expectedPath = join(DIR, file.replace(/\.md$/, '.reading'));
+  const all = [
+    ...cases.map((file) => ({
+      file,
+      notePath: join(DIR, file),
+      expectedPath: join(DIR, file.replace(/\.md$/, '.reading')),
+    })),
+    { file: 'guide: Writing in Markdown', notePath: GUIDE.note, expectedPath: GUIDE.reading },
+  ];
+  for (const { file, notePath, expectedPath } of all) {
+    const note = readFileSync(notePath, 'utf8');
     if (process.env.UPDATE_PARITY === '1' || !existsSync(expectedPath)) {
       writeFileSync(expectedPath, editorReading(note));
     }

@@ -85,6 +85,7 @@ import {
 import type { ImportItem, OpProblem, OpResult, Vault } from '../vault/operations.ts';
 import { ATTACHMENTS, planPaste } from '../vault/pasted.ts';
 import { VaultIndex } from '../vault/tree.ts';
+import { loadGuides } from '../vault/guides/index.ts';
 import {
   activateTab,
   activeTab,
@@ -112,8 +113,8 @@ import type { ShortcutAction } from './shortcuts.ts';
 /** How notices write a time. */
 const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
-/** The sections of the Settings dialog. M8 adds Appearance and the rest; M3c completes Sync. */
-export type SettingsSection = 'appearance' | 'editor' | 'files' | 'data' | 'sync';
+/** The sections of the Settings dialog (PLAN 4.13, 4.16). */
+export type SettingsSection = 'appearance' | 'editor' | 'files' | 'data' | 'sync' | 'about';
 
 /** A file outside the vault, as the interface shows it (PLAN 4.23, M10f gate). */
 export interface ExternalInfo {
@@ -175,6 +176,12 @@ export class Session {
   noteStatus: Record<string, NoteStatus> = $state.raw({});
   /** Whether the browser keeps this site's storage (PLAN 4.16); shown in Settings. */
   persistState: PersistState = $state('not-yet');
+  /**
+   * After "Move to a new key": the old key's `moved` marker is not written yet, because this
+   * device's uploads under the new key had not finished (PLAN 6.3, step 4). Settings → Sync offers
+   * to write it.
+   */
+  pendingMove = $state(false);
   /** The mounted editors, by note id: one per pane at most. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, never drawn: no reactivity wanted
   private readonly editors = new Map<string, OpenEditor>();
@@ -230,7 +237,9 @@ export class Session {
   importTarget = $state('');
   private snoozedUntil: number | null = null;
   /** The sync engine, when sync is on (PLAN 4.5). */
-  sync: SyncEngine | null = null;
+  // Raw state, so the Shell's focus, online and visibility listeners follow a new engine (a vault
+  // started or resumed from Settings, a new key); never proxied, the engine is not drawn.
+  sync: SyncEngine | null = $state.raw(null);
   /** The sync key of this device, for Settings → Sync; null when sync is off. */
   syncKey: string | null = $state(null);
   /** The sync chip (PLAN 4.5). */
@@ -483,6 +492,28 @@ export class Session {
       }),
     );
     return null;
+  }
+
+  /**
+   * Settings → About → "Add the guide notes" (PLAN 7, M11): restores the guides from the Trash or
+   * creates them again as needed (`Vault.addGuides`), then opens both in new tabs of the focused
+   * pane, the manual in front, and closes Settings.
+   *
+   * @returns Resolves when they are open; a failure is reported in the snackbar.
+   */
+  async addGuideNotes(): Promise<void> {
+    let ids: string[];
+    try {
+      ids = await this.vault.addGuides(await loadGuides());
+    } catch (error) {
+      this.fail('add-guides-failed', error);
+      return;
+    }
+    let ws = this.workspace;
+    for (const id of [...ids].reverse())
+      ws = openNote(ws, id, { mode: this.settings.newTabMode, newTab: true });
+    this.setWorkspace(ws);
+    this.settingsSection = null;
   }
 
   /** Opens the quick switcher (PLAN 4.6, Ctrl+O). */

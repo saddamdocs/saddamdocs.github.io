@@ -9,7 +9,8 @@
  * - `development`: `npm run dev`, also pointed at the emulator.
  *
  * Talks to: `src/lib/channel.ts` (names, prefixes, database addresses), `src/lib/csp.ts` (the
- * content security policy) and `src/lib/settings/themes.ts` (manifest and splash colours).
+ * content security policy), `src/lib/settings/themes.ts` (manifest and splash colours) and
+ * `scripts/licenses.ts` (the third-party licences served with the app).
  */
 
 import { execSync } from 'node:child_process';
@@ -21,6 +22,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { channelDefinition, isChannelName, type ChannelName } from './src/lib/channel.ts';
 import { contentSecurityPolicy } from './src/lib/csp.ts';
 import { DEFAULT_THEME } from './src/lib/settings/themes.ts';
+import { licenceDocument, packageDirOf } from './scripts/licenses.ts';
 
 /** The local Realtime Database emulator (firebase.json) and its default namespace (PLAN 5.8). */
 const EMULATOR = {
@@ -51,6 +53,44 @@ function commitHash(): string {
 /** Escapes a value for use inside a double-quoted HTML attribute or a style block. */
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+/**
+ * The packages that reach the bundle, from the app and from its workers, whose builds run first
+ * (PLAN 9: `THIRD_PARTY_LICENSES.md` is generated from what ships).
+ */
+const shippedPackages = new Set<string>();
+
+/**
+ * Collects the packages of every chunk; in the app's build it also emits
+ * `third-party-licenses.txt` (Settings → About links to it, and it is precached).
+ *
+ * @param emit - True for the app's build, false for a worker's, which only collects.
+ * @returns A Vite plugin.
+ */
+function thirdPartyLicences(emit: boolean): Plugin {
+  return {
+    name: 'tamandua-third-party-licences',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type !== 'chunk') continue;
+        for (const id of output.moduleIds) {
+          const dir = packageDirOf(id);
+          if (dir !== null) shippedPackages.add(dir);
+        }
+      }
+      if (!emit) return;
+      this.emitFile({
+        type: 'asset',
+        fileName: 'third-party-licenses.txt',
+        source: licenceDocument(
+          shippedPackages,
+          fileURLToPath(new URL('./node_modules', import.meta.url)),
+        ),
+      });
+    },
+  };
 }
 
 /**
@@ -217,7 +257,11 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '127.0.0.1',
     },
+    worker: {
+      plugins: () => [thirdPartyLicences(false)],
+    },
     plugins: [
+      thirdPartyLicences(true),
       stubProbe(channelName === 'stable'),
       markdownWithoutHtml(),
       katexWoff2Only(),
@@ -266,7 +310,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // PLAN 4.16: every file of the app is precached; nothing else is cached at run time,
           // so database requests always go to the network.
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,txt}'],
           // PLAN 5.9 rule 6: cache names start with the channel prefix.
           cacheId: def.prefix,
           navigateFallback: 'index.html',

@@ -37,7 +37,7 @@ export interface UpdateHandlers {
  *
  * @param handlers - Callbacks for the UI.
  * @returns A function that activates the waiting version and reloads the page. Call it only after
- *   the user chose "Reload", and only after everything is saved (M2 adds the save step).
+ *   the user chose "Reload", and only after everything is saved (`App.svelte` passes the save).
  */
 export function startUpdates(handlers: UpdateHandlers): () => Promise<void> {
   return registerSW({

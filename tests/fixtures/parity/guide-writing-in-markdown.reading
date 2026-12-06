@@ -1,0 +1,322 @@
+plain | Tamanduá keeps every note as plain Markdown: text with a few marks that say what is a heading, what is bold, what is a list. While you write, it draws each element as it will look and hides the marks, unless the cursor touches them. Put the cursor on any example below to see how it is written, or press Ctrl+E to see the whole note as plain text.
+
+plain | The same marks work in Obsidian and in most other Markdown apps, so your notes stay readable anywhere. Most elements can also be made from the right-click menu.
+
+plain | Headings
+
+plain | A line that starts with
+code | #
+plain |  and a space is a heading. More
+code | #
+plain |  make smaller headings, down to six. The right-click menu's Paragraph ▸ sets levels 1 to 3, and the table of contents lists them all.
+
+code-block | # A chapter ## A section ### A subsection
+
+plain | Emphasis
+
+code-block | **bold**, *italic*, ***both***, ~~struck through~~
+
+plain | Looks like:
+bold | bold
+plain | ,
+italic | italic
+plain | ,
+bold+italic | both
+plain | ,
+strike | struck through
+plain | .
+code | __bold__
+plain |  and
+code | _italic_
+plain |  work too. Ctrl+B and Ctrl+I wrap the selection.
+
+plain | Highlights
+
+code-block | ==gold==, <mark style="background:#d8e1cd">green</mark>, <mark style="background:#f4e6a9">yellow</mark>, <mark style="background:#f2dacf">red</mark>
+
+plain | Looks like:
+highlight | gold
+plain | ,
+mark:#d8e1cd | green
+plain | ,
+mark:#f4e6a9 | yellow
+plain | ,
+mark:#f2dacf | red
+plain | . Format ▸ Highlight in the right-click menu writes these for you.
+
+plain | Text colour
+
+plain | Select some words and press Alt+T, or the text-colour button at the right end of the tab bar, and pick one of eight colours.
+
+code-block | <span style="color:#dc322f">red text</span> and <span style="color:#268bd2">blue text</span>
+
+plain | Looks like:
+color:#dc322f | red text
+plain |  and
+color:#268bd2 | blue text
+plain | . The colours are meant for a few words, not for long passages.
+
+plain | Lists
+
+code-block | - a bullet - another one - indented with Tab 1. a numbered item 2. the next one
+
+plain | Looks like:
+
+plain | a bullet
+
+plain | another one
+
+plain | indented with Tab
+
+plain | a numbered item
+
+plain | the next one
+
+plain | Enter continues a list; Enter on an empty item ends it. Tab and Shift+Tab indent and outdent.
+
+plain | Tasks
+
+code-block | - [ ] something to do - [x] something done
+
+plain | Looks like:
+
+task |
+plain |  something to do
+
+task-done |
+plain |  something done
+
+plain | Click a box to tick it. "Delete checked items", at the right end of the tab bar, removes every ticked task of the note at once, but never one that still has an unticked task under it. Settings → Editor can strike checked items through.
+
+plain | Quotes
+
+code-block | > A quote, with a bar on its left.
+
+plain | A quote, with a bar on its left.
+
+plain | Callouts
+
+plain | A callout is a quote whose first line names a type in
+code | [!…]
+plain | , with an optional title after it.
+
+code-block | > [!NOTE] Remember > Callouts hold any Markdown: **bold**, lists, code, math. > [!WARNING] > Without a title, the type is the title. > [!QUOTE] A saying > Quotes and examples have their own colour.
+
+callout:note |
+callout-title | Remember
+
+plain | Callouts hold any Markdown:
+bold | bold
+plain | , lists, code, math.
+
+callout:warning |
+callout-title | Warning
+
+plain | Without a title, the type is the title.
+
+callout:quote |
+callout-title | A saying
+
+plain | Quotes and examples have their own colour.
+
+plain | There are three colours.
+bold | Warning
+plain |  is used for
+code | warning
+plain | ,
+code | caution
+plain | ,
+code | attention
+plain | ,
+code | question
+plain | ,
+code | help
+plain |  and
+code | faq
+plain | ;
+bold | quote
+plain |  for
+code | quote
+plain | ,
+code | cite
+plain |  and
+code | example
+plain | ;
+bold | note
+plain |  for
+code | note
+plain |  and every other type, such as
+code | tip
+plain | ,
+code | info
+plain |  or
+code | important
+plain | . Insert ▸ Callout in the right-click menu adds one.
+
+plain | Code
+
+plain | Text between backticks is code:
+code | like this
+plain | . A block of code goes between lines of three backticks, with the language after the first:
+
+code-block | ```python def greet(name): return f"Olá, {name}" ```
+
+code-block | def greet(name): return f"Olá, {name}"
+
+plain | The language's name shows at the top right, and the code is coloured. Common languages are known, among them JavaScript, TypeScript, Python, HTML, CSS, JSON, SQL, Rust, Go, Java, C, C++, PHP and YAML.
+
+plain | Tables
+
+code-block | | Fruit | Price | | :----- | ----: | | Banana | 1.20 | | Mango | 2.50 |
+
+plain | Fruit
+
+plain | Price
+
+plain | Banana
+
+plain | 1.20
+
+plain | Mango
+
+plain | 2.50
+
+plain | Tables are always drawn: click a cell and type in it. Tab and Shift+Tab move between cells, and Enter goes to the cell below. Tab in the last cell adds a row. The thin strips along the table's bottom and right edges add a row or a column. The right-click menu has Row ▸, Column ▸ (add, move, align, duplicate, delete), Sort by column ▸, Remove header and Delete table. Insert ▸ Table makes a new one. A table wider than the page scrolls sideways.
+
+plain | In the second line,
+code | :---
+plain |  aligns a column left,
+code | :---:
+plain |  centres it and
+code | ---:
+plain |  aligns it right.
+
+plain | Links
+
+code-block | [An example site](https://example.com) and https://example.com
+
+plain | Looks like:
+link | An example site
+plain |  and
+link | https://example.com
+plain | . Ctrl+click opens a link in Brave. Pasting an address over selected text makes a link, and Ctrl+K makes one from the selection. Only
+code | http
+plain | ,
+code | https
+plain |  and
+code | mailto
+plain |  links open.
+
+plain | Images
+
+code-block | ![A map of the trail](images/trail.png)
+
+plain | The image is a file in the vault, found from the note's folder; it is drawn at the width of the text. Paste or drop an image into a note to add it: it is saved beside the note (or in an
+code | attachments
+plain |  folder, Settings → Files) and the link is written for you. PNG, JPEG, GIF, WebP and SVG are accepted, up to 7 MB.
+
+plain | Math
+
+plain | Formulas are written in LaTeX between dollar signs, and drawn by KaTeX.
+
+code-block | Inline: $E = mc^2$ and $\sqrt{a^2 + b^2}$ $$ \int_0^1 x^2 \, dx = \frac{1}{3} $$
+
+plain | Inline:
+math | E = mc^2
+plain |  and
+math | \sqrt{a^2 + b^2}
+
+math-block | \int_0^1 x^2 \, dx = \frac{1}{3}
+
+plain | A
+code | $
+plain |  followed by a space, or a closing
+code | $
+plain |  followed by a digit, is a plain dollar sign, so "it costs $5 and $10" stays text.
+code | \$
+plain |  always is. A formula with a mistake shows in red, with the reason when you point at it.
+
+plain | Chemistry
+
+plain | Inside math,
+code | \ce{…}
+plain |  writes chemical formulas and equations.
+
+code-block | $\ce{2H2 + O2 -> 2H2O}$ and $\ce{CO2}$
+
+plain | Looks like:
+math | \ce{2H2 + O2 -> 2H2O}
+plain |  and
+math | \ce{CO2}
+plain | .
+
+plain | Footnotes
+
+code-block | A sentence with a footnote.[^1] [^1]: The footnote's text, usually at the end of the note.
+
+plain | Looks like: a sentence with a footnote.
+footnote | 1
+plain |  Insert ▸ Footnote adds the next number and its line at the end of the note.
+
+plain | Horizontal rules
+
+plain | Three dashes alone on a line, with a blank line above, draw a line across the page:
+
+code-block | ---
+
+rule |
+
+plain | Front matter
+
+plain | A note may start with properties between two lines of three dashes. Tamanduá shows them as they are, in a dim box, and keeps them for Obsidian and other apps; it does not use them itself.
+
+code-block | --- tags: [travel] date: 2026-12-06 ---
+
+plain | Escaping a mark
+
+plain | A backslash before a mark makes it plain text:
+code | \*not italic\*
+plain |  shows as *not italic*.
+
+plain | What is not supported, and why
+
+plain | These are written as plain text, with no special behaviour.
+
+bold | Links between notes,
+plain |
+code | [[Another note]]
+plain | , embeds,
+code | ![[…]]
+plain | , backlinks and the graph. Tamanduá is a notebook of separate notes, not a web of linked ideas. A Markdown link to another note is drawn as a link but does not open it.
+
+bold | Tags,
+plain |
+code | #tag
+plain | . Folders and search do that job here.
+
+bold | Comments,
+plain |
+code | %%hidden%%
+plain | . They stay visible, so nothing in a note is ever hidden from you.
+
+bold | HTML.
+plain |  Tags other than the colour span and the coloured highlight above show as dim text and are never run, so a note can never run code or load anything.
+
+bold | Images from the internet.
+plain |  Only images in the vault are drawn, so notes work offline and opening one sends nothing anywhere.
+
+bold | Diagrams (Mermaid), queries (Dataview) and folding callouts.
+plain |  They need features that Tamanduá leaves out to stay small and fast.
+
+bold+code | \(…\)
+bold |  and
+bold+code | \[…\]
+bold |  for math.
+plain |  Use
+code | $…$
+plain |  and
+code | $$…$$
+plain | .
+
+footnote-def | 1
+plain |  The footnote's text, usually at the end of the note.
