@@ -1,44 +1,153 @@
 # Architecture
 
-A map of the modules and short guides for later changes (PLAN 10, "Comments and maintainability"). Keep it in step with the code: a stale entry is a defect. PLAN 5 describes the target design; this file describes what exists now (M3a).
+How Tamanduá's code is put together, for someone who opens it for the first time, and short guides for later changes (PLAN 10, "Comments and maintainability"). Keep it in step with the code: a stale entry is a defect, and `tests/unit/architecture.test.ts` fails when a folder under `src/lib/` or a path in the module map does not match the code.
 
-## How the pieces fit
+Read in this order: the overview below, then "Structure", then the module map for the part you are changing, then its guide under "How to…". `PLAN.md` says what the app must do and why; `docs/DECISIONS.md` records every choice the plan left open; each file's header comment says what that file owns and which modules it talks to.
+
+## Overview
+
+Tamanduá is a static web app: Svelte 5 for the interface, CodeMirror 6 for the editor, IndexedDB for the vault, plain REST calls to a Firebase Realtime Database for sync, and a service worker so it opens offline. There is no server code. Everything a user has lives in one IndexedDB database per channel; the database in the cloud holds only ciphertext.
+
+Four rules hold the design together:
+
+1. **One writer.** `Vault` (`vault/operations.ts`) is the only code that writes items, texts, files and snapshots, each change in one strict IndexedDB transaction. It updates memory only after the transaction commits, then tells its listeners.
+2. **One state.** `Session` (`app/session.svelte.ts`) holds the running state as Svelte `$state` and has a method for every user action. Components read its fields and call its methods; they never write to the vault themselves.
+3. **Sync follows the vault.** The sync engine reacts to the vault's changes and applies what arrives through the same `Vault`. Every local change records what sync needs (`vault/records.ts`), so no change can be forgotten.
+4. **Pure rules.** Anything with rules is a pure function with its own tests: the save state machine, merges, folder rules, names, tables, the touching rule of live preview, search matching, the calendar's weeks.
 
 ```text
-main.ts ─ applies the default appearance, mounts App.svelte
-App.svelte ─ one-window lock → boot() → Welcome | Shell | lock / newer-data / storage screens
-  app/boot.ts ─ opens IndexedDB, loads Vault + SettingsStore + workspace → Session
-  app/session.svelte.ts ─ the running state ($state) and every user action
-    vault/operations.ts (Vault) ─ the only writer of items, texts, files, snapshots
-    settings/store.ts ─ the settings item, through the Vault
-    workspace/ ─ panes and tabs of this device, saved on their own
-    autosave/ ─ one NoteSaver per open note (the 6.2 state machine)
-  ui/ ─ components read Session fields and call Session methods; nothing else writes
+            ┌───────────── ui/ (Svelte components) ──────────────┐
+            │ Shell · Sidebar · FileTree · TabBar · EditorPane … │
+            └─────── read fields ↑            ↓ call methods ───┘
+                     app/session.svelte.ts (Session: state + actions)
+          ┌──────────────┬───────────┴───────┬──────────────────────┐
+     workspace/      settings/          vault/ (Vault)         editor/ (CodeMirror)
+   panes and tabs   settings item   items, texts, files     live preview, typing,
+   (this device)    (synced)        snapshots, the Trash    tables, menus, find
+          │              │                   │                      │
+          └──────────────┴──── store/ (IndexedDB, strict) ──────────┘
+                                             │ VaultChange
+                                  sync/engine.ts (SyncEngine)
+                                             │ sealed records (sync/crypto.ts, format.ts)
+                                  sync/rest.ts, sync/stream.ts ──→ Firebase Realtime Database
 ```
 
-Export goes: `Session.exportZip` → `transfer/exportZip.ts` plans the paths and reads the bytes → `transfer/zip.ts` → the zip worker → `transfer/download.ts`. Import goes the other way: picker → `transfer/zip.ts` (for a `.zip`) → `transfer/importFiles.ts` plans every item and the summary → `Vault.importItems` writes them in one transaction.
+### Typing, saving and sync
 
-Printing goes: Ctrl+P or the tab menu → `Session.printNote` saves pending edits and reads the note's text → imports `print/print.ts` on first use → `print/renderHtml.ts` (markdown-it, with KaTeX from `math/katex.ts`) builds the page in a print-only container in the default theme (Solarized Light, the cream theme) → the vault's images replace the placeholders → `window.print()` → `afterprint` removes it all.
+```text
+key press in a note
+  → CodeMirror transaction                       editor/setup.ts, editor/typing.ts
+  → NoteSaver.edit()                             autosave/controller.ts (one per open note)
+  → the state machine waits for a pause          autosave/machine.ts: SAVE_DEBOUNCE_MS, at most
+                                                 SAVE_MAX_DELAY_MS (config.ts; PLAN 6.2)
+  → Vault.saveText()                             one strict transaction: text, item marked dirty,
+                                                 seq raised (vault/records.ts, changed())
+  → VaultChange (origin "local") to listeners
+      → Session.index replaced                   tree, tab titles, status bar "Saved" redraw
+      → SyncEngine schedules an upload           after a quiet second, at most 10 s
+  → SyncEngine.pump()                            seals the item: deflate, AES-GCM, format 1
+                                                 (sync/format.ts, sync/crypto.ts)
+  → one multi-path PATCH                         sync/rest.ts: the record and `head`
+  → Vault.markUploaded()                         the item is clean; the chip says "Synced"
+```
 
-Sync goes: a local change marks items dirty (`vault/records.ts`) → the vault tells the engine (`VaultChange`, origin `local`) → after a quiet second (at most 10 s) `SyncEngine.pump` seals the item (`sync/format.ts`, `sync/crypto.ts`) and sends one multi-path `PATCH` (`sync/rest.ts`) → the other device's stream (`sync/stream.ts`) sees `head` change → its engine catches up, opens the record and applies it: a clean item takes it (`Vault.applyRemote`); a dirty one is merged (`sync/merge.ts`, then `Vault.applyMerge`, with a conflict copy when lines overlap); a tombstone is applied by `tombstoneAction` (`Vault.applyTombstone`). An open note is merged in one synchronous step with its editor (`Session.editorText` / `setEditorText`), after its save finishes. When a catch-up ends, `afterCatchUp` runs the folder rules F1 to F4 (`sync/folders.ts`), the cycle repair and the purge by the database's time (`sync/purge.ts`). What the user must know arrives as a `SyncNotice` (`Session.onSyncNotice`: the conflict banner, the snackbar).
+A save that fails keeps the text in memory, retries, and raises a banner with "Export now" (`autosave/controller.ts`, `ui/Banner.svelte`). Closing the page flushes every open saver first (`SaveRegistry.flushAll`).
 
-Whole-vault flows go through `SyncEngine.reconcile`: download everything, merge each record, mark what the database lacks to upload, run the rules, upload. "Connect to my vault" on the welcome screen (`boot.connectVault`) and in Settings → Sync (`boot.connectHere`, which first resets revisions for a key other than the last one), and "Repair sync", all use it. The other Settings → Sync flows (`checkPassphrase`, `forgetPassphrase`, `resumeSync`, `disconnectDevice`) and Settings → Data's `removeAllData` are in `app/boot.ts`, beside starting and connecting.
+### A change from another device
 
-A user action goes: component → `Session` method → `Vault` operation (one strict IndexedDB transaction) → the vault's listeners → `Session.index` replaced → components update. Typing goes: CodeMirror → `NoteSaver.edit()` → timer → `Vault.saveText()`.
+```text
+other device's PATCH moves `head`
+  → EventSource on `head` fires                  sync/stream.ts
+  → SyncEngine catch-up: the records newer       sync/rest.ts (query by ts)
+    than this device's cursor, in ts order
+  → each record opened                           sync/format.ts, sync/crypto.ts
+      clean local item  → Vault.applyRemote()     takes it as it is
+      dirty local item  → mergeItem()             sync/merge.ts: three-way merge against the base;
+                        → Vault.applyMerge()      a conflict copy when lines overlap
+      tombstone         → tombstoneAction()       sync/merge.ts → Vault.applyTombstone()
+  → note open in an editor: after its save finishes, one synchronous step reads the editor's
+    text, merges, and writes the result back into the editor (Session.editorText/setEditorText),
+    so the cursor and undo history stay
+  → afterCatchUp(): folder rules F1–F4           sync/folders.ts
+                    cycle repair, purge by the   sync/purge.ts
+                    database's clock
+  → SyncNotice → Session.onSyncNotice            conflict banner, snackbar
+```
 
-The editor area (`ui/SplitView.svelte`) holds one or two `EditorPane`s, each with its tab bar and the active tab's `NoteEditor`, `ImageViewer`, `HistoryPanel` or the Calendar. The Calendar tab's item id is `CALENDAR_ID` (`workspace/model.ts`), never a note's; `EditorPane` loads `calendar/Calendar.svelte` the first time it shows, and the session's `Today` (`calendar/today.svelte.ts`) keeps the date the calendar and the status bar's week chip use. Tabs, panes and the divider are pure workspace functions (`workspace/model.ts`) that `Session` applies and saves. Each mounted `NoteEditor` registers its view and saver with `Session` by note (`editorOpened`); unmounting keeps the tab's editor state, undo history included, until the tab closes (`editorClosed`, `takeTabState`), and a new editor for the same note waits for the old one's last save (`settled`). A key press goes: the focused component (CodeMirror's keymap, the tree, a dialog) → if not cancelled there, `Shell`'s window listener → `app/shortcuts.ts` → `Session.runShortcut`.
+Whole-vault flows ("Connect to my vault", "Repair sync", "Move to a new key") use `SyncEngine.reconcile`: download everything, merge each record, mark what the database lacks for upload, run the rules, upload. They start in `app/boot.ts` (`connectVault`, `connectHere`, `moveVaultToNewKey`), which also holds start-up, "Use only on this device", passphrase checks and "Remove all data".
 
-Search goes two ways (PLAN 4.7). Find and replace in the note is CodeMirror's search state (`@codemirror/search`) with Tamanduá's bar: `editor/find.ts` binds Ctrl+F and Ctrl+H and mounts `editor/FindBar.svelte` in the editor's top panel, which edits the query and shows the count. The search across all notes is `ui/SearchView.svelte` in the sidebar: after a pause in typing it saves pending edits (`SaveRegistry.flushAll`), then `search/client.ts` sends the query to the search worker (`search/search.worker.ts`), which opens the database, reads `items` and `texts` in one read-only transaction, closes it and scans with `search/scan.ts` (which notes, line snippets, the cap) and `search/match.ts` (the three options). Results stream back in slices; a newer search replaces the running one. While the view shows, a change to the vault (`Session.index` replaced) runs the query again a second later. A click on a result calls `Session.openAt`, which selects the match once the note's editor has registered.
+### Printing
 
-Live preview draws with two providers on the same syntax tree (`editor/language.ts`; code blocks parsed in their language, loaded on demand by `codeLanguages.ts`): `livePreview/inline.ts`, a view plugin over the visible ranges that calls the pure `buildInline.ts`, and `livePreview/blocks.ts`, a state field for what spans lines or changes their height (images, tables), which rebuilds only the blocks an edit reached. Both ask `reveal.ts` what the cursor touches and read the drag freeze from `freeze.ts`. Images reach the editor through the `imageHost` facet (`livePreview/images.ts`), which `NoteEditor.svelte` fills from the vault (`editor/vaultImages.ts`). A pasted or dropped image goes: `editor/pasteImages.ts` → `Session.storePastedImages` → `vault/pasted.ts` plans names and folder → `Vault.importItems` (marked for sync) → the link is inserted where the paste happened. A note over `LARGE_NOTE_CHARS` opens as plain text, without the parser (`editor/setup.ts`, `isLargeNote`).
+```text
+Ctrl+P, or "Export to PDF" in a tab's menu
+  → Session.printNote()          saves pending edits, reads the note's text
+  → import('print/print.ts')     loaded on first use, with print.css
+  → print/renderHtml.ts          markdown-it with rules copied from the editor's parser,
+                                 KaTeX from math/katex.ts, callouts through the editor's own
+                                 header reader (editor/livePreview/callouts.ts)
+  → a print-only container       in the default theme; the vault's images replace placeholders;
+                                 fonts awaited; the note's name as the title
+  → window.print()               the user picks "Save as PDF"
+  → afterprint                   the container is removed
+```
+
+The editor and the PDF read Markdown alike because both are tested against one list of readings (`tests/fixtures/parity/`, `tests/unit/parity.test.ts`).
+
+### Other flows
+
+- **A user action:** component → `Session` method → `Vault` operation (one transaction) → listeners → `Session.index` replaced → components update.
+- **A key press:** the focused component (CodeMirror's keymap, the tree, a dialog) handles it and cancels it; otherwise `Shell`'s window listener → `app/shortcuts.ts` → `Session.runShortcut`. Buttons, shortcuts and the right-click menu share one list of commands (`commands/registry.ts`).
+- **Start-up:** `main.ts` → `App.svelte`: the one-window lock (`instance/lock.ts`) → `boot()` opens IndexedDB (refusing data from a newer version), reads the vault mode → the welcome screen, or `startSession`: vault metadata, settings, workspace, appearance, purge, then sync. Note texts are read only for open tabs.
+- **Export and import:** `Session.exportZip` → `transfer/exportZip.ts` plans paths and reads bytes → `transfer/zip.ts` → the zip worker → `transfer/download.ts`. Import is the reverse, ending in `Vault.importItems`, one transaction.
+- **Search across notes:** `ui/SearchView.svelte` → `search/client.ts` → the search worker (`search/search.worker.ts`) reads `items` and `texts` in one read-only transaction and streams matches back in slices.
+- **Live preview:** two providers on one syntax tree (`editor/language.ts`): `livePreview/inline.ts` (a view plugin over visible lines, calling the pure `buildInline.ts`) and `livePreview/blocks.ts` (a state field for images, tables and formulas that change line heights). Both ask `reveal.ts` what the cursor touches.
+- **Updates:** `updates.ts` registers the service worker and checks hourly; "Reload" saves, activates the new worker, and reloads.
+
+## Structure
+
+```text
+index.html                   the only page; CSP and colours filled in at build time
+vite.config.ts               build modes (channels), the PWA plugin, the licence file
+src/main.ts, App.svelte      entry point; start-up phases, lock, update prompt
+src/app.css                  global element styles
+src/lib/
+  app/                       the session, start-up and sync flows, shortcuts, About helpers
+  autosave/                  the save state machine and its runner
+  calendar/                  the Calendar tab, ISO weeks, today's date
+  commands/                  the one list of commands; the editor menu's commands
+  editor/                    CodeMirror set-up, typing, find, format, tables, colour, tasks
+    livePreview/             drawing Markdown in place: providers, reveal rule, theme
+      parser/                syntax extensions for @lezer/markdown
+      widgets/               the drawn elements: checkbox, bullet, image, table, math…
+  instance/                  one window at a time
+  math/                      KaTeX and mhchem, loaded on demand
+  print/                     the PDF page: renderer, flow, style sheet
+  probe/                     spike probe page (next channel only)
+  search/                    the all-notes search: matching, scanning, worker
+  settings/                  settings schema and store, themes, fonts, applying them
+  store/                     IndexedDB: schema, opening, migrations, log, state, persistence
+  sync/                      encryption, records, REST, stream, engine, merges, folder rules
+  transfer/                  export and import, zip worker, download
+  ui/                        Svelte components
+  vault/                     ids, names, the tree index, every operation, links, pasted images
+    guides/                  the two guide notes and their ids
+  workspace/                 panes, tabs and the quick switcher's matching
+  channel.ts, config.ts, strings.ts, build.ts, csp.ts, device.ts, updates.ts
+public/                      icons and fonts, copied as they are
+scripts/                     build checks, generators, screenshots (run by Node, no build step)
+tools/recover.mjs            the stand-alone recovery tool
+tests/                       unit, rules, sync, sim, ui, perf; fixtures; support helpers
+docs/                        PROGRESS, DECISIONS, this file, MANUAL_TESTS, references
+.github/workflows/           CI, deploy next, release; deploy/ holds the stable workflow's master copy
+```
 
 ## Module map
 
 | Path | Job |
 | --- | --- |
 | `index.html` | The page; CSP, title and splash colours filled in at build time |
-| `vite.config.ts` | Modes (channels), defines, HTML placeholders, PWA plugin (the manifest's Markdown `file_handlers`, A1 10), probe stubs, lang-html redirects |
-| `src/main.ts` | Default appearance, mounts `App.svelte`, removes the splash |
+| `vite.config.ts` | Modes (channels), defines, HTML placeholders, PWA plugin (the manifest's Markdown `file_handlers`, A1 10), probe stubs, lang-html redirects, the third-party licence file from what ships |
+| `src/main.ts` | Default appearance, the install prompt's listener, mounts `App.svelte`, removes the splash |
 | `src/App.svelte` | Lock, start-up phases, update prompt, probe entries (`?probe`, the file-opening card) |
 | `src/app.css` | Global element styles, buttons, the focus ring of PLAN 4.9 |
 | `src/lib/channel.ts` | Channel table and the running `channel`; the only home of database URLs |
@@ -48,25 +157,30 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/strings.ts` | Every text shown to the user |
 | `src/lib/device.ts` | Default device name ("Linux · Brave") |
 | `src/lib/updates.ts` | Service worker registration, hourly update check; Reload saves, activates, and reloads with a fallback |
-| `src/lib/app/boot.ts` | Start-up order; "Use only on this device for now" |
+| `src/lib/app/boot.ts` | Start-up order; the welcome screen's choices; every Settings → Sync flow (connect, resume, passphrase, disconnect, move to a new key); remove all data; the guide notes in a new vault |
 | `src/lib/app/session.svelte.ts` | Running state and actions; the open editors by note; runs shortcuts; the all-notes search's query; opening a note at a match; reports refusals and failures |
-| `src/lib/app/openFiles.ts` | `.md` files opened with the app (A1 10, M10f gate): files outside the vault, their text and its format (`\r\n`, byte-order mark), write access, naming a copy in the vault. The session holds the open files (`external`), saves to them and makes copies |
+| `src/lib/app/openFiles.ts` | `.md` files opened with the app (A1 10): files outside the vault, their text and format, write access, naming a copy in the vault |
 | `src/lib/app/notices.svelte.ts` | The snackbar's state |
 | `src/lib/app/keys.ts` | Key combinations: parsing and matching (PLAN 4.12, spike B) |
-| `src/lib/app/shortcuts.ts` | The app-wide shortcuts and their actions (PLAN 4.12), find and search included |
-| `src/lib/commands/registry.ts` | One table of the actions the tab bar, the sidebar bar and the shortcuts share (PLAN 4.18): label, tooltip, shortcut, `isEnabled`, `run` |
+| `src/lib/app/shortcuts.ts` | The app-wide shortcuts and their actions (PLAN 4.12); the list of shortcuts bound inside components |
+| `src/lib/app/install.svelte.ts` | "Install as an app": the kept `beforeinstallprompt`, installed or not |
+| `src/lib/app/diagnostics.ts` | "Copy diagnostics": the facts and their text, with keys masked |
+| `src/lib/app/resetFiles.ts` | "Reset app files": unregister the worker, delete this channel's caches, reload |
+| `src/lib/commands/registry.ts` | One table of the actions the tab bar, the sidebar bar, the shortcuts and the menu share (PLAN 4.18): label, tooltip, shortcut, `isEnabled`, `run` |
 | `src/lib/commands/editor.ts` | The right-click menu's commands in notes (PLAN 4.18, 4.19): Format, Highlight, Paragraph, Insert and table items, each a pure transform and one undo step |
 | `src/lib/store/schema.ts` | Record types of every IndexedDB store (PLAN 5.3) |
 | `src/lib/store/db.ts` | Opening, migrations, newer-data guard, `writeTx` with strict durability |
 | `src/lib/store/log.ts` | Diagnostic log, 500 entries, no note text |
+| `src/lib/store/state.ts` | Typed reads and writes of the `state` store |
+| `src/lib/store/persist.ts` | The persistent-storage request at every start (PLAN 4.16) |
 | `src/lib/vault/ids.ts` | Item ids (PLAN 5.5) |
 | `src/lib/vault/names.ts` | Name rules, clashes, free names (PLAN 4.3) |
 | `src/lib/vault/records.ts` | New records and `changed()`: the sync bookkeeping of every local change |
 | `src/lib/vault/tree.ts` | `VaultIndex`: parents, paths, Trash, tree rows, Trash entries |
-| `src/lib/vault/operations.ts` | `Vault`: every operation on items and texts |
+| `src/lib/vault/operations.ts` | `Vault`: every operation on items and texts, the guide notes included |
 | `src/lib/vault/links.ts` | Image links: find, look up (PLAN 4.3), rewrite on a move, follow import renames |
-| `src/lib/store/state.ts` | Typed reads and writes of the `state` store |
-| `src/lib/store/persist.ts` | The persistent-storage request at every start (PLAN 4.16) |
+| `src/lib/vault/pasted.ts` | Names and folder of pasted images, the accepted types and the 7 MB limit (pure) |
+| `src/lib/vault/guides/index.ts` | The two guide notes: fixed ids, names, texts (the `.md` files beside it) |
 | `src/lib/transfer/exportZip.ts` | Export plan and bytes (PLAN 4.15) |
 | `src/lib/transfer/importFiles.ts` | Import plan, name fixes, summary (PLAN 4.15) |
 | `src/lib/transfer/reminder.ts` | When the export reminder shows |
@@ -76,7 +190,7 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/transfer/download.ts` | Saving a Blob through the browser's download; date stamps |
 | `src/lib/settings/schema.ts` | Settings, defaults, ranges, safe parsing |
 | `src/lib/settings/store.ts` | Settings item load and save; a change applies to the page first, then saves; remote changes apply at once |
-| `src/lib/settings/themes.ts` | Theme variables of Tamanduá Light (bright) and Solarized Light (cream, the default; the names swapped at the M10f gate); the only file with colour values |
+| `src/lib/settings/themes.ts` | Theme variables of Solarized Light (cream, the default) and Tamanduá Light (bright); the text and highlight palettes; the only file with colour values |
 | `src/lib/settings/fonts.ts` | Font registry (Inter, Atkinson Hyperlegible Next, Literata, Merriweather, the system font; JetBrains Mono for code); the only file with font names |
 | `src/lib/settings/apply.ts` | Writes theme, fonts and sizes as CSS variables, and the window's title bar colour |
 | `src/lib/workspace/model.ts` | One or two panes, their tabs, the divider, expanded folders; pure functions |
@@ -91,68 +205,70 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 | `src/lib/editor/setup.ts` | The note editor: base extensions, keymap, theme; the live preview / source compartment; plain text for a large note |
 | `src/lib/editor/language.ts` | The Markdown language (CommonMark, GFM, our extensions) without lang-html; the inline-only cell language |
 | `src/lib/editor/typing.ts` | Typing behaviour of PLAN 4.2: Enter, Tab, Ctrl+B/I/K, auto-pairing, wrapping on a marker |
-| `src/lib/editor/livePreview/` | `parser/` (syntax extensions), `reveal.ts` (the touching rule), `buildInline.ts` (pure), `inline.ts` (view plugin), `theme.ts`, `widgets/` |
-| `src/lib/editor/livePreview/blocks.ts` | The block layer: images and tables as a state field, incremental after an edit; tables always drawn |
+| `src/lib/editor/livePreview/` | `reveal.ts` (the touching rule), `buildInline.ts` (pure), `inline.ts` (view plugin), `theme.ts` |
+| `src/lib/editor/livePreview/parser/` | Syntax extensions: highlight, coloured highlight (`markSpan.ts`), colour span, math, footnotes, front matter; `flanking.ts` shared by the inline ones |
+| `src/lib/editor/livePreview/widgets/` | Drawn elements, each with `eq()`: bullet, checkbox, image, table, math, code label, callout title, the side-scroll frame |
+| `src/lib/editor/livePreview/blocks.ts` | The block layer: images, tables and block math as a state field, incremental after an edit; tables always drawn |
 | `src/lib/editor/livePreview/tableEditing.ts` | Tables edited where drawn (M10e gate): the cell editor, Tab/Enter/arrows, the add strips, the cursor rule |
 | `src/lib/editor/livePreview/freeze.ts` | The drag freeze in the editor state, shared by both providers |
 | `src/lib/editor/livePreview/images.ts` | The `imageHost` facet (look up, read, wait for an image) and the remembered heights |
-| `src/lib/editor/livePreview/callouts.ts` | Callouts (PLAN 4.17): the header read from a string (shared with print), `detectCallout` over the tree (pure) |
+| `src/lib/editor/livePreview/callouts.ts` | Callouts (PLAN 4.17): the header read from a string (shared with print), the families, `detectCallout` over the tree (pure) |
 | `src/lib/editor/livePreview/calloutBoxes.ts` | The callout boxes as block wrappers in a state field, updated around each edit only |
-| `src/lib/editor/livePreview/widgets/sideScroll.ts` | The frame that lets a wide table or formula scroll sideways, with edge shadows and a kept position (7.3) |
 | `src/lib/editor/codeLanguages.ts` | Code-block languages from `@codemirror/language-data`, the code colours, the label text |
 | `src/lib/editor/nestedMarkdown.ts` | Markdown inside a code block; with `vite.config.ts` keeps lang-html off the first screen |
 | `src/lib/editor/vaultImages.ts` | The vault as an `imageHost`; redraws a note's images when the vault's files change |
 | `src/lib/editor/pasteImages.ts` | Paste and drop of image files: the waiting place, the link, one undoable edit |
-| `src/lib/vault/pasted.ts` | Names and folder of pasted images, the accepted types and the 7 MB limit (pure) |
 | `src/lib/editor/words.ts` | Word count |
-| `src/lib/editor/outline.ts` | The headings of a note for the table of contents (M10f gate), from the syntax tree, without Markdown |
+| `src/lib/editor/outline.ts` | The headings of a note for the table of contents, from the syntax tree, without Markdown |
 | `src/lib/editor/find.ts` | Find and replace in the note: CodeMirror's search with Tamanduá's bar, Ctrl+F, Ctrl+H, the match count |
 | `src/lib/editor/FindBar.svelte` | The find bar: field, count, options, previous and next, the replace row |
+| `src/lib/editor/linkOpening.ts` | Ctrl+click on links: the link under a position, which addresses may open, reference definitions |
+| `src/lib/editor/color.ts` | The text-colour tool of PLAN 4.14: wrap, recolour or unwrap a selection, line by line (pure) |
+| `src/lib/editor/selection.ts` | The selection drawn over each line's text only (DECISIONS "Addendum 1, M10c") |
+| `src/lib/editor/tasks.ts` | Checked tasks from the syntax tree: the count, and "Delete checked items" as one change (PLAN 4.20, pure) |
+| `src/lib/editor/noteTitle.ts` | The note's title above its text: a block widget with a field that renames the note (PLAN 4.21) |
+| `src/lib/editor/insertCallout.ts` | The change that inserts a callout (pure) |
+| `src/lib/editor/format.ts` | The menu's Format, Paragraph and Insert transforms (PLAN 4.18, pure) |
+| `src/lib/editor/tables.ts` | Pipe tables: parse, rewrite, the table and cell at a position, and the operations of PLAN 4.19, one change each (pure) |
+| `src/lib/editor/contextMenu.ts` | Where the right-click menu opens and what it acts on; Shift+right-click left to the browser (PLAN 4.18) |
 | `src/lib/search/match.ts` | The match options of PLAN 4.7: literal, match case, whole word, regular expression (pure) |
 | `src/lib/search/scan.ts` | What the all-notes search finds: live notes in path order, line snippets, the 1,000-match cap (pure) |
 | `src/lib/search/search.worker.ts` | The search worker: one read-only read per search, streaming in slices, cancel |
 | `src/lib/search/client.ts` | Page side of the search worker: start, stream, replace, cancel |
-| `src/lib/editor/linkOpening.ts` | Ctrl+click on links: the link under a position, which addresses may open, reference definitions |
-| `src/lib/editor/color.ts` | The text-colour tool of PLAN 4.14: the changes that wrap, recolour or unwrap a selection, line by line (pure) |
-| `src/lib/editor/selection.ts` | The selection drawn over each line's text only, not the column's width (DECISIONS "Addendum 1, M10c") |
-| `src/lib/editor/tasks.ts` | Checked tasks from the syntax tree: the count, and "Delete checked items" as one change with tidying and renumbering (PLAN 4.20, pure) |
-| `src/lib/editor/noteTitle.ts` | The note's title above its text: a block widget with a field that renames the note, focus for new notes (PLAN 4.21) |
-| `src/lib/editor/insertCallout.ts` | The change that inserts a callout, for the menu of M10e (pure) |
-| `src/lib/editor/format.ts` | The menu's Format, Paragraph and Insert transforms: strikethrough, inline code and math, clear formatting, line types, blocks, footnote (PLAN 4.18, pure) |
-| `src/lib/editor/tables.ts` | Pipe tables: parse, rewrite, the table and cell at a position, and the operations of PLAN 4.19, one change each (pure) |
-| `src/lib/editor/contextMenu.ts` | Where the right-click menu opens and what it acts on: pointer or cursor, rendered or source table cell; Shift+right-click left to the browser (PLAN 4.18) |
-| `src/lib/ui/editorMenu.ts` | The right-click menu's entries in the approved order, from the command registry; `EditorMenu.svelte` draws them (PLAN 4.18, 4.19) |
-| `src/lib/ui/icons.ts` | The icon shapes, Tamanduá's and Lucide's, in plain TypeScript so `.ts` files can import them |
-| `src/lib/ui/menu.ts` | The menu entry type, in plain TypeScript for the same reason |
-| `src/lib/math/katex.ts` | KaTeX loaded on demand, its options and limits, one formula to HTML or an error (PLAN 4.10); shared by live preview and the print page |
-| `src/lib/math/katexChemistry.ts` | KaTeX with mhchem's `\ce` and `\pu` (7.2): what `katex.ts` loads, one lazy chunk |
-| `src/lib/print/renderHtml.ts` | The print renderer: markdown-it with rules copied from the editor's parser extensions; a note's text to HTML (PLAN 4.11) |
-| `src/lib/print/print.ts` | The print flow: the print-only container, vault images, waiting for fonts, the title, `afterprint`; with `print.css`, loaded on first use |
+| `src/lib/math/katex.ts` | KaTeX loaded on demand, its options and limits, one formula to HTML or an error (PLAN 4.10); shared by live preview and print |
+| `src/lib/math/katexChemistry.ts` | KaTeX with mhchem's `\ce` and `\pu`: what `katex.ts` loads, one lazy chunk |
+| `src/lib/print/renderHtml.ts` | The print renderer: markdown-it with rules copied from the editor's parser extensions (PLAN 4.11) |
+| `src/lib/print/print.ts` | The print flow: the print-only container, vault images, fonts, the title, `afterprint` |
+| `src/lib/print/print.css` | The printed page: A4, margins, colours, code, tables, callouts |
 | `src/lib/instance/lock.ts` | One window at a time (PLAN 5.10); hands opened files to the holder |
-| `src/lib/sync/rest.ts` | Every database request (PLAN 5.8), response classes, timeouts, four at a time; the spike D probe |
+| `src/lib/sync/rest.ts` | Every database request (PLAN 5.8), response classes, timeouts, four at a time; the `moved` marker |
 | `src/lib/sync/stream.ts` | The `EventSource` on `head` |
 | `src/lib/sync/crypto.ts` | Key derivation, seal and open, deflate (PLAN 5.6) |
 | `src/lib/sync/format.ts` | Local items ↔ database records, validation, limits |
-| `src/lib/sync/keys.ts` | "Start a new synced vault", "Connect to my vault" |
+| `src/lib/sync/keys.ts` | New sync keys, "Start a new synced vault", "Connect to my vault" (the check value) |
+| `src/lib/sync/moveKey.ts` | "Move to a new key" (PLAN 6.3): the new vault, upload everything, then the old key's `moved` marker |
 | `src/lib/sync/engine.ts` | `SyncEngine`: upload schedule, push, pull, merges, tombstones, the rules after a catch-up, the `moved` check, reconcile, the chip |
 | `src/lib/sync/merge.ts` | The merge table of PLAN 6.3 as pure functions; conflict copy names |
 | `src/lib/sync/folders.ts` | F1 to F4 (F3 with `deletionSeen`), the cycle repair, the upload order around deleted folders |
 | `src/lib/sync/purge.ts` | Which Trash entries are past their time by the database's clock (I9) |
 | `src/lib/probe/` | Spike B and D probe page (next channel only); the PLAN 4.12 table with its fallbacks |
-| `src/lib/ui/` | Components: Shell, Sidebar, SidebarBar (the collapsed sidebar), FileTree, OutsideFiles (files outside the vault), OutlineView (table of contents), SearchView, TrashView, SplitView, EditorPane, TabBar, ColorPalette, NoteEditor, QuickSwitcher, StatusBar, Welcome, Screen, Snackbar, ConfirmDialog, ContextMenu, Icon, SettingsDialog (Appearance, Editor, Files, Data, Sync) |
-| `scripts/` | Icons, origin and size checks, release notes, screenshots |
+| `src/lib/ui/` | Components: Shell, Sidebar, SidebarBar, FileTree, OutsideFiles, OutlineView, SearchView, TrashView, SplitView, EditorPane, TabBar, NoteEditor, ImageViewer, HistoryPanel, ColorPalette, QuickSwitcher, StatusBar, SyncChip, Banner, Welcome, SyncForm, KeyReveal, Screen, Snackbar, ConfirmDialog, ImportSummary, ContextMenu, EditorMenu, Icon, SettingsDialog (Appearance, Editor, Files, Data, Sync, About) |
+| `src/lib/ui/editorMenu.ts` | The right-click menu's entries in the approved order, from the command registry |
+| `src/lib/ui/icons.ts`, `menu.ts`, `drag.ts` | Icon shapes, the menu entry type, drag helpers: plain TypeScript that `.ts` files can import |
+| `scripts/` | Checks (`check-origins`, `check-size`, `check-headers`, `licenses --check`), generators (icons, fixtures, crypto vectors, release notes, licences), milestone screenshots |
 | `database.rules.json` | Appendix B, byte for byte |
-| `tests/unit/` | Vitest, pure logic and the vault on fake-indexeddb |
-| `tests/rules/` | Vitest against the emulator |
+| `tools/recover.mjs` | Rebuilds `.md` folders from the database or a JSON export, with Node only |
+| `tests/unit/` | Vitest: pure logic, and the vault on fake-indexeddb |
+| `tests/rules/` | Vitest against the emulator: the database rules |
 | `tests/sync/` | Vitest: two or three devices' engines against the emulator |
-| `tests/sim/` | The three-device simulation on a simulated database (PLAN 8), its regressions, and a seed replayer |
-| `tests/perf/` | Budget measurements in Playwright (`npm run test:perf`, not in CI): the initial sync of 5,000 notes, the typing budget, search over 500 and 5,000 notes |
+| `tests/sim/` | The three-device simulation on a simulated database (PLAN 8), its regressions, a seed replayer |
+| `tests/perf/` | Budget measurements in Playwright (`npm run test:perf`, not in CI) |
 | `tests/ui/` | Playwright against `vite preview` of the next and emulator builds |
-| `tests/support/` | Emulator helpers and UI helpers |
+| `tests/support/` | Emulator helpers, UI helpers, the large note for performance tests |
 
 ## How builds differ by channel
 
-`vite build --mode <mode>`: `next` and `stable` are published; `emulator` and `development` point the next channel at `http://127.0.0.1:9000` and add it to the CSP. `vite.config.ts` defines `__TAMANDUA_CHANNEL__`, `__TAMANDUA_EMULATOR__` and `__TAMANDUA_BUILD__`; `channel.ts` and `build.ts` read them. Anything that differs between channels must come from `channel`.
+`vite build --mode <mode>`: `next` and `stable` are published; `emulator` and `development` point the next channel at `http://127.0.0.1:9000` and add it to the CSP. `vite.config.ts` defines `__TAMANDUA_CHANNEL__`, `__TAMANDUA_EMULATOR__` and `__TAMANDUA_BUILD__`; `channel.ts` and `build.ts` read them. Anything that differs between channels must come from `channel`. Every storage, cache, lock and channel name starts with the channel prefix (`storageName()`), so the two channels can never share data even on one origin.
 
 ## How to…
 
@@ -161,8 +277,14 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 1. `npm install --save-exact @fontsource-variable/<name>@<version>`; check its licence is OFL.
 2. In `src/lib/settings/fonts.ts`, import its four Latin files (`latin` and `latin-ext`, `normal` and `italic`, `wght`) with `?url`, as Inter's are.
 3. Add its id to `FontId`, an entry to `FONTS` (label, family name, stack with fallbacks, weight range, files, source, licence, one-line note), and its id to `NOTE_FONT_IDS` in display order.
-4. Add it to `THIRD_PARTY_LICENSES.md`.
-5. `npm run build:next && npm run check:size`, which prints the fonts' total, and state the new total in the change (budget 3 MB, checked). Add the id to the list in `tests/unit/fonts.test.ts`; that test also fails if the font's name appears anywhere outside `fonts.ts`.
+4. `npm run build:next && npm run licenses`: the licence file lists the new package because the build ships it. `npm run check:size` prints the fonts' total; state it in the change (budget 3 MB, checked). Add the id to the list in `tests/unit/fonts.test.ts`; that test also fails if the font's name appears anywhere outside `fonts.ts`.
+
+### …add a theme (PLAN 4.9)
+
+1. Add its id to `ThemeId` and a `Theme` object in `src/lib/settings/themes.ts` with a value and a comment for every `ThemeVariable`, and add it to `THEMES`. The `-note` backgrounds are translucent (`#RRGGBBAA`) with an opaque twin they must match.
+2. Give it a name in `settingsText.themes` (`strings.ts`); Settings → Appearance lists every entry of `THEMES` with a sample.
+3. Add it to the pairs of `tests/unit/themes.test.ts` (contrast of every text colour, the translucent twins) and to the theme loop of the kitchen-sink and guide screenshot tests (`tests/ui/live-preview.spec.ts`, `tests/ui/guides.spec.ts`); make the new baselines and log them in `tests/BASELINES.md`.
+4. The print page always uses `DEFAULT_THEME`; changing the default also changes the splash and manifest colours, which `vite.config.ts` copies from it.
 
 ### …add a setting
 
@@ -170,6 +292,15 @@ Live preview draws with two providers on the same syntax tree (`editor/language.
 2. Read it as `session.settings.<name>`; components update by themselves.
 3. Add a case to `tests/unit/settings-workspace.test.ts` for an invalid stored value.
 4. Give it a control in its section of `src/lib/ui/SettingsDialog.svelte`, with its words in `settingsText`, that calls `session.changeSettings({ <name>: value })`: the change applies at once, saves, syncs, and a failed save is reported.
+
+### …add a setting in Settings → Editor
+
+Follow the previous guide, then make the editor follow it. Two ways exist; choose the lighter one:
+
+- **Look only** (as "Strike through checked items"): write a CSS variable in `settings/apply.ts` and use it in `editor/livePreview/theme.ts`. Every open editor changes at once with no reconfiguration.
+- **Behaviour** (as "Show note title"): read `session.settings.<name>` in `ui/NoteEditor.svelte` and pass it to the editor through a facet or compartment it reconfigures in an `$effect`; for new notes or tabs, read it in the `Session` method that creates them (`newNote`, `open`).
+
+Add a UI test that flips the setting with an open note and checks the note changes without a reload.
 
 ### …add a field to the item metadata
 
@@ -197,17 +328,42 @@ Add the name to `ThemeVariable` in `src/lib/settings/themes.ts`, a value with a 
 
 Add a method to `Session` that calls the `Vault` (or the workspace functions) and reports a refusal or failure through `notify`. Components call the method; they never write to the vault themselves.
 
+### …add a command with its menu item (PLAN 4.18)
+
+1. Write the change as a pure function where it belongs (`editor/format.ts`, `editor/tables.ts`, `editor/color.ts`…), returning a CodeMirror change or `null`, with a unit test.
+2. Add a `Command` to `EDITOR_COMMANDS` in `commands/editor.ts` (or, for an action that is not an edit, to `ALL` in `commands/registry.ts`): an id added to its id type, a label from `menuText`, `isEnabled` and `run`. `run` dispatches one transaction, so it is one undo step.
+3. Put it in the menu: an entry in `editorMenuEntries` (`ui/editorMenu.ts`) at its place in the approved order, with an icon in `ICONS` if its group shows icons. An entry that does not apply is disabled, not hidden.
+4. A button or shortcut that does the same calls `runCommand(id, …)`, never a copy. Test it in `tests/unit/commands.test.ts` and, through the menu, in `tests/ui/editor-menu.spec.ts`.
+
+### …add a table operation (PLAN 4.19)
+
+1. Add its name to `TableOperation` in `editor/tables.ts`, its rule to `canApply` and its case to `applyTableOperation`, which returns the new table and the cell the cursor goes to. Tests in `tests/unit/tables.test.ts`, including a table in a quote and one without a header.
+2. Give it a label in `TABLE_OPERATIONS` (`commands/editor.ts`); `tableCommand` makes its command, `table-<name>`, so nothing else is needed there.
+3. Place it under Row ▸, Column ▸ or the table items in `ui/editorMenu.ts`.
+4. A UI test opens the menu on a drawn cell and checks the Markdown (`tests/ui/tables.spec.ts`).
+
+### …add a callout type (PLAN 4.17)
+
+Any `[!type]` is a callout already: an unknown type is drawn in the note family. To give a type the warning or quote colours, add it to `WARNING_TYPES` or `QUOTE_TYPES` in `editor/livePreview/callouts.ts`; the editor and the print page both read the family from there. A new family needs a value in `CalloutFamily`, `callout-<family>-bar`, `-title` and `-bg` variables in every theme (see "add a theme variable"), its classes in `livePreview/theme.ts` and `print/print.css`, and cases in `tests/fixtures/live-preview/callout-*` and `tests/fixtures/parity/callouts-*`. Update the list of types in "Writing in Markdown" (see the next guide).
+
+### …change a guide note
+
+1. Edit `src/lib/vault/guides/tamandua-manual.md` or `writing-in-markdown.md`. Write as the app shows it: no level-1 heading at the top (the note title shows the name), one line per paragraph.
+2. The manual's "Every shortcut" table must list exactly the app's shortcuts (`tests/unit/guides.test.ts`), so a new shortcut means a new row there and in the README.
+3. After a change to "Writing in Markdown", run `UPDATE_PARITY=1 npx vitest run --project unit parity`, read the changed lines of `tests/fixtures/parity/guide-writing-in-markdown.reading`, and update its screenshots (`npx playwright test --project=chromium guides --update-snapshots` after looking at them). Log both in `tests/BASELINES.md`.
+4. Only vaults made from now on, and "Add the guide notes" after a guide was deleted forever, get the new text: an existing guide is the user's note and is never rewritten. Never change the fixed ids in `guides/index.ts`.
+
 ### …add a file type that import accepts
 
-Add its extension and MIME type to `IMAGE_TYPES` in `src/lib/transfer/importFiles.ts` (the limit of `MAX_FILE_BYTES` applies), a sample to `scripts/fixtures.ts`, regenerate the fixtures, and update the expectations in `tests/unit/transfer.test.ts`. If it is an image, add it to `EXTENSIONS` and `TYPES` in `src/lib/vault/pasted.ts` too, so it can be pasted. The editor draws whatever file a link points to, through the browser's `<img>`.
+Add its extension and MIME type to `IMAGE_TYPES` in `src/lib/transfer/importFiles.ts` (the limit of `MAX_FILE_BYTES` applies), a sample to `scripts/fixtures.ts`, regenerate the fixtures, and update the expectations in `tests/unit/transfer.test.ts`. If it is an image, add it to `EXTENSIONS` and `TYPES` in `src/lib/vault/pasted.ts` too, so it can be pasted. The editor draws whatever file a link points to, through the browser's `<img>`. A type the operating system should open with the app also needs an entry in the manifest's `file_handlers` (`vite.config.ts`) and a decision from Felipe: today only `.md` files open outside the vault.
 
 ### …add a remote origin the app may use
 
-Do not, without asking: PLAN 5.9 allows only the app's own origin and its channel's database. The CSP lives in `src/lib/csp.ts`; `scripts/check-origins.ts` fails the build on anything else.
+Do not, without asking: PLAN 5.9 allows only the app's own origin and its channel's database. The CSP lives in `src/lib/csp.ts`; `scripts/check-origins.ts` fails the build on anything else. A link that only the user's Ctrl+click opens, never fetched, is listed there with its reason.
 
 ### …add a UI test
 
-Put it in `tests/ui/`, using the helpers in `tests/support/app.ts`. It runs against `vite preview` of the next build (port 4173) or of the emulator build (port 4174). Tag it `@brave` in its title if the Brave smoke run should include it. Assert on the tree with `expect.poll(() => treeText(page))`, because actions are asynchronous.
+Put it in `tests/ui/`, using the helpers in `tests/support/app.ts`. It runs against `vite preview` of the next build (port 4173) or of the emulator build (port 4174). Tag it `@brave` in its title if the Brave smoke run should include it. Assert on the tree with `expect.poll(() => treeText(page))`, because actions are asynchronous. A new vault starts with the two guide notes at the root; count on them, or delete them first.
 
 ### …add a new encryption format
 
@@ -226,6 +382,7 @@ The rules are pure functions in `sync/merge.ts` and `sync/folders.ts`; the engin
 5. **Golden fixtures:** add `tests/fixtures/live-preview/<row>-outside.md` and `-inside.md` (`‸` is a cursor, `«…»` a selection), run `UPDATE_GOLDEN=1 npx vitest run --project unit live-preview`, read every line of the new `.golden` files, and commit them.
 6. **The browser:** add a line to `ROWS` in `tests/ui/live-preview.spec.ts` (the height test), and the element to the kitchen-sink note; update the screenshot baselines with `npx playwright test live-preview --update-snapshots` after looking at the new images.
 7. **The PDF** (PLAN 4.11): if markdown-it does not read it as the editor does, add a rule to `src/lib/print/renderHtml.ts` that copies the parser extension's algorithm, and its renderer output; style it in `print/print.css`. Add a case to `tests/fixtures/parity/` (its `README.md` says how) and teach both readers in `tests/unit/parity.test.ts` the new style, so the editor and the PDF are held to one reading.
+8. **The guide:** show it in "Writing in Markdown" (see "change a guide note").
 
 ### …add a block element to live preview (PLAN 6.1)
 
@@ -236,7 +393,7 @@ The rules are pure functions in `sync/merge.ts` and `sync/folders.ts`; the engin
 
 ### …add a keyboard shortcut (PLAN 4.12)
 
-Check the combination against PLAN 4.12: in its table, or at least not in its list of keys never to bind, and never Ctrl+Alt. A shortcut that acts only inside one component (the editor, the tree, a dialog) is bound there and cancels the key press (`preventDefault`), and the app's listener then leaves it alone. An app-wide one gets a `ShortcutAction` and a row in `APP_SHORTCUTS` (`app/shortcuts.ts`, the label parsed by `app/keys.ts`), and a `case` in `Session.runShortcut`; set `inDialogs` only if it is safe behind a dialog. If CodeMirror binds the same key, filter it out of the editor's keymap (`editor/setup.ts`, as with Ctrl+Shift+\). Add a test to `tests/ui/shortcuts.spec.ts` (or the feature's own spec, as Alt+C in `calendar.spec.ts`) and, for an app-wide one, a line to the unit test of `shortcutFor`.
+Check the combination against PLAN 4.12: in its table, or at least not in its list of keys never to bind, and never Ctrl+Alt. A shortcut that acts only inside one component (the editor, the tree, a dialog) is bound there and cancels the key press (`preventDefault`), and the app's listener then leaves it alone; add it to `COMPONENT_SHORTCUTS` in `app/shortcuts.ts` with where it is bound. An app-wide one gets a `ShortcutAction` and a row in `APP_SHORTCUTS` (`app/shortcuts.ts`, the label parsed by `app/keys.ts`), and a `case` in `Session.runShortcut`; set `inDialogs` only if it is safe behind a dialog. If CodeMirror binds the same key, filter it out of the editor's keymap (`editor/setup.ts`, as with Ctrl+Shift+\). Add a test to `tests/ui/shortcuts.spec.ts` (or the feature's own spec, as Alt+C in `calendar.spec.ts`) and, for an app-wide one, a line to the unit test of `shortcutFor`. Then add it to the manual's shortcut table and the README's: `tests/unit/guides.test.ts` fails until both list it.
 
 ### …open something other than a note in a tab
 
@@ -246,6 +403,6 @@ Give it a fixed item id that is not 20 characters (`vault/ids.ts`), as `CALENDAR
 
 Languages come from `@codemirror/language-data`; a new one arrives with an update of that package. Colours come from the tags in `codeHighlight` (`editor/codeLanguages.ts`) and the `code-*` theme variables; follow "add a theme variable" for a new colour. The PDF colours code with highlight.js (its common languages, `print/renderHtml.ts`); its classes map to the same variables in `print/print.css`, so a new colour goes in both places.
 
-### Guides still to write
+### …add a new kind of file to the repository
 
-Written when their modules land: a theme (M8).
+Every file has a header comment saying what it is for. ESLint checks `.ts`, `.js` and `.svelte` (`tamandua/file-header`); `scripts/check-headers.ts` checks style sheets, workflows, the page, icons and dotfiles, and fails on a kind it has no rule for: add the rule there, with a case in `tests/unit/headers.test.ts`.
