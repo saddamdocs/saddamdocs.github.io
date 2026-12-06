@@ -287,6 +287,9 @@ export const menuText = {
 export const tableText = {
   /** The header cells of a table made by Insert ▸ Table. */
   column: (n: number): string => `Column ${String(n)}`,
+  /** The strips along a drawn table's edges (M10e gate, Felipe's `Table.png`). */
+  addRowBelow: 'Add row below',
+  addColumnRight: 'Add column to the right',
 } as const;
 
 /** Texts of printing and Export to PDF (PLAN 4.11). */

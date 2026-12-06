@@ -124,6 +124,102 @@ export function splitRow(text: string): string[] {
   return cells;
 }
 
+/** A stretch of a row's text: offsets from the row's start. */
+export interface Stretch {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * Where each cell of a row stands between its pipes, by the rules of `splitRow`: the whole stretch
+ * between two pipes, spaces included.
+ *
+ * @param text - The row, without its container prefix.
+ * @returns One stretch per cell.
+ */
+export function cellStretches(text: string): Stretch[] {
+  const out: Stretch[] = [];
+  let first = true;
+  let start = 0;
+  let content = false;
+  let esc = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text.charCodeAt(i);
+    if (ch === 124 && !esc) {
+      if (!first || content) out.push({ from: start, to: i });
+      first = false;
+      start = i + 1;
+      content = false;
+    } else if (esc || (ch !== 32 && ch !== 9)) {
+      content = true;
+    }
+    esc = !esc && ch === 92;
+  }
+  if (content) out.push({ from: start, to: text.length });
+  return out;
+}
+
+/**
+ * The part of a cell's stretch that its editor holds (M10e gate, `tableEditing.ts`): all of it but
+ * one space or tab of padding at each end. Any other space is part of the text being typed, so a
+ * space typed after a word stays while the next word comes.
+ *
+ * @param text - The row, without its container prefix.
+ * @param stretch - The cell's stretch, from `cellStretches`.
+ * @returns The editable stretch; empty, between the paddings, for an empty cell.
+ */
+export function editableStretch(text: string, stretch: Stretch): Stretch {
+  const blank = (i: number): boolean => text[i] === ' ' || text[i] === '\t';
+  const from = stretch.from < stretch.to && blank(stretch.from) ? stretch.from + 1 : stretch.from;
+  const to = stretch.to - 1 >= from && blank(stretch.to - 1) ? stretch.to - 1 : stretch.to;
+  return { from, to: Math.max(from, to) };
+}
+
+/**
+ * The editable range of every cell of a table in the document, by row (the header 0, the
+ * alignment row skipped) and column; only the header's count of columns.
+ *
+ * @param state - The editor state.
+ * @param span - The table, from `tableAt`.
+ * @returns Absolute ranges; a row with fewer cells has fewer ranges.
+ */
+export function sourceCells(state: EditorState, span: TableSpan): Stretch[][] {
+  const columns = splitRow(splitPrefix(span.lines[0] ?? '').text).length;
+  const rows: Stretch[][] = [];
+  span.lines.forEach((lineText, index) => {
+    if (index === 1) return;
+    const line = state.doc.line(span.firstLine + index);
+    const { prefix, text } = splitPrefix(lineText);
+    const base = line.from + prefix.length;
+    rows.push(
+      cellStretches(text)
+        .slice(0, columns)
+        .map((stretch) => {
+          const edit = editableStretch(text, stretch);
+          return { from: base + edit.from, to: base + edit.to };
+        }),
+    );
+  });
+  return rows;
+}
+
+/**
+ * The text that completes a short row to `columns` cells: a closing pipe if it has none, then an
+ * empty cell per missing one (M10e gate: a drawn but missing cell is made before it is edited).
+ *
+ * @param lineText - The row's line.
+ * @param columns - The header's count of columns.
+ * @returns The text to append to the line; '' when the row is complete.
+ */
+export function rowCompletion(lineText: string, columns: number): string {
+  const { text } = splitPrefix(lineText);
+  const missing = columns - cellStretches(text).length;
+  if (missing <= 0) return '';
+  const trimmed = text.trimEnd();
+  const closed = cellStretches(`${trimmed}x`).length > cellStretches(trimmed).length;
+  return `${closed ? '' : ' |'}${'  |'.repeat(missing)}`;
+}
+
 /** A line split into its container prefix and the rest. */
 function splitPrefix(line: string): { prefix: string; text: string } {
   const prefix = PREFIX.exec(line)?.[0] ?? '';

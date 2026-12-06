@@ -95,6 +95,20 @@ const inlinePreviewPlugin = ViewPlugin.fromClass(InlinePreview, {
 });
 
 /**
+ * Live preview inside a table cell's editor (`tableEditing.ts`): the inline decorations and their
+ * colours; the theme comes from the note's editor around it.
+ *
+ * @returns The extension.
+ */
+export function cellPreview(): Extension {
+  return [
+    Prec.lowest(inlinePreviewPlugin),
+    katexReadyNotifier,
+    syntaxHighlighting(previewHighlight),
+  ];
+}
+
+/**
  * Live preview: inline and block decorations, callout boxes, the drag freeze, their theme and the syntax colours
  * that go with them.
  * The plugin has the lowest precedence: in CodeMirror, lower-precedence marks make the outer DOM
