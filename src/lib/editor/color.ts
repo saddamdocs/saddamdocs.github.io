@@ -1,6 +1,6 @@
 /**
  * The text colour tool (PLAN 4.14): the changes that colour the selected text, change its colour,
- * or remove it; and, by the same rules, Format ▸ Highlight ▸ (PLAN-ADDENDUM-1 9.1, DECISIONS A1
+ * or remove it; and, by the same rules, Format ▸ Highlight ▸ (PLAN 4.18, DECISIONS A1
  * item 6), which highlights it in gold (`==text==`) or in another colour
  * (`<mark style="background:#rrggbb">text</mark>`), changes that colour, or removes it. Pure: it
  * reads the editor state and its syntax tree and returns changes; the palette
@@ -99,7 +99,7 @@ const COLOR_KIND: SpanKind = {
   trim: false,
 };
 
-/** The highlight, gold or coloured (PLAN-ADDENDUM-1 9.1). */
+/** The highlight, gold or coloured (PLAN 4.18). */
 const HIGHLIGHT_KIND: SpanKind = {
   atomic: new Set([...ATOMIC_BASE, 'Highlight', 'MarkSpan']),
   wrappers: { ...WRAPPERS_BASE, ColorSpan: 'ColorTag' },
@@ -343,7 +343,7 @@ export const MARK_CLOSE_TAG = '</mark>';
 const GOLD_MARKER = '==';
 
 /**
- * The changes of Format ▸ Highlight ▸ (PLAN-ADDENDUM-1 9.1, DECISIONS A1 item 6): highlight the
+ * The changes of Format ▸ Highlight ▸ (PLAN 4.18, DECISIONS A1 item 6): highlight the
  * selection in a colour, replacing any highlight on it, or remove its highlights.
  *
  * @param state - The editor state.

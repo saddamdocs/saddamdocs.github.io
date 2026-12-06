@@ -9,7 +9,7 @@
   Rows are one step smaller than the rest of the sidebar (`--tree-font-size`, `--tree-row-height`),
   and a row's hover, selection and drop-target highlight starts 4 px left of its chevron, not at
   the sidebar's edge, with the gold bar at that edge; root rows keep the full width
-  (PLAN-ADDENDUM-1 8.4).
+  (PLAN 4.22).
 
   Talks to: `app/session.svelte.ts` for every action, `ContextMenu.svelte`, `strings.ts`.
 -->
@@ -32,7 +32,7 @@
   const TREE_PAD = 8;
   /** Indent per level, in px; also the chevron's width, so guides sit under chevrons. */
   const TREE_INDENT = 16;
-  /** How far left of the chevron a row's highlight starts, in px (PLAN-ADDENDUM-1 8.4). */
+  /** How far left of the chevron a row's highlight starts, in px (PLAN 4.22). */
   const HIGHLIGHT_LEAD = 4;
 
   /** Where a row's highlight starts, from the tree's left edge: at the edge for root rows. */
@@ -368,7 +368,7 @@
     font-size: var(--tree-font-size);
     cursor: default;
   }
-  /* The highlight, from the row's indentation to the right edge (PLAN-ADDENDUM-1 8.4). */
+  /* The highlight, from the row's indentation to the right edge (PLAN 4.22). */
   .row::after {
     content: '';
     position: absolute;

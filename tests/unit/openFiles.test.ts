@@ -1,5 +1,5 @@
 /**
- * Unit tests of `app/openFiles.ts` (PLAN-ADDENDUM-1 10, as changed at the M10f gate): Markdown
+ * Unit tests of `app/openFiles.ts` (PLAN 4.23, as changed at the M10f gate): Markdown
  * names, the name a file shows, reading a file's text and writing it back in its own format
  * (`\r\n`, byte-order mark), whether a file can be written, and naming a copy in the vault.
  *

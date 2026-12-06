@@ -45,7 +45,7 @@ export interface Run {
   readonly math?: string;
   /** Inside a colour span (PLAN 4.14): its validated `#rrggbb` colour. */
   readonly color?: string;
-  /** Inside a coloured highlight (PLAN-ADDENDUM-1 9.1): its validated `#rrggbb` background. */
+  /** Inside a coloured highlight (PLAN 4.18): its validated `#rrggbb` background. */
   readonly background?: string;
 }
 
@@ -342,7 +342,7 @@ export function fillCell(
       span.textContent = run.text;
       // A validated `#rrggbb` from the parser (PLAN 4.14), set as a style property.
       if (run.color !== undefined) span.style.color = run.color;
-      // The same for a coloured highlight, drawn translucent (PLAN-ADDENDUM-1 9.1, 6.1).
+      // The same for a coloured highlight, drawn translucent (PLAN 4.18, 4.9).
       if (run.background !== undefined) {
         span.style.backgroundColor = highlightDrawColor(run.background);
       }
@@ -435,7 +435,7 @@ export class TableWidget extends WidgetType {
     box.className = 'cm-lp-table-box';
     box.append(this.drawTable(), TableWidget.strip('column'), TableWidget.strip('row'));
     wrap.append(box);
-    // PLAN-ADDENDUM-1 7.3: a table wider than the column scrolls in its own box.
+    // PLAN 4.19: a table wider than the column scrolls in its own box.
     return sideScroll(wrap, this.key);
   }
 

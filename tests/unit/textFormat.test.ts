@@ -1,5 +1,5 @@
 /**
- * The text transforms of the right-click menu (PLAN-ADDENDUM-1 9.1, `editor/format.ts`): the inline
+ * The text transforms of the right-click menu (PLAN 4.18, `editor/format.ts`): the inline
  * toggles, Clear formatting, Paragraph ▸ and its tick, the Insert templates, and Format ▸
  * Highlight ▸ (`highlightChanges` in `editor/color.ts`, DECISIONS A1 item 6).
  */

@@ -5,7 +5,7 @@
  * `<prefix>`, to save and step aside. If the holder does not let go within 2 s, the new page takes
  * the lock with `steal`.
  *
- * The same channel carries `.md` files opened with the app (PLAN-ADDENDUM-1 10): a window that
+ * The same channel carries `.md` files opened with the app (PLAN 4.23): a window that
  * Brave opened for files while another holds the lock hands their handles to the holder, which
  * opens them and saves to them (`sendFiles`, `onFiles`).
  *
@@ -24,7 +24,7 @@ interface YieldMessage {
   readonly type: 'yield';
 }
 
-/** A file handed to the holder: its handle, which the channel carries (PLAN-ADDENDUM-1 10). */
+/** A file handed to the holder: its handle, which the channel carries (PLAN 4.23). */
 export type HandedFile = LaunchHandle;
 
 /** Message handing opened files to the holder. */
@@ -89,7 +89,7 @@ export class InstanceLock {
   }
 
   /**
-   * Hands files opened with the app to the window that holds the lock (PLAN-ADDENDUM-1 10).
+   * Hands files opened with the app to the window that holds the lock (PLAN 4.23).
    *
    * @param files - The files' handles; a file handle survives the channel's copy.
    * @returns Nothing; the holder opens them.

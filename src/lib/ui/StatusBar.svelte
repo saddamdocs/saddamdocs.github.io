@@ -1,7 +1,7 @@
 <!--
   @component
   The status bar (PLAN 4.1, 4.9) on `--panel` in muted text: the focused pane's note (PLAN 4.6):
-  its path (a file outside the vault: its name, PLAN-ADDENDUM-1 10), its save state on this device ("Saving", "Saved"), and its word count; then the sync
+  its path (a file outside the vault: its name, PLAN 4.23), its save state on this device ("Saving", "Saved"), and its word count; then the sync
   chip, and the week chip ("WN 47", PLAN 4.8), which opens the calendar and can be turned off in
   Settings. With the Calendar focused, only the chips show.
 

@@ -121,7 +121,7 @@ export function inlinePreview(): Extension {
   return [
     dragFreeze(),
     blockPreview(),
-    // PLAN-ADDENDUM-1 7.1: each callout's lines in one box.
+    // PLAN 4.17: each callout's lines in one box.
     calloutBoxes(),
     Prec.lowest(inlinePreviewPlugin),
     katexReadyNotifier,

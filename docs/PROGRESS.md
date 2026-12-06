@@ -25,7 +25,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10d | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0` |
 | M10e | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e`; released as `v0.8.0` |
 | M10f | Accepted by Felipe on 6 December 2026, Fedora and Windows, with a third round of small changes; tagged `m10f`; M10e and M10f released as `v0.8.0` |
-| M11 | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md |
+| M11 | Not started. Addendum 1 is folded into PLAN.md (revision 3, 6 December 2026); Felipe starts M11 in a new session |
 
 ## M0: environment, skeleton and deploy
 
@@ -396,10 +396,22 @@ Branch `m10f-gate-round3`. Felipe passed F-M10f-13 to 16 and asked for three sma
 | 3 | Kitchen-sink baselines for the wider column; docs | done |
 | 4 | Version 0.8.0, CHANGELOG; tag `m10f` and `v0.8.0` after the merge | done |
 
+## Folding addendum 1 into PLAN.md (6 December 2026)
+
+Branch `fold-addendum-1`, after Felipe's "All pass on the stable version" for `v0.8.0`. One commit, as the addendum's section 12 asks:
+
+| # | Task | State |
+| --- | --- | --- |
+| 1 | Every change of the addendum's section 3 table applied to PLAN.md, as finally accepted at the gates (themes swapped, tables always drawn, files opened outside the vault, 750 px, coloured highlights, footnotes, Reload's fallback) | done |
+| 2 | New sections 4.17 Callouts, 4.18 Commands and the right-click menu, 4.19 Tables, 4.20 Delete checked items, 4.21 The note's title, 4.22 The sidebar's bar, the tree and the table of contents, 4.23 Opening `.md` files; 1.12 lists the changes for Felipe | done |
+| 3 | The decisions of 1.3, as confirmed and later changed, in PLAN.md 12; section 11's additions in the M11 row of PLAN.md 7; the baselines rule in PLAN.md 8; new risks in PLAN.md 11 | done |
+| 4 | Code comments cite PLAN.md instead of the addendum (about 260 citations in 90 files, and ARCHITECTURE); DECISIONS, PROGRESS, MANUAL_TESTS and BASELINES keep theirs as records | done |
+| 5 | The addendum moved to `docs/plan/addendum-1.md`, with a first line on the fold and a map of its sections to PLAN.md's | done |
+
 ## Next
 
-- Stable is on `v0.7.0` (M10a to M10d), deployed by Felipe on 5 December 2026.
-- `v0.8.0` (M10e and M10f) is on GitHub Releases; Felipe deploys it to stable with "Deploy stable" in the stable repository. Then the addendum's last gate on Windows (the W- checks left for it), the addendum is folded into PLAN.md (addendum section 12), and M11 follows.
+- `v0.8.0` (M10e and M10f) is deployed to stable; Felipe passed every check on it on 6 December 2026. The addendum's Windows checks are all done.
+- Next is PLAN.md's M11, with the additions in its M11 row (two guide notes, comments and an overview of the code). Felipe starts it in a new session.
 - F-M10e-2 (spelling in Brave) was skipped by Felipe; he checks it later.
 - Still open from M9: F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report if a problem shows.
 - Notes for the next session:

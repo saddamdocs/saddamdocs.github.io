@@ -1,5 +1,5 @@
 /**
- * Callouts (PLAN-ADDENDUM-1 7.1, request C3), as Obsidian writes them:
+ * Callouts (PLAN 4.17, request C3), as Obsidian writes them:
  *
  * ```markdown
  * > [!NOTE] The title
@@ -148,7 +148,7 @@ export interface Callout {
 }
 
 /**
- * Whether a quote is a callout, and its parts (PLAN-ADDENDUM-1 7.1). The quote's first block
+ * Whether a quote is a callout, and its parts (PLAN 4.17). The quote's first block
  * must be a paragraph that starts with `[!type]`: an escaped `\[!NOTE]`, or `[!NOTE]` indented
  * into a code block, stays what it is.
  *

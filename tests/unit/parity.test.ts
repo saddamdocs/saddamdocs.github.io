@@ -9,7 +9,7 @@
  * `plain`; and the
  * blocks drawn whole: `math-block`, `code-block`, `front-matter`, `rule`, and the markers
  * `task`, `task-done` and `footnote-def`, and a callout's `callout:<family>` with its
- * `callout-title` (PLAN-ADDENDUM-1 7.1). Markers are dropped, white space is collapsed, and blocks
+ * `callout-title` (PLAN 4.17). Markers are dropped, white space is collapsed, and blocks
  * are separated by a blank line. See `tests/fixtures/parity/README.md`.
  *
  * Talks to: `src/lib/editor/livePreview/parser/`, `src/lib/print/renderHtml.ts`,
@@ -231,7 +231,7 @@ function editorReading(text: string): string {
     const name = node.name;
     const callout = name === 'Blockquote' ? detectCallout(node, doc) : null;
     if (callout !== null) {
-      // PLAN-ADDENDUM-1 7.1: the family, the title (the type's name when none is written), then
+      // PLAN 4.17: the family, the title (the type's name when none is written), then
       // the body: the first paragraph's other lines and the quote's other blocks.
       reading.block();
       reading.run([`callout:${callout.header.family}`], '');

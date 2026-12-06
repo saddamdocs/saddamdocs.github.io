@@ -1,5 +1,5 @@
 /**
- * Inserting a callout (PLAN-ADDENDUM-1 7.1, "Inserting"): the change the right-click menu's
+ * Inserting a callout (PLAN 4.17, "Inserting"): the change the right-click menu's
  * Insert ▸ Callout makes (M10e). Pure: it reads the editor state and returns a transaction spec.
  *
  * - With nothing selected: `> [!NOTE] Title` and an empty `> ` line, at the start of the cursor's

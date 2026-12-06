@@ -1,5 +1,5 @@
 /**
- * Inserting a callout (PLAN-ADDENDUM-1 7.1, "Inserting"; `editor/insertCallout.ts`): at the
+ * Inserting a callout (PLAN 4.17, "Inserting"; `editor/insertCallout.ts`): at the
  * cursor, around selected lines, with a blank line after a paragraph, "Title" selected, and the
  * result read back as a callout of the right family.
  */

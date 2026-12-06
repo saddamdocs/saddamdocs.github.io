@@ -1,6 +1,6 @@
 /**
  * The shapes of the app's icons, drawn by `Icon.svelte`: simple stroke shapes drawn for Tamanduá
- * on a 24 × 24 grid, and the menus' icons, copied from Lucide (PLAN-ADDENDUM-1 9.1, DECISIONS A1
+ * on a 24 × 24 grid, and the menus' icons, copied from Lucide (PLAN 4.18, DECISIONS A1
  * item 4). No icon library is loaded.
  *
  * Talks to: nothing.
@@ -37,14 +37,14 @@ export const ICON_PATHS = {
   split: ['M4 5h16v14H4z', 'M12 5v14'],
   /** A letter A over a bar: the text-colour button (PLAN 4.14). */
   'text-color': ['M7 16l5-12 5 12', 'M9 11h6', 'M5 20h14'],
-  /** A checked box with a cross beside it: "Delete checked items" (PLAN-ADDENDUM-1 8.2). */
+  /** A checked box with a cross beside it: "Delete checked items" (PLAN 4.20). */
   'tasks-delete': ['M4 5h11v11H4z', 'M7 10.5l2 2 3.5-4', 'M16 15l5 5M21 15l-5 5'],
-  /** A panel with its left column: collapse and expand the sidebar (addendum 8.3). */
+  /** A panel with its left column: collapse and expand the sidebar (PLAN 4.22). */
   sidebar: ['M4 5h16v14H4z', 'M9 5v14'],
-  /** Pointing down: the "All tabs" button (addendum 8.5). */
+  /** Pointing down: the "All tabs" button (PLAN 4.6). */
   'chevron-down': ['M6 9l6 6 6-6'],
   // Lucide icons (ISC licence, lucide-static 1.88.0; THIRD_PARTY_LICENSES.md), copied for the
-  // menus of PLAN-ADDENDUM-1 9.1 and 9.2 (DECISIONS A1 item 4). Rectangles and lines are
+  // menus of PLAN 4.18, 4.19 (DECISIONS A1 item 4). Rectangles and lines are
   // written as paths; the shapes are Lucide's.
   brush: [
     'm11 10 3 3',

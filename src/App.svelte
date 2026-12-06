@@ -4,7 +4,7 @@
   the screen that fits: the welcome screen, the shell, "open in another window", "saved by a newer
   version", or a storage error. Also owns the update prompt (PLAN 4.16), the spike B and D probe at
   `?probe` on the next channel only, and `.md` files opened with the installed app
-  (PLAN-ADDENDUM-1 10): it takes each launch from `window.launchQueue` and opens the files once the
+  (PLAN 4.23): it takes each launch from `window.launchQueue` and opens the files once the
   vault is ready, or hands them to the window that holds the lock and shows "open in another
   window".
 
@@ -173,7 +173,7 @@
 
   onMount(() => {
     if (showProbe) return;
-    // PLAN-ADDENDUM-1 10: Brave queues each launch until a consumer is set; an ordinary start of
+    // PLAN 4.23: Brave queues each launch until a consumer is set; an ordinary start of
     // the app comes through too, with no files.
     launchQueueOf(window)?.setConsumer((params) => {
       if (params.files.length === 0) return;
