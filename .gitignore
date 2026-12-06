@@ -1,3 +1,4 @@
+# Build outputs, test reports and local Firebase state; never anything that holds a secret.
 node_modules/
 dist/
 dist-emulator/
