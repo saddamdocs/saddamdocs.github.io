@@ -8,6 +8,7 @@
 export const updates = {
   ready: 'A new version is ready',
   reload: 'Reload',
+  saveSlow: 'Still saving your notes. Reload again in a moment',
   offlineReady: 'Tamanduá is ready to work offline',
   registerFailed: 'Offline support could not start: ',
 } as const;
@@ -276,6 +277,8 @@ export const menuText = {
   sortAscending: 'Sort by column (A to Z)',
   sortDescending: 'Sort by column (Z to A)',
   deleteTable: 'Delete table',
+  removeHeader: 'Remove header',
+  restoreHeader: 'Use first row as header',
   /** The menu's accessible name. */
   label: 'Note menu',
 } as const;
@@ -284,6 +287,9 @@ export const menuText = {
 export const tableText = {
   /** The header cells of a table made by Insert ▸ Table. */
   column: (n: number): string => `Column ${String(n)}`,
+  /** The strips along a drawn table's edges (M10e gate, Felipe's `Table.png`). */
+  addRowBelow: 'Add row below',
+  addColumnRight: 'Add column to the right',
 } as const;
 
 /** Texts of printing and Export to PDF (PLAN 4.11). */

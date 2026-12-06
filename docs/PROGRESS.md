@@ -23,7 +23,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10b      | Accepted by Felipe on 5 December 2026; tagged `m10b`, released as `v0.7.0`                                   |
 | M10c      | Accepted by Felipe on 5 December 2026, Fedora and Windows, with one fix; tagged `m10c`, released as `v0.7.0` |
 | M10d      | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0`               |
-| M10e      | At the gate, waiting for Felipe                                                                              |
+| M10e      | At the gate again after the fixes from the first gate, waiting for Felipe                                    |
 | M11       | Not started; waits for the addendum (M10a to M10f) and its folding into PLAN.md                              |
 
 ## M0: environment, skeleton and deploy
@@ -413,10 +413,25 @@ Branch `m10e-menus-tables`.
 At the gate: screenshots in `docs/screenshots/m10e/`; DECISIONS "Addendum 1, M10e"; Felipe's checks
 in MANUAL_TESTS M10e.
 
+### Fixes from Felipe's gate (branch `m10e-gate-fixes`)
+
+Felipe passed F-M10e-1 and 3 to 8 and asked for these on 6 December 2026.
+
+| #   | Task                                                                                          | State |
+| --- | --------------------------------------------------------------------------------------------- | ----- |
+| 1   | Reload: save, activate, a fallback reload after 3 s, each step logged (`updates.ts`)          | done  |
+| 2   | Footnotes drawn `[1]`: the `^` and the definition's `:` hidden away from the cursor and print | done  |
+| 3   | Empty rows full height; Remove header and Use first row as header; headerless tables drawn    | done  |
+| 4   | Tables always drawn in live preview, cells edited in place (`tableEditing.ts`)                | done  |
+| 5   | Strips along the bottom and right edges add a row and a column                                | done  |
+| 6   | Spellcheck: still on in the editor and in cells; Felipe's Brave settings to check (F-M10e-2)  | done  |
+| 7   | UI tests (`table-editing.spec.ts`, `update.spec.ts`), screenshots, docs and gate              | done  |
+
 ## Next
 
 - Stable is on `v0.7.0` (M10a to M10d), deployed by Felipe on 5 December 2026.
-- M10e is at its gate, waiting for Felipe (MANUAL_TESTS M10e). Then M10f (opening `.md` files),
+- M10e is at its gate again after the fixes, waiting for Felipe (MANUAL_TESTS M10e: F-M10e-2 and
+  F-M10e-9 to 13). Then M10f (opening `.md` files),
   when Felipe says so; then the addendum is folded into PLAN.md (addendum section 12) and M11
   follows.
 - For M10f: ask Felipe again whether Brave showed a permission prompt when a `.md` file reached an

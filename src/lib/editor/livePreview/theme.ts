@@ -13,6 +13,7 @@ import { HighlightStyle } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { MONO_ADVANCE_EM } from '../../settings/fonts.ts';
+import { TABLE_ADD_STRIP_PX } from '../../config.ts';
 
 /** Heading sizes in em, h1 to h6, as Obsidian's default theme draws them. */
 export const HEADING_SIZES = [1.802, 1.602, 1.424, 1.266, 1.125, 1] as const;
@@ -253,11 +254,6 @@ export const livePreviewTheme = EditorView.theme({
     fontSize: `${String(CODE_SIZE_EM)}em`,
     color: 'var(--text-muted)',
   },
-  // A table being edited: its raw source in monospace (PLAN 4.2).
-  '.cm-lp-table-source': {
-    fontFamily: 'var(--font-mono)',
-    fontSize: `${String(CODE_SIZE_EM)}em`,
-  },
   // Images (PLAN 4.2): scaled to the column's width, never wider than they are.
   '.cm-lp-images': { paddingBlock: '4px' },
   '.cm-lp-image': { display: 'block' },
@@ -308,6 +304,49 @@ export const livePreviewTheme = EditorView.theme({
       'linear-gradient(to left, color-mix(in srgb, var(--dark) 16%, transparent), transparent)',
   },
   '.cm-lp-more-left::before, .cm-lp-more-right::after': { opacity: '1' },
+  // The table with room on its right and below for the strips that add a column or a row (M10e
+  // gate, Felipe's `Table.png`); a strip shows while the pointer is over it.
+  '.cm-lp-table-box': {
+    display: 'inline-block',
+    position: 'relative',
+    verticalAlign: 'top',
+    paddingRight: `${String(TABLE_ADD_STRIP_PX)}px`,
+    paddingBottom: `${String(TABLE_ADD_STRIP_PX)}px`,
+  },
+  '.cm-lp-table-add': {
+    position: 'absolute',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    opacity: '0',
+    color: 'var(--text-muted)',
+    backgroundColor: 'var(--panel-note)',
+    border: '1px solid var(--border)',
+    borderRadius: '3px',
+    fontFamily: 'var(--font-ui)',
+    fontSize: '12px',
+    lineHeight: '1',
+    userSelect: 'none',
+  },
+  '.cm-lp-table-add::before': { content: '"+"' },
+  '.cm-lp-table-add:hover': { opacity: '1' },
+  '.cm-lp-table-add-row': {
+    left: '0',
+    right: `${String(TABLE_ADD_STRIP_PX)}px`,
+    bottom: '1px',
+    height: `${String(TABLE_ADD_STRIP_PX - 2)}px`,
+  },
+  '.cm-lp-table-add-column': {
+    top: '0',
+    bottom: `${String(TABLE_ADD_STRIP_PX)}px`,
+    right: '1px',
+    width: `${String(TABLE_ADD_STRIP_PX - 2)}px`,
+  },
+  // The cell being edited (`tableEditing.ts`): a gold line inside its border.
+  '.cm-lp-table .cm-lp-cell-editing': { boxShadow: 'inset 0 0 0 1px var(--accent)' },
+  // An empty cell holds a line of text too, so an empty row is as tall as one with text (M10e gate).
+  '.cm-lp-table :is(th, td):empty::before': { content: '"\\200b"' },
   '.cm-lp-table th': {
     fontWeight: '700',
     color: 'var(--heading)',

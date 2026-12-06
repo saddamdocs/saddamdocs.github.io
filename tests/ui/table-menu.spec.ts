@@ -1,7 +1,7 @@
 /**
  * M10e UI tests of the table items of the right-click menu (PLAN-ADDENDUM-1 9.2): every operation
- * from a rendered table (the cell under the pointer) and from the table's source (the cell under
- * the cursor); the items appear only in a table and are disabled where they do not apply; sorting
+ * from a rendered table (the cell under the pointer), from the cell being edited in place (M10e
+ * gate) and from the table's source in source mode (the cell under the cursor); the items appear only in a table and are disabled where they do not apply; sorting
  * is one undo step with a History snapshot first.
  *
  * Talks to: the app at `vite preview` (Playwright's `webServer`), `tests/support/`.
@@ -202,7 +202,15 @@ async function onRendered(page: Page): Promise<void> {
   await page.locator('.cm-lp-table td', { hasText: 'Água' }).click({ button: 'right' });
 }
 
-/** Puts the cursor in the source's cell "Água" and opens the menu there with Shift+F10. */
+/** Puts the cursor in the cell "Água", which is then edited in place, and opens the menu there. */
+async function onEditedCell(page: Page): Promise<void> {
+  await setCursor(page, NOTE.indexOf('Água') + 1);
+  await nextFrames(page);
+  await expect(page.locator('.cm-lp-table .cm-lp-cell-editing')).toHaveCount(1);
+  await page.keyboard.press('Shift+F10');
+}
+
+/** In source mode: puts the cursor in the source's cell "Água" and opens the menu there. */
 async function onSource(page: Page): Promise<void> {
   await setCursor(page, NOTE.indexOf('Água') + 1);
   await nextFrames(page);
@@ -210,12 +218,14 @@ async function onSource(page: Page): Promise<void> {
   await page.keyboard.press('Shift+F10');
 }
 
-for (const [where, openMenu] of [
-  ['rendered table', onRendered],
-  ['table source', onSource],
+for (const [where, openMenu, source] of [
+  ['rendered table', onRendered, false],
+  ['cell being edited (M10e gate)', onEditedCell, false],
+  ['table source in source mode', onSource, true],
 ] as const) {
   test(`every table operation from the ${where} (9.2)`, async ({ page }) => {
     await open(page);
+    if (source) await page.keyboard.press('Control+e');
     for (const { path, after } of CASES) {
       await setText(page, NOTE, 0);
       await nextFrames(page);

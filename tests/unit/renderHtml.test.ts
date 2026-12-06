@@ -99,9 +99,9 @@ describe('renderNote', () => {
 
   it('prints footnote references and definitions where they stand', () => {
     const html = renderNote('A[^1].\n\n[^1]: Note.', null);
-    expect(html).toContain('A<sup class="footnote-ref">1</sup>.');
+    expect(html).toContain('A<sup class="footnote-ref">[1]</sup>.');
     expect(html).toContain(
-      '<p class="footnote-def"><sup class="footnote-label">1</sup>  Note.</p>',
+      '<p class="footnote-def"><span class="footnote-label">[1]</span>  Note.</p>',
     );
   });
 

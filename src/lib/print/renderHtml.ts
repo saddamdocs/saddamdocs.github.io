@@ -12,7 +12,8 @@
  * - The coloured highlight (PLAN-ADDENDUM-1 9.1): `<mark style="background:#rrggbb">`, by the same
  *   rules (`parser/markSpan.ts`), printed in its stored colour, as the PDF's paper is white.
  * - Footnotes: a reference `[^label]` anywhere, a definition paragraph `[^label]: text`
- *   (`parser/footnote.ts`), printed where they stand, as the editor shows them.
+ *   (`parser/footnote.ts`), printed where they stand, as the editor shows them: `[1]`, raised for
+ *   a reference, level with the text for a definition.
  * - Task items `- [ ]` and `- [x]` (GFM, as `@lezer/markdown` reads them).
  * - Front matter at the top, printed as a dim monospace block (`parser/frontMatter.ts`).
  * - Callouts (PLAN-ADDENDUM-1 7.1): a box with its title. Here the header is read by the editor's
@@ -544,7 +545,7 @@ export function createMarkdown(katex: Katex | null): Markdown {
   rules.math_inline = (tokens, i) => mathHtml(katex, tokens[i] as Token, false);
   rules.math_block = (tokens, i) => mathHtml(katex, tokens[i] as Token, true);
   rules.footnote_ref = (tokens, i) =>
-    `<sup class="footnote-ref">${escapeHtml((tokens[i] as Token).content)}</sup>`;
+    `<sup class="footnote-ref">[${escapeHtml((tokens[i] as Token).content)}]</sup>`;
   const paragraphOpen = rules.paragraph_open;
   rules.paragraph_open = (tokens, i, options, env, self) => {
     const token = tokens[i] as Token;
@@ -555,7 +556,7 @@ export function createMarkdown(katex: Katex | null): Markdown {
       prefix = `<span class="task-box${meta.task ? ' checked' : ''}"></span><span class="task-text${meta.task ? ' done' : ''}">`;
     } else if (meta?.footnote !== undefined) {
       token.attrJoin('class', 'footnote-def');
-      prefix = `<sup class="footnote-label">${escapeHtml(meta.footnote)}</sup> `;
+      prefix = `<span class="footnote-label">[${escapeHtml(meta.footnote)}]</span> `;
     }
     const open =
       paragraphOpen?.(tokens, i, options, env, self) ?? self.renderToken(tokens, i, options);

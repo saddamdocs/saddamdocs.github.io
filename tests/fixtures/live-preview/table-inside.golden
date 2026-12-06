@@ -1,3 +1,2 @@
-line 3 .cm-lp-table-source
-line 4 .cm-lp-table-source
-line 5 .cm-lp-table-source
+-- blocks --
+block-widget(table:2x1) 3:0-5:9 "| Name | **Bold** |\n| --- | --- |\n| a | b |"

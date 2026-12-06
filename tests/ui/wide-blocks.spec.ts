@@ -107,9 +107,7 @@ test('Shift+wheel and a sideways swipe scroll the box (7.3)', async ({ page }) =
   expect(await page.locator('.cm-scroller').evaluate((e) => e.scrollLeft)).toBe(0);
 });
 
-test('the position is kept while the table is unchanged, and its source wraps (7.3)', async ({
-  page,
-}) => {
+test('the position is kept while the table is unchanged, edited or not (7.3)', async ({ page }) => {
   await wideNote(page);
   const scrollLeft = (): Promise<number> => page.locator(TABLE_BOX).evaluate((e) => e.scrollLeft);
   await page.locator(TABLE_BOX).evaluate((e) => {
@@ -119,12 +117,14 @@ test('the position is kept while the table is unchanged, and its source wraps (7
   await setCursor(page, 3);
   await nextFrames(page);
   expect(await scrollLeft()).toBe(150);
-  // Into the table: its source shows, wrapped in the column; the note does not scroll sideways.
+  // Into the table (M10e gate): it stays drawn, its cell edited in place; the note does not
+  // scroll sideways.
   await setCursor(page, NOTE.indexOf('Column 3'));
-  await expect(page.locator('.cm-lp-table-source').first()).toBeVisible();
+  await expect(page.locator('.cm-lp-cell-editing')).toHaveCount(1);
+  await expect(page.locator(TABLE_BOX)).toBeVisible();
   const note = await widths(page, '.cm-scroller');
   expect(note.scroll).toBeLessThanOrEqual(note.client);
-  // Out again: the table is drawn where it was left.
+  // Out again: the table is where it was left.
   await setCursor(page, NOTE.length);
   await expect(page.locator(TABLE_BOX)).toBeVisible();
   await expect.poll(scrollLeft).toBe(150);

@@ -333,6 +333,11 @@
   color: inherit;
 }
 
+/* A table whose header holds no text has none (M10e gate, `editor/tables.ts`). */
+.print-root thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
 .print-root .footnote-ref {
   color: var(--accent-text);
   font-size: 0.75em;

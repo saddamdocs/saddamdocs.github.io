@@ -1,15 +1,19 @@
 /**
  * A rendered GFM table (PLAN 4.2 "Table", 6.1 "Widgets"), drawn in place of the table's lines
- * while the cursor is outside it: a header row, the body rows, and each column's alignment.
+ * while the cursor is outside it: a header row (none when it holds no text), the body rows, and
+ * each column's alignment.
  *
  * Cells come from the syntax tree as runs of text with classes (`tableModel`), so their bold,
  * italic, strikethrough, highlights, code, links and coloured text look as they do in the text, and
  * inline math is drawn by KaTeX (`MathWidget`). Nothing of the note is ever parsed as HTML: every other run
  * becomes a text node.
  *
- * A click on a cell puts the cursor in that cell's source (`blocks.ts` handles the click), which
- * reveals the table's source. A Ctrl+click on a link in a cell opens it instead
- * (`editor/linkOpening.ts`): each link's text carries its address in `data-href`.
+ * The table stays drawn while the cursor is in it (M10e gate): the cell being edited holds a small
+ * editor of its own (`tableEditing.ts`), which this widget leaves in place when the table's text
+ * changes (`updateDOM` redraws the other cells only). A click on a cell starts editing it there. A
+ * Ctrl+click on a link in a cell opens it instead (`editor/linkOpening.ts`): each link's text
+ * carries its address in `data-href`. Two strips along the right and bottom edges add a column
+ * or a row (M10e gate, as in Felipe's `Table.png`).
  *
  * Talks to: `@codemirror/view`, `@codemirror/state`, `@lezer/common`, `widgets/math.ts`. Styled by
  * `livePreview/theme.ts` (`.cm-lp-table`).
@@ -17,7 +21,7 @@
 
 import { syntaxTree } from '@codemirror/language';
 import type { EditorState } from '@codemirror/state';
-import { WidgetType } from '@codemirror/view';
+import { WidgetType, type EditorView } from '@codemirror/view';
 import type { SyntaxNode } from '@lezer/common';
 import { externalHref, linkDestination } from '../../linkOpening.ts';
 import { releaseSideScroll, sideScroll } from './sideScroll.ts';
@@ -25,6 +29,8 @@ import { MathWidget } from './math.ts';
 import { colorOfTag } from '../parser/colorSpan.ts';
 import { backgroundOfTag } from '../parser/markSpan.ts';
 import { highlightDrawColor } from '../../../settings/themes.ts';
+import { TABLE_ADD_STRIP_PX } from '../../../config.ts';
+import { tableText } from '../../../strings.ts';
 
 /** A piece of a cell's text and the classes it is drawn with. */
 export interface Run {
@@ -43,11 +49,13 @@ export interface Run {
   readonly background?: string;
 }
 
-/** One cell: its runs, and where its content starts in the document. */
+/** One cell: its runs, and where its content starts and ends in the document. */
 export interface Cell {
   readonly runs: readonly Run[];
   /** Offset of the cell's first character (or of where it would be, for an empty cell). */
   readonly from: number;
+  /** Offset after the cell's last character: `from` for an empty cell. */
+  readonly to: number;
 }
 
 /** A column's alignment from the delimiter row. */
@@ -67,7 +75,6 @@ const CELL_STYLES: Readonly<Record<string, string>> = {
   Strikethrough: 'cm-lp-strike',
   Highlight: 'cm-lp-highlight',
   InlineCode: 'cm-lp-code',
-  FootnoteReference: 'cm-lp-footnote',
   HTMLTag: 'cm-lp-html',
   Comment: 'cm-lp-html',
 };
@@ -124,6 +131,13 @@ function collectRuns(
     if (CELL_MARKS.has(name)) continue;
     if (name === 'Escape') {
       push(child.from + 1, child.to, classes);
+      continue;
+    }
+    if (name === 'FootnoteReference') {
+      // Drawn `[1]`, as in the text (`buildInline.ts`).
+      const cls = [...classes, 'cm-lp-footnote'];
+      push(child.from, child.from + 1, cls);
+      push(child.from + 2, child.to, cls);
       continue;
     }
     if (CELL_SOURCE.has(name)) {
@@ -220,7 +234,7 @@ function rowCells(state: EditorState, row: SyntaxNode): Cell[] {
     const runs: Run[] = [];
     if (node !== undefined) collectRuns(state, node, node.from, node.to, [], runs);
     const from = node?.from ?? Math.min(cut.to, cut.from + 1);
-    return { runs, from };
+    return { runs, from, to: node?.to ?? from };
   });
 }
 
@@ -258,10 +272,20 @@ export function tableModel(state: EditorState, table: SyntaxNode): TableModel {
       : alignments(state.sliceDoc(delimiterRow.from, delimiterRow.to)).slice(0, columns);
   const rows = table.getChildren('TableRow').map((row) => {
     const cells = rowCells(state, row).slice(0, columns);
-    while (cells.length < columns) cells.push({ runs: [], from: row.to });
+    while (cells.length < columns) cells.push({ runs: [], from: row.to, to: row.to });
     return cells;
   });
   return { align, header, rows };
+}
+
+/**
+ * Whether a table's header holds no text, so it is drawn without one (M10e gate).
+ *
+ * @param model - The table.
+ * @returns True when every header cell is empty.
+ */
+export function headerless(model: TableModel): boolean {
+  return model.header.every((cell) => cell.runs.every((run) => run.text.trim() === ''));
 }
 
 /** The drawn text of a model, without positions: two tables with equal keys draw the same. */
@@ -273,6 +297,73 @@ function modelKey(model: TableModel): string {
 
 /** Line height of a table row, in px, for the estimate before it is drawn. */
 const ROW_HEIGHT_PX = 33;
+
+/** Marks the cell that holds the cell editor (`tableEditing.ts`): never redrawn by the widget. */
+export const EDITING_ATTRIBUTE = 'data-editing';
+
+/** Marks the strips that add a row or a column: the value says which. */
+export const ADD_ATTRIBUTE = 'data-table-add';
+
+/**
+ * Fills a cell's element with its text, styled and aligned.
+ *
+ * @param el - The `th` or `td`.
+ * @param cell - The cell.
+ * @param align - Its column's alignment.
+ * @param ready - Whether KaTeX has loaded, for formulas.
+ * @returns Nothing.
+ */
+export function fillCell(
+  el: HTMLElement,
+  cell: Cell,
+  align: Align | undefined,
+  ready: boolean,
+): void {
+  el.replaceChildren();
+  el.style.textAlign = align ?? '';
+  for (const run of cell.runs) {
+    if (run.math !== undefined) {
+      const math = new MathWidget(run.math, false, run.text, ready).toDOM();
+      if (run.color !== undefined) math.style.color = run.color;
+      if (run.background !== undefined) {
+        math.style.backgroundColor = highlightDrawColor(run.background);
+      }
+      el.append(math);
+    } else if (
+      run.classes.length === 0 &&
+      run.link === undefined &&
+      run.color === undefined &&
+      run.background === undefined
+    ) {
+      el.append(document.createTextNode(run.text));
+    } else {
+      const span = document.createElement('span');
+      span.className = run.classes.join(' ');
+      span.textContent = run.text;
+      // A validated `#rrggbb` from the parser (PLAN 4.14), set as a style property.
+      if (run.color !== undefined) span.style.color = run.color;
+      // The same for a coloured highlight, drawn translucent (PLAN-ADDENDUM-1 9.1, 6.1).
+      if (run.background !== undefined) {
+        span.style.backgroundColor = highlightDrawColor(run.background);
+      }
+      if (run.link !== undefined) {
+        span.dataset.link = '';
+        span.dataset.href = run.link;
+      }
+      el.append(span);
+    }
+  }
+}
+
+/** The drawn text of one cell, to tell whether it changed. */
+function cellKey(cell: Cell | undefined): string {
+  return JSON.stringify(cell?.runs.map((r) => [r.text, r.classes, r.link, r.color, r.background]));
+}
+
+/** The rows a model draws, header first unless it has none. */
+function drawnRows(model: TableModel): (readonly Cell[])[] {
+  return headerless(model) ? [...model.rows] : [model.header, ...model.rows];
+}
 
 /** A rendered table, replacing the table's lines. */
 export class TableWidget extends WidgetType {
@@ -302,65 +393,87 @@ export class TableWidget extends WidgetType {
 
   /** The estimate CodeMirror uses before the table is drawn. */
   override get estimatedHeight(): number {
-    return (this.model.rows.length + 1) * ROW_HEIGHT_PX + 16;
+    return drawnRows(this.model).length * ROW_HEIGHT_PX + 16 + TABLE_ADD_STRIP_PX;
   }
 
-  /** A `table` element; every cell's text is a text node. */
-  toDOM(): HTMLElement {
-    const wrap = document.createElement('div');
-    wrap.className = 'cm-lp-table-wrap';
+  /** The `table` element; every cell's text is a text node. */
+  private drawTable(): HTMLTableElement {
     const table = document.createElement('table');
     table.className = 'cm-lp-table';
-    const fill = (el: HTMLElement, cell: Cell, column: number): void => {
-      const align = this.model.align[column];
-      if (align !== null && align !== undefined) el.style.textAlign = align;
-      for (const run of cell.runs) {
-        if (run.math !== undefined) {
-          const math = new MathWidget(run.math, false, run.text, this.ready).toDOM();
-          if (run.color !== undefined) math.style.color = run.color;
-          if (run.background !== undefined) {
-            math.style.backgroundColor = highlightDrawColor(run.background);
-          }
-          el.append(math);
-        } else if (
-          run.classes.length === 0 &&
-          run.link === undefined &&
-          run.color === undefined &&
-          run.background === undefined
-        ) {
-          el.append(document.createTextNode(run.text));
-        } else {
-          const span = document.createElement('span');
-          span.className = run.classes.join(' ');
-          span.textContent = run.text;
-          // A validated `#rrggbb` from the parser (PLAN 4.14), set as a style property.
-          if (run.color !== undefined) span.style.color = run.color;
-          // The same for a coloured highlight, drawn translucent (PLAN-ADDENDUM-1 9.1, 6.1).
-          if (run.background !== undefined) {
-            span.style.backgroundColor = highlightDrawColor(run.background);
-          }
-          if (run.link !== undefined) {
-            span.dataset.link = '';
-            span.dataset.href = run.link;
-          }
-          el.append(span);
-        }
-      }
-    };
-    const head = table.createTHead().insertRow();
-    this.model.header.forEach((cell, i) => {
-      const th = document.createElement('th');
-      fill(th, cell, i);
-      head.append(th);
-    });
+    // A header with no text is not drawn: the table has none (M10e gate, `editor/tables.ts`).
+    if (!headerless(this.model)) {
+      const head = table.createTHead().insertRow();
+      this.model.header.forEach((cell, i) => {
+        const th = document.createElement('th');
+        fillCell(th, cell, this.model.align[i], this.ready);
+        head.append(th);
+      });
+    }
     const body = table.createTBody();
     for (const row of this.model.rows) {
       const tr = body.insertRow();
-      row.forEach((cell, i) => fill(tr.insertCell(), cell, i));
+      row.forEach((cell, i) => fillCell(tr.insertCell(), cell, this.model.align[i], this.ready));
     }
-    wrap.append(table);
+    return table;
+  }
+
+  /** A strip along an edge that adds a row or a column (M10e gate). */
+  private static strip(kind: 'row' | 'column'): HTMLElement {
+    const strip = document.createElement('div');
+    strip.className = `cm-lp-table-add cm-lp-table-add-${kind}`;
+    strip.setAttribute(ADD_ATTRIBUTE, kind);
+    strip.title = kind === 'row' ? tableText.addRowBelow : tableText.addColumnRight;
+    strip.setAttribute('aria-hidden', 'true');
+    return strip;
+  }
+
+  /** The table in its box, with the two strips, in the box that scrolls sideways. */
+  toDOM(): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'cm-lp-table-wrap';
+    const box = document.createElement('div');
+    box.className = 'cm-lp-table-box';
+    box.append(this.drawTable(), TableWidget.strip('column'), TableWidget.strip('row'));
+    wrap.append(box);
     // PLAN-ADDENDUM-1 7.3: a table wider than the column scrolls in its own box.
     return sideScroll(wrap, this.key);
+  }
+
+  /**
+   * The table's text changed but not its shape: only the cells that changed are drawn again, and
+   * the cell being edited is left alone, so its editor keeps the focus while the user types.
+   */
+  override updateDOM(dom: HTMLElement, _view: EditorView, from: this): boolean {
+    const table = dom.querySelector('table.cm-lp-table');
+    if (!(table instanceof HTMLTableElement)) return false;
+    const before = drawnRows(from.model);
+    const after = drawnRows(this.model);
+    if (
+      headerless(from.model) !== headerless(this.model) ||
+      before.length !== after.length ||
+      before.some((row, i) => row.length !== after[i]?.length) ||
+      table.rows.length !== after.length
+    ) {
+      return false;
+    }
+    after.forEach((cells, r) => {
+      const tr = table.rows[r];
+      cells.forEach((cell, c) => {
+        const el = tr?.cells[c];
+        if (el === undefined) return;
+        const align = this.model.align[c];
+        if (el.hasAttribute(EDITING_ATTRIBUTE)) {
+          el.style.textAlign = align ?? '';
+          return;
+        }
+        const changed =
+          this.ready !== from.ready ||
+          align !== from.model.align[c] ||
+          cellKey(cell) !== cellKey(before[r]?.[c]);
+        if (changed) fillCell(el, cell, align, this.ready);
+      });
+    });
+    return true;
   }
 
   /** Stops watching the box's size. */
@@ -368,8 +481,14 @@ export class TableWidget extends WidgetType {
     releaseSideScroll(dom);
   }
 
-  /** Clicks reach the editor, which puts the cursor in the clicked cell (`blocks.ts`). */
-  override ignoreEvent(): boolean {
-    return false;
+  /**
+   * Clicks reach the editor, which starts editing the clicked cell (`tableEditing.ts`). Inside the
+   * cell's own editor its events are its own, except the keys it leaves (they reach the note's
+   * shortcuts) and the right-click (the note's menu).
+   */
+  override ignoreEvent(event: Event): boolean {
+    const target = event.target;
+    if (!(target instanceof Element) || target.closest('.cm-lp-cell-editor') === null) return false;
+    return event.type !== 'keydown' && event.type !== 'contextmenu';
   }
 }

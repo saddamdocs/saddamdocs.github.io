@@ -247,7 +247,7 @@ const TABLE = [
   'Below',
 ].join('\n');
 
-test('a table renders with its header and alignment; a click on a cell edits that cell', async ({
+test('a table renders with its header and alignment; a click on a cell edits it there', async ({
   page,
 }) => {
   await freshNote(page);
@@ -257,12 +257,16 @@ test('a table renders with its header and alignment; a click on a cell edits tha
   await expect(table.locator('td').first()).toHaveText('apples');
   await expect(table.locator('td .cm-lp-strong')).toHaveText('apples');
   await expect(table.locator('td').nth(1)).toHaveCSS('text-align', 'right');
+  // M10e gate: the table stays drawn; the cell is edited in place.
   await table.locator('td', { hasText: '12' }).click();
-  await expect(table).toHaveCount(0);
-  await expect(page.locator('.cm-lp-table-source')).toHaveCount(4);
-  expect((await selection(page)).head).toBe(TABLE.indexOf('12'));
-  // Leaving the table draws it again.
+  await expect(table).toBeVisible();
+  await expect(table.locator('.cm-lp-cell-editing')).toHaveText('12');
+  const head = (await selection(page)).head;
+  expect(head).toBeGreaterThanOrEqual(TABLE.indexOf('12'));
+  expect(head).toBeLessThanOrEqual(TABLE.indexOf('12') + 2);
+  // Leaving the table ends the editing; the table is still drawn.
   await setCursor(page, TABLE.length);
+  await expect(table.locator('.cm-lp-cell-editing')).toHaveCount(0);
   await expect(page.locator('.cm-lp-table')).toBeVisible();
 });
 
