@@ -1,5 +1,5 @@
 /**
- * M10c UI tests of wide tables and formulas (PLAN-ADDENDUM-1 7.3): in a 700 px column, a 12-column
+ * M10c UI tests of wide tables and formulas (PLAN-ADDENDUM-1 7.3): in a 750 px column, a 12-column
  * table and a 400-character formula each scroll sideways in their own box while the note never
  * does; a shadow marks the side with hidden columns; Shift+wheel and a sideways swipe scroll the
  * box; the position is kept while the table is unchanged, even after the cursor showed its source;
@@ -44,7 +44,7 @@ const TABLE_BOX = '.cm-lp-table-wrap';
 /** The formula's box. */
 const MATH_BOX = '.cm-lp-math-block';
 
-/** Opens the note in a 700 px column, the cursor at its end, KaTeX drawn. */
+/** Opens the note in a 750 px column, the cursor at its end, KaTeX drawn. */
 async function wideNote(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1100, height: 900 });
   await startLocal(page);
@@ -56,7 +56,7 @@ async function wideNote(page: Page): Promise<void> {
   await nextFrames(page);
   expect(
     await page.locator('.cm-content').evaluate((e) => e.getBoundingClientRect().width),
-  ).toBeCloseTo(700, 0);
+  ).toBeCloseTo(750, 0);
 }
 
 test('a wide table and a wide formula scroll in their own boxes, not the note (7.3)', async ({

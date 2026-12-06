@@ -123,7 +123,7 @@ test('theme, font, size, line height and width apply at once and survive a reloa
   await dialog.getByTestId('theme-solarized').click();
   await dialog.getByTestId('readable-width').check();
   expect(await rootVar(page, '--paper')).toBe('#FCF9F3');
-  expect(await styleOf(page, '.cm-content', 'max-width')).toBe('700px');
+  expect(await styleOf(page, '.cm-content', 'max-width')).toBe('750px');
 });
 
 test('Alt+=, Alt+- and Alt+0 step and reset the font size, within 10 to 32 px', async ({

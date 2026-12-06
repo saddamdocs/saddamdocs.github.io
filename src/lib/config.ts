@@ -303,6 +303,16 @@ export const OUTLINE_PARSE_MS = 100;
 /**
  * The space above a heading of the table of contents, in px, by how many headings it sits under:
  * top-level headings stand apart, the second level a little, deeper levels sit close (Felipe, M10f
- * gate round 2). The last value is for every deeper level.
+ * gate round 2; halved in round 3, "still too much space"). The last value is for every deeper
+ * level.
  */
-export const OUTLINE_GAPS_PX: readonly number[] = [12, 4, 0];
+export const OUTLINE_GAPS_PX: readonly number[] = [6, 2, 0];
+
+/** The height of a row of the table of contents, in px: more compact than the tree's (round 3). */
+export const OUTLINE_ROW_PX = 22;
+
+/**
+ * The widest the text column gets with "Readable line width" on, in px (PLAN 4.9: 700; 750 at
+ * Felipe's request, M10f gate round 3). Settings states it.
+ */
+export const READABLE_WIDTH_PX = 750;
