@@ -32,8 +32,9 @@ import { inlinePreview } from './livePreview/inline.ts';
 import { tableEditing } from './livePreview/tableEditing.ts';
 import { linkOpening } from './linkOpening.ts';
 import { textSelection } from './selection.ts';
-import { LARGE_NOTE_CHARS } from '../config.ts';
+import { LARGE_NOTE_CHARS, SCROLL_RESTORE_TRIES } from '../config.ts';
 import { typingBehaviour } from './typing.ts';
+import type { ScrollSpot } from '../workspace/model.ts';
 
 /** How a tab shows its note (PLAN 4.2, rule 4). */
 export type EditorMode = 'preview' | 'source';
@@ -45,7 +46,7 @@ export interface EditorHooks {
   /** The editor lost focus (PLAN 4.4: save at once). */
   onBlur: () => void;
   /** The cursor or scroll position changed, for the workspace (PLAN 4.6). */
-  onPosition: (cursor: number, scroll: number) => void;
+  onPosition: (cursor: number, spot: ScrollSpot) => void;
   /** Ctrl+S: save now, and from M3a sync now (PLAN 4.4, 4.12). */
   onSaveNow: () => void;
   /** A change from another device was put into the text (word count, nothing to save). */
@@ -240,7 +241,7 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
       if (local) hooks.onEdit();
       else if (update.docChanged) hooks.onRemote?.();
       if (update.selectionSet || update.docChanged) {
-        hooks.onPosition(update.state.selection.main.head, update.view.scrollDOM.scrollTop);
+        reportPosition(update.view, hooks);
         const had = update.startState.selection.ranges.some((r) => !r.empty);
         const has = update.state.selection.ranges.some((r) => !r.empty);
         if (had !== has) hooks.onSelection?.(has);
@@ -249,7 +250,7 @@ export function editorExtensions(hooks: EditorHooks, mode: EditorMode | 'plain')
     }),
     EditorView.domEventHandlers({
       scroll: (_event, view) => {
-        hooks.onPosition(view.state.selection.main.head, view.scrollDOM.scrollTop);
+        reportPosition(view, hooks);
       },
     }),
   ];
@@ -271,6 +272,72 @@ export function readOnlyExtensions(): Extension[] {
     EditorState.readOnly.of(true),
     EditorView.editable.of(false),
   ];
+}
+
+/** The key of `restoreScroll`'s measure requests. */
+const RESTORE_MEASURE = {};
+
+/** The key of `reportPosition`'s measure request: a burst of scroll events makes one report. */
+const POSITION_MEASURE = {};
+
+/**
+ * Reports the cursor and the scroll spot once CodeMirror has measured the lines in view: read
+ * straight from a scroll event, the height map still holds estimates for the lines that just came
+ * into view, and the spot would name the wrong line (M11 gate).
+ */
+function reportPosition(view: EditorView, hooks: EditorHooks): void {
+  view.requestMeasure({
+    key: POSITION_MEASURE,
+    read: (v) => scrollSpot(v),
+    write: (spot, v) => hooks.onPosition(v.state.selection.main.head, spot),
+  });
+}
+
+/**
+ * Where an editor is scrolled to: the line at the top of the view and how far below its top the
+ * view starts, read from CodeMirror's height map (no layout read beyond `scrollTop`).
+ *
+ * @param view - The editor.
+ * @returns The spot, for `restoreScroll`.
+ */
+export function scrollSpot(view: EditorView): ScrollSpot {
+  const scroll = view.scrollDOM.scrollTop;
+  const height = scroll - view.documentPadding.top;
+  if (height <= 0) return { scroll, top: -1, gap: 0 };
+  const block = view.lineBlockAtHeight(height);
+  return { scroll, top: block.from, gap: height - block.top };
+}
+
+/**
+ * Scrolls a new editor back to a spot from `scrollSpot` (PLAN 4.6, M11 gate). The line is found
+ * in this editor's own height map, whose heights are estimates until the lines are drawn; the DOM
+ * uses the same estimates, so the first scroll lands near the line. Once the lines there are drawn
+ * and measured, the line's position is read again and the scroll corrected, a few times at most
+ * (`SCROLL_RESTORE_TRIES`). A spot without a line (an older workspace) falls back to its pixel
+ * offset.
+ *
+ * @param view - An editor just made.
+ * @param spot - Where its tab was scrolled to.
+ */
+export function restoreScroll(view: EditorView, spot: ScrollSpot): void {
+  if (spot.top < 0 || spot.top > view.state.doc.length) {
+    view.scrollDOM.scrollTop = spot.scroll;
+    return;
+  }
+  const pos = view.state.doc.lineAt(spot.top).from;
+  const settle = (tries: number): void => {
+    view.requestMeasure({
+      key: RESTORE_MEASURE,
+      read: (v) => v.lineBlockAt(pos).top + v.documentPadding.top + spot.gap,
+      write: (wanted, v) => {
+        if (Math.abs(v.scrollDOM.scrollTop - wanted) < 1) return;
+        v.scrollDOM.scrollTop = wanted;
+        // The lines now in view are drawn and measured in the next pass: look again.
+        if (tries > 1) settle(tries - 1);
+      },
+    });
+  };
+  settle(SCROLL_RESTORE_TRIES);
 }
 
 /** The fields kept with an editor's state besides its text and selection: the undo history. */

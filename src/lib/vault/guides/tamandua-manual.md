@@ -4,13 +4,27 @@ Both guides are ordinary notes: change them, move them or delete them as you lik
 
 ## The window
 
-- **The sidebar** on the left has buttons for a new note, a new folder, search, the calendar, the table of contents, the Trash and Settings. Below them is the tree of your folders and notes. Drag the sidebar's edge to make it wider. Ctrl+\ or the button at the right end of its row collapses it to a thin bar, and the bar's button brings it back.
-- **Tabs.** Click a note in the tree to open it in the current tab; Ctrl+click or a middle-click opens it in a new tab. Drag tabs to reorder them. When there are many they shrink and then scroll, and the ⌄ button lists them all.
-- **The split view** shows two notes side by side: click the split button at the right end of the tab bar, press Ctrl+Shift+\ or drag a tab to the right edge. Each side has its own tabs, and Alt+1 and Alt+2 move between them. Closing a side's last tab closes the split.
-- **The status bar** shows the note's path, "Saving" or "Saved", the sync chip, the word count and the week number. Click the week to open the calendar.
-- **The note's title** above its text is the note's name. Click it to rename the note. Settings → Editor → "Show note title" turns it off.
-- **The table of contents** button lists the headings of the note in front; click one to go there.
-- **Right-click** in a note opens Tamanduá's menu, with Format, Paragraph and Insert, and the table items inside a table. Shift+right-click opens the browser's own menu, which has the spelling suggestions.
+![The window, with numbers for the parts below](attachments/tamandua-window.png)
+
+1. **The sidebar** on the left has buttons for a new note, a new folder, search, the calendar, the table of contents, the Trash and Settings. Below them is the tree of your folders and notes. Drag the sidebar's edge to make it wider. Ctrl+\ or the button at the right end of its row collapses it to a thin bar, and the bar's button brings it back.
+2. **Tabs.** Click a note in the tree to open it in the current tab; Ctrl+click or a middle-click opens it in a new tab. Drag tabs to reorder them. When there are many they shrink and then scroll, and the ⌄ button lists them all.
+3. **The split view** shows two notes side by side: click the split button at the right end of the tab bar, press Ctrl+Shift+\ or drag a tab to the right edge. Each side has its own tabs, and Alt+1 and Alt+2 move between them. Closing a side's last tab closes the split.
+4. **The status bar** shows the note's path, "Saving" or "Saved", the sync chip, the word count and the week number. Click the week to open the calendar.
+5. **The note's title** above its text is the note's name. Click it to rename the note. Settings → Editor → "Show note title" turns it off.
+6. **The table of contents** button lists the headings of the note in front; click one to go there.
+7. **Right-click** in a note opens Tamanduá's menu, with Format, Paragraph and Insert, and the table items inside a table. Shift+right-click opens the browser's own menu, which has the spelling suggestions.
+
+The sidebar's buttons, from the left:
+
+![The sidebar's buttons, each named](attachments/tamandua-sidebar.png)
+
+The tab bar: tabs at the left; at the right, the buttons for the note in front.
+
+![The tab bar, each part named](attachments/tamandua-tab-bar.png)
+
+The status bar:
+
+![The status bar, each part named](attachments/tamandua-status-bar.png)
 
 ## Notes, folders, the Trash and History
 

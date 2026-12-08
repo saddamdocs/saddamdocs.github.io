@@ -40,10 +40,14 @@ test('About shows the version, the storage state and the Brave advice', async ({
   const pkg = (await import('../../package.json', { with: { type: 'json' } })).default as {
     version: string;
   };
-  await expect(dialog.getByTestId('about-version')).toContainText(`Version ${pkg.version}`);
-  await expect(dialog.getByTestId('about-version')).toContainText('test version (next)');
+  // M11 gate: the logo on top; the version, channel, commit and date one per row.
+  await expect(dialog.getByTestId('about-logo')).toBeVisible();
+  const facts = dialog.getByTestId('about-version').locator(':scope > div');
+  await expect(facts.nth(0)).toHaveText(new RegExp(`^\\s*Version\\s*${pkg.version}\\s*$`));
+  await expect(facts.nth(1)).toHaveText(/^\s*Channel\s*Test version \(next\)\s*$/);
+  await expect(facts.nth(2)).toHaveText(/^\s*Commit\s*\S+\s*$/);
   await expect(dialog.getByTestId('about-persist')).toHaveText(/Storage is|cannot say/);
-  await expect(dialog.getByTestId('about-usage')).toContainText('Tamanduá uses about');
+  await expect(dialog.getByTestId('about-usage')).toContainText(/about \d/);
   await expect(dialog.getByText('Forget me when I close this site')).toBeVisible();
   // No install prompt was offered: the menu is named instead.
   await expect(dialog.getByTestId('install-menu')).toBeVisible();
@@ -151,4 +155,23 @@ test('Reset app files is disabled offline', async ({ page, context }) => {
   await expect(page.getByTestId('reset-files')).toBeDisabled();
   await context.setOffline(false);
   await expect(page.getByTestId('reset-files')).toBeEnabled();
+});
+
+test('a click outside Settings closes it; a drag that ends outside does not (M11 gate)', async ({
+  page,
+}) => {
+  await startLocal(page);
+  await openAbout(page);
+  const dialog = page.getByTestId('settings-dialog');
+  const box = await dialog.boundingBox();
+  if (box === null) throw new Error('no dialog');
+  // A press inside that ends on the backdrop (a slider dragged too far) keeps it open.
+  await page.mouse.move(box.x + 40, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 30, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  // A click on the backdrop closes it.
+  await page.mouse.click(box.x - 30, box.y + 10);
+  await expect(dialog).toBeHidden();
 });

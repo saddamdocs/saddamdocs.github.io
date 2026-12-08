@@ -181,8 +181,8 @@ test('Ctrl+O opens the quick switcher, and the app shortcuts wait while it is op
   await expect(page.getByTestId('sidebar')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(switcher).toBeHidden();
-  // No note was made behind the dialog: "Only" and the two guide notes.
-  await expect(page.locator('[role="treeitem"]')).toHaveCount(1 + GUIDES.length);
+  // No note was made behind the dialog: "Only", the two guide notes and their pictures' folder.
+  await expect(page.locator('[role="treeitem"]')).toHaveCount(1 + GUIDES.length + 1);
 });
 
 test('Ctrl+F, Ctrl+H and Ctrl+Shift+F, in the editor and outside it; Brave does nothing', async ({

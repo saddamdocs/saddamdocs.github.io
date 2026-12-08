@@ -131,6 +131,7 @@ src/lib/
   ui/                        Svelte components
   vault/                     ids, names, the tree index, every operation, links, pasted images
     guides/                  the two guide notes and their ids
+      attachments/           the manual's pictures of the window (scripts/guide-images.ts)
   workspace/                 panes, tabs and the quick switcher's matching
   channel.ts, config.ts, strings.ts, build.ts, csp.ts, device.ts, updates.ts
 public/                      icons and fonts, copied as they are
@@ -180,7 +181,7 @@ docs/                        PROGRESS, DECISIONS, this file, MANUAL_TESTS, refer
 | `src/lib/vault/operations.ts` | `Vault`: every operation on items and texts, the guide notes included |
 | `src/lib/vault/links.ts` | Image links: find, look up (PLAN 4.3), rewrite on a move, follow import renames |
 | `src/lib/vault/pasted.ts` | Names and folder of pasted images, the accepted types and the 7 MB limit (pure) |
-| `src/lib/vault/guides/index.ts` | The two guide notes: fixed ids, names, texts (the `.md` files beside it) |
+| `src/lib/vault/guides/index.ts` | The two guide notes and the manual's pictures: fixed ids, names, texts (the `.md` files beside it), the PNG files of `attachments/` |
 | `src/lib/transfer/exportZip.ts` | Export plan and bytes (PLAN 4.15) |
 | `src/lib/transfer/importFiles.ts` | Import plan, name fixes, summary (PLAN 4.15) |
 | `src/lib/transfer/reminder.ts` | When the export reminder shows |
@@ -252,7 +253,7 @@ docs/                        PROGRESS, DECISIONS, this file, MANUAL_TESTS, refer
 | `src/lib/sync/folders.ts` | F1 to F4 (F3 with `deletionSeen`), the cycle repair, the upload order around deleted folders |
 | `src/lib/sync/purge.ts` | Which Trash entries are past their time by the database's clock (I9) |
 | `src/lib/probe/` | Spike B and D probe page (next channel only); the PLAN 4.12 table with its fallbacks |
-| `src/lib/ui/` | Components: Shell, Sidebar, SidebarBar, FileTree, OutsideFiles, OutlineView, SearchView, TrashView, SplitView, EditorPane, TabBar, NoteEditor, ImageViewer, HistoryPanel, ColorPalette, QuickSwitcher, StatusBar, SyncChip, Banner, Welcome, SyncForm, KeyReveal, Screen, Snackbar, ConfirmDialog, ImportSummary, ContextMenu, EditorMenu, Icon, SettingsDialog (Appearance, Editor, Files, Data, Sync, About) |
+| `src/lib/ui/` | Components: Shell, Sidebar, SidebarBar, FileTree, OutsideFiles, OutlineView, SearchView, TrashView, SplitView, EditorPane, TabBar, NoteEditor, ImageViewer, HistoryPanel, ColorPalette, QuickSwitcher, StatusBar, SyncChip, Banner, Welcome, SyncForm, KeyReveal, Screen, Snackbar, ConfirmDialog, ImportSummary, ContextMenu, EditorMenu, Icon, SettingsDialog (Appearance, Editor, Files, Data, Sync) with AboutSection; `format.ts` (sizes in Settings) |
 | `src/lib/ui/editorMenu.ts` | The right-click menu's entries in the approved order, from the command registry |
 | `src/lib/ui/icons.ts`, `menu.ts`, `drag.ts` | Icon shapes, the menu entry type, drag helpers: plain TypeScript that `.ts` files can import |
 | `scripts/` | Checks (`check-origins`, `check-size`, `check-headers`, `licenses --check`), generators (icons, fixtures, crypto vectors, release notes, licences), milestone screenshots |
@@ -352,6 +353,7 @@ Any `[!type]` is a callout already: an unknown type is drawn in the note family.
 2. The manual's "Every shortcut" table must list exactly the app's shortcuts (`tests/unit/guides.test.ts`), so a new shortcut means a new row there and in the README.
 3. After a change to "Writing in Markdown", run `UPDATE_PARITY=1 npx vitest run --project unit parity`, read the changed lines of `tests/fixtures/parity/guide-writing-in-markdown.reading`, and update its screenshots (`npx playwright test --project=chromium guides --update-snapshots` after looking at them). Log both in `tests/BASELINES.md`.
 4. Only vaults made from now on, and "Add the guide notes" after a guide was deleted forever, get the new text: an existing guide is the user's note and is never rewritten. Never change the fixed ids in `guides/index.ts`.
+5. When the window changes, make the manual's pictures again: `npm run build:emulator`, then `scripts/guide-images.ts` inside the emulator as its header says, look at the four PNG files in `guides/attachments/`, and build. A new picture needs its own fixed id in `loadGuides`, a link in the manual, and the counts in `tests/unit/guides.test.ts`. As with the texts, only new vaults and "Add the guide notes" get new pictures.
 
 ### …add a file type that import accepts
 

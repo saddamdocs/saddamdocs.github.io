@@ -25,7 +25,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10d | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0` |
 | M10e | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e`; released as `v0.8.0` |
 | M10f | Accepted by Felipe on 6 December 2026, Fedora and Windows, with a third round of small changes; tagged `m10f`; M10e and M10f released as `v0.8.0` |
-| M11 | Built on branch `m11-polish` (6 December 2026); gate pending Felipe |
+| M11 | Built on branch `m11-polish` (6 December 2026); all checks passed on 8 December; gate fixes on `m11-gate-fixes`, pending Felipe |
 
 ## M0: environment, skeleton and deploy
 
@@ -423,9 +423,23 @@ Branch `m11-polish`. PLAN 7, M11 row; the definition of done of PLAN 2.
 | 7 | Performance pass against every budget of PLAN 8 | done (every budget met; `tests/perf/budgets.spec.ts` for those not measured before; DECISIONS "Performance pass") |
 | 8 | MANUAL_TESTS (the full checklist, Fedora and Windows), screenshots, docs and gate | done; gate pending Felipe (M11 checks and the v1.0.0 steps in `docs/MANUAL_TESTS.md`, screenshots in `docs/screenshots/m11/`) |
 
+### M11 gate fixes (Felipe, 8 December 2026)
+
+Branch `m11-gate-fixes`. Felipe passed every M11 check and asked for six changes before the release (DECISIONS M11, "At the gate").
+
+| # | Task | State |
+| --- | --- | --- |
+| 1 | Settings → About: logo on top, facts one per row, storage as a status card, tips in boxes, tools as rows (`AboutSection.svelte`) | done |
+| 2 | The manual's "The window" with four pictures in `attachments` (fixed ids, `scripts/guide-images.ts`) | done |
+| 3 | The right-click menu: one highlight, following the pointer at once; none under a still pointer | done |
+| 4 | A click outside Settings closes it | done |
+| 5 | Coming back to a tab keeps the same line at the top (line and gap, not pixels) | done |
+| 6 | Claude off the contributors list: no co-author line from now on (the old commits need a history rewrite: Felipe's call) | done, old commits open |
+| 7 | Tests (`about.spec.ts`, `editor-menu.spec.ts`, `tabs.spec.ts`, `guides.test.ts`, `whole.test.ts`), docs, gate | done; gate pending Felipe |
+
 ## Next
 
-- M11 gate: Felipe runs F-M11-1 to F-M11-12 on Fedora and W-M11-1 to W-M11-3 on Windows (`docs/MANUAL_TESTS.md`), reads the two guide notes and the README, and confirms DECISIONS M11 item 17 (reconcile with no common ancestor keeps both texts).
+- M11 gate fixes: Felipe runs F-M11-13 to F-M11-18 (`docs/MANUAL_TESTS.md`) and decides whether the 161 old commits should lose their co-author line (a rewrite and force-push of `main`).
 - After acceptance, and only when Felipe asks: tag `m11`, set `package.json` to 1.0.0, tag `v1.0.0`, and follow "Release v1.0.0" in `docs/MANUAL_TESTS.md`.
 - Still open: F-M10e-2 (spelling in Brave), skipped by Felipe; F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report if a problem shows.
 

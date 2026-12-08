@@ -140,6 +140,31 @@ test('a right-click outside the selection moves the cursor; inside, keeps it (PL
   expect(Math.abs(moved.head - 13)).toBeLessThanOrEqual(1);
 });
 
+test('one highlighted entry: none under a still pointer, then the pointer’s at once (M11 gate)', async ({
+  page,
+}) => {
+  await note(page, 'Some text here.', 0);
+  await rightClickAt(page, 5);
+  await expect(menu(page)).toBeVisible();
+  const highlighted = menu(page).locator(':scope > button.active');
+  // Opened with the mouse: nothing is highlighted, yet the keys work from the top.
+  await expect(highlighted).toHaveCount(0);
+  await page.keyboard.press('ArrowDown');
+  await expect(item(page, 'Format')).toBeFocused();
+  await expect(highlighted).toHaveText(/Format/);
+  // The pointer moves the highlight at once, before the submenu follows.
+  await item(page, 'Format').hover();
+  await expect(page.getByTestId('context-submenu')).toBeVisible();
+  await item(page, 'Insert').hover();
+  await expect(highlighted).toHaveCount(1);
+  await expect(highlighted).toHaveText(/Insert/);
+  // In the submenu, its entry in the menu stays highlighted, and only that one.
+  await expect(page.getByTestId('context-submenu')).toContainText('Callout');
+  await page.getByTestId('context-submenu').getByRole('menuitem').first().hover();
+  await expect(highlighted).toHaveText(/Insert/);
+  await expect(page.getByTestId('context-submenu').locator('button.active')).toHaveCount(1);
+});
+
 test('the menu closes on a press outside and on scrolling, and stays in the window', async ({
   page,
 }) => {

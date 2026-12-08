@@ -23,9 +23,21 @@ export interface Tab {
   readonly mode: 'preview' | 'source';
   /** Cursor position, as a character offset. */
   readonly cursor: number;
-  /** Vertical scroll position, in px. */
+  /** Vertical scroll position, in px; used only when `top` is unknown. */
   readonly scroll: number;
+  /**
+   * The offset in the text of the line at the top of the view, or -1 when unknown (a workspace
+   * saved by an earlier version). The view comes back to this line, not to `scroll`: an editor
+   * built again knows only estimates of the heights of lines it has not drawn, so the same pixel
+   * offset would show another part of the note (M11 gate).
+   */
+  readonly top: number;
+  /** How far the top of the view was below that line's top, in px. */
+  readonly gap: number;
 }
+
+/** Where a tab's note was scrolled to (`Tab.scroll`, `Tab.top`, `Tab.gap`). */
+export type ScrollSpot = Pick<Tab, 'scroll' | 'top' | 'gap'>;
 
 /** One editor pane with its tab bar. */
 export interface Pane {
@@ -157,6 +169,8 @@ export function openNote(
     mode: options.mode ?? 'preview',
     cursor: 0,
     scroll: 0,
+    top: -1,
+    gap: 0,
   };
   const current = pane.tabs.findIndex((t) => t.id === pane.active);
   const tabs =
@@ -421,20 +435,21 @@ export function replaceItem(ws: Workspace, from: string, to: string): Workspace 
  * @param ws - The workspace.
  * @param tabId - The tab.
  * @param cursor - Character offset.
- * @param scroll - Scroll position in px.
+ * @param spot - Where the note is scrolled to.
  * @returns The new workspace.
  */
 export function rememberPosition(
   ws: Workspace,
   tabId: string,
   cursor: number,
-  scroll: number,
+  spot: ScrollSpot,
 ): Workspace {
+  const { scroll, top, gap } = spot;
   return {
     ...ws,
     panes: ws.panes.map((p) => ({
       ...p,
-      tabs: p.tabs.map((t) => (t.id === tabId ? { ...t, cursor, scroll } : t)),
+      tabs: p.tabs.map((t) => (t.id === tabId ? { ...t, cursor, scroll, top, gap } : t)),
     })),
   };
 }
@@ -495,6 +510,8 @@ export function parseWorkspace(value: unknown): Workspace {
             mode: t.mode === 'source' ? ('source' as const) : ('preview' as const),
             cursor: typeof t.cursor === 'number' ? t.cursor : 0,
             scroll: typeof t.scroll === 'number' ? t.scroll : 0,
+            top: typeof t.top === 'number' && Number.isInteger(t.top) ? t.top : -1,
+            gap: typeof t.gap === 'number' && Number.isFinite(t.gap) ? t.gap : 0,
           }))
       : [],
     active: typeof p.active === 'string' ? p.active : null,
