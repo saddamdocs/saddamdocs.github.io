@@ -56,13 +56,14 @@ describe('whole-vault flows (PLAN 8)', () => {
   });
 
   it('two new vaults join: one copy of each guide; an edited guide keeps both texts', async () => {
-    const GUIDE_NOTES = await loadGuides();
+    const guides = await loadGuides();
+    const GUIDE_NOTES = guides.notes;
     const a = await device('A');
-    await a.vault.addGuides(GUIDE_NOTES);
+    await a.vault.addGuides(guides);
     await settle(a);
     // B started on its own, also with the guides, and changed the manual before connecting.
     const b = await device('B');
-    await b.vault.addGuides(GUIDE_NOTES);
+    await b.vault.addGuides(guides);
     await b.vault.saveText(MANUAL_ID, `${GUIDE_NOTES[0]?.text ?? ''}\nMy own line.\n`);
     await b.engine.reconcile();
     await settle(a, b);
@@ -84,6 +85,18 @@ describe('whole-vault flows (PLAN 8)', () => {
     // It is the manual itself (B's version, with no common ancestor); A's text is the copy (I5).
     expect(await a.vault.readText(MANUAL_ID)).toContain('My own line.');
     expect(texts.filter((t) => t === GUIDE_NOTES[0]?.text)).toHaveLength(1);
+    // The manual's pictures and their folder merged too (M11 gate): one of each, the same bytes.
+    const live = (d: typeof a, kind: 'file' | 'folder'): string[] =>
+      [...d.vault.index.byId.values()]
+        .filter((i) => !i.gone && i.kind === kind && d.vault.index.isLive(i.id))
+        .map((i) => d.vault.index.path(i.id))
+        .sort();
+    expect(live(a, 'folder')).toEqual(['attachments']);
+    expect(live(a, 'file')).toEqual(guides.files.map((f) => `attachments/${f.name}`).sort());
+    for (const file of guides.files) {
+      const blob = await b.vault.readFile(file.id);
+      expect(blob?.size).toBe(file.bytes.byteLength);
+    }
     await sameEverywhere(a, b);
   });
 

@@ -316,3 +316,11 @@ export const OUTLINE_ROW_PX = 22;
  * Felipe's request, M10f gate round 3). Settings states it.
  */
 export const READABLE_WIDTH_PX = 750;
+
+/**
+ * How many times a tab coming back corrects its scroll to bring its top line back (PLAN 4.6, M11
+ * gate; `editor/setup.ts`, `restoreScroll`). Each pass draws the lines around the target and
+ * measures them; two or three settle a long note with tables and images. More only cost frames
+ * when the line cannot reach the top (near the end of the note). Range: 2 to 6.
+ */
+export const SCROLL_RESTORE_TRIES = 4;

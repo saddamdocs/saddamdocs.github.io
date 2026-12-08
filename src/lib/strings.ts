@@ -577,16 +577,27 @@ export const guideNames = {
 
 /** Texts of Settings → About (PLAN 4.16, 5.9 rule 7). */
 export const aboutText = {
-  version: (version: string, channel: string, commit: string, date: string) =>
-    `Version ${version}${channel === 'next' ? ', test version (next)' : ''} · commit ${commit} · built ${date}`,
+  tagline: 'Markdown notes that work offline and stay in step, encrypted, between your computers.',
+  channels: { stable: 'Stable', next: 'Test version (next)' },
+  versionLabel: 'Version',
+  channelLabel: 'Channel',
+  commitLabel: 'Commit',
+  builtLabel: 'Built',
+  usageLabel: 'Space used',
   storageTitle: 'Storage on this device',
+  persistTitle: {
+    persistent: 'Storage is persistent',
+    'not-yet': 'Storage is not persistent yet',
+    unsupported: 'Storage state unknown',
+  },
   persist: {
-    persistent: 'Storage is persistent: the browser will not remove your notes to free space.',
+    persistent: 'The browser will not remove your notes to free space.',
     'not-yet':
-      'Storage is not persistent yet. Brave decides by itself, from how much you use Tamanduá and whether it is installed; Tamanduá asks again at every start.',
+      'Brave decides by itself, from how much you use Tamanduá and whether it is installed; Tamanduá asks again at every start. Installing the app usually helps.',
     unsupported: 'This browser cannot say whether its storage is persistent.',
   },
-  usage: (used: string) => `Tamanduá uses about ${used} on this device.`,
+  usage: (used: string) => `about ${used}`,
+  tipTitle: 'Tip: keep your notes safe in Brave',
   braveAdvice: [
     'Your notes live in Brave\'s storage for this site. In the Shields panel for this site, keep "Forget me when I close this site" off, and keep the site off any "clear data on exit" list.',
     '"Clear browsing data" with "Cookies and other site data" ticked erases the notes on this device, whatever else is set. Export first (Settings → Data), or leave that box unticked.',
@@ -597,6 +608,7 @@ export const aboutText = {
   installButton: 'Install as an app',
   installed: 'Tamanduá is installed as an app on this device.',
   installMenu: 'To install it, use Brave\'s menu: "Install Tamanduá".',
+  notInstalled: 'Running in a browser tab',
   installDismissed: "Not installed. You can install it later from here or from Brave's menu.",
   resetTitle: 'Reset app files',
   resetHint:
@@ -616,7 +628,7 @@ export const aboutText = {
   guidesHint:
     'Opens "Tamanduá manual" and "Writing in Markdown": from the Trash if they are there, as new notes if they were deleted forever. Notes you changed are left as they are.',
   guidesButton: 'Add the guide notes',
-  licencesTitle: 'Licences',
+  toolsTitle: 'Tools',
   licencesHint: 'Tamanduá is built with open-source software and fonts.',
   licencesLink: 'Third-party licences',
 } as const;

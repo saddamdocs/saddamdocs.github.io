@@ -104,6 +104,7 @@ import {
   replaceItem,
   setExpanded,
   splitRight,
+  type ScrollSpot,
   type Workspace,
 } from '../workspace/model.ts';
 import type { WorkspaceSaver } from '../workspace/store.ts';
@@ -1541,11 +1542,11 @@ export class Session {
    *
    * @param tabId - The tab.
    * @param cursor - Character offset.
-   * @param scroll - Scroll position in px.
+   * @param spot - Where the note is scrolled to.
    */
-  rememberPosition(tabId: string, cursor: number, scroll: number): void {
+  rememberPosition(tabId: string, cursor: number, spot: ScrollSpot): void {
     // Cursor moves come in bursts; they wait for the longer delay.
-    this.workspace = rememberPosition(this.workspace, tabId, cursor, scroll);
+    this.workspace = rememberPosition(this.workspace, tabId, cursor, spot);
     this.wsSaver.schedule(this.workspace, WORKSPACE_SAVE_DELAY_MS);
   }
 
