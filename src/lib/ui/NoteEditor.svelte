@@ -26,7 +26,13 @@
   import type { EditorView } from '@codemirror/view';
   import type { Session } from '../app/session.svelte.ts';
   import { NoteSaver } from '../autosave/controller.ts';
-  import { createEditor, isLargeNote, keepEditorState, setEditorMode } from '../editor/setup.ts';
+  import {
+    createEditor,
+    isLargeNote,
+    keepEditorState,
+    restoreScroll,
+    setEditorMode,
+  } from '../editor/setup.ts';
   import { imageHost } from '../editor/livePreview/images.ts';
   import { imagePasting } from '../editor/pasteImages.ts';
   import { redrawImagesOnChange, vaultImageHost } from '../editor/vaultImages.ts';
@@ -79,7 +85,7 @@
   $effect(() => {
     const element = host;
     if (element === undefined) return;
-    const { id: tabId, itemId, cursor, scroll, mode } = untrack(() => tab);
+    const { id: tabId, itemId, cursor, scroll, top, gap, mode } = untrack(() => tab);
     const paneIndex = untrack(() => pane);
     /** A file outside the vault, read from and saved to the file itself. */
     const external = isExternal(itemId);
@@ -183,7 +189,7 @@
       if (keepLocal) newSaver.edit();
       if (!external) stopImages = redrawImagesOnChange(view, session.vault, itemId);
       editorView = view;
-      view.scrollDOM.scrollTop = scroll;
+      restoreScroll(view, { scroll, top, gap });
       session.setNoteStatus(itemId, {
         words: countWords(view.state.doc.toString()),
         selected: view.state.selection.ranges.some((r) => !r.empty),

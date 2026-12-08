@@ -13,7 +13,11 @@ import type { Page } from '@playwright/test';
 /** The part of an `EditorView` the helpers use. */
 export interface ViewLike {
   state: {
-    doc: { length: number; toString(): string; lineAt(pos: number): { from: number; to: number } };
+    doc: {
+      length: number;
+      toString(): string;
+      lineAt(pos: number): { from: number; to: number; number: number };
+    };
     selection: { main: { anchor: number; head: number } };
   };
   dispatch(spec: unknown): void;
@@ -22,6 +26,8 @@ export interface ViewLike {
     pos: number,
     side?: number,
   ): { left: number; right: number; top: number; bottom: number } | null;
+  posAtCoords(coords: { x: number; y: number }, precise: false): number;
+  scrollDOM: HTMLElement;
 }
 
 /** The source of a function that finds the view of the first editor matching a selector. */

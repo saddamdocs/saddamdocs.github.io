@@ -20,8 +20,16 @@ import { MAX_FILE_BYTES, SNAPSHOT_LIMIT, SNAPSHOT_MIN_INTERVAL_MS } from '../con
 import type { ItemMeta, ItemRecord, SnapshotRecord, TextRecord } from '../store/schema.ts';
 import { SETTINGS_ID } from '../store/schema.ts';
 import { newId } from './ids.ts';
-import { freeName, normalizeName, suffixedName, validateName, type NameProblem } from './names.ts';
-import { rewriteLinksForMove } from './links.ts';
+import {
+  freeName,
+  nameKey,
+  normalizeName,
+  suffixedName,
+  validateName,
+  type NameProblem,
+} from './names.ts';
+import { renameLinkTargets, rewriteLinksForMove } from './links.ts';
+import type { Guides } from './guides/index.ts';
 import type { MergeOutcome, TombstoneAction } from '../sync/merge.ts';
 import { changed, metaOf, newRecord, utf8Size } from './records.ts';
 import { VaultIndex } from './tree.ts';
@@ -262,14 +270,53 @@ export class Vault {
    * it when they join; one deleted forever is created again with a new id. A guide is an ordinary
    * note: a later version of the app never changes one that exists.
    *
-   * @param guides - The guides, each with its fixed id, name and text.
-   * @returns The id of each guide's live note, in the order given.
+   * The manual's pictures (M11 gate) follow the same rules, in the root's `attachments` folder:
+   * the guides' own (fixed id), restored from the Trash if it is there, or else the vault's own
+   * `attachments` folder, or a new one. A picture whose name is taken there gets ` (2)`, and a
+   * manual created now links it by that name.
+   *
+   * @param guides - The guides, from `loadGuides`.
+   * @returns The id of each guide note's live note, in the order given.
    */
-  async addGuides(
-    guides: readonly { readonly id: string; readonly name: string; readonly text: string }[],
-  ): Promise<string[]> {
+  async addGuides(guides: Guides): Promise<string[]> {
+    const renames = new Map<string, string>();
+    if (guides.files.length > 0) {
+      const folder = await this.guideFolder(guides.folder);
+      for (const file of guides.files) {
+        const existing = this.items.get(file.id);
+        if (existing !== undefined && !existing.gone && existing.kind === 'file') {
+          if (this.idx.inTrash(file.id)) {
+            const restored = await this.restore(file.id);
+            if (!restored.ok) throw new Error(`addGuides: ${restored.problem}`);
+          }
+          continue;
+        }
+        const sha256 = await sha256Hex(file.bytes);
+        await this.run(async () => {
+          const now = this.clock();
+          const id = existing === undefined ? file.id : newId(now);
+          const name = suffixedName(file.name, 'file', this.siblings(folder));
+          if (name !== file.name) renames.set(file.name, name);
+          const record = newRecord(
+            {
+              id,
+              kind: 'file',
+              name,
+              parent: folder,
+              size: file.bytes.byteLength,
+              mime: file.mime,
+              sha256,
+            },
+            now,
+            this.device(),
+          );
+          const blob = new Blob([file.bytes], { type: file.mime });
+          await this.commit([record], [], [], [], [{ id, blob }]);
+        });
+      }
+    }
     const ids: string[] = [];
-    for (const guide of guides) {
+    for (const guide of guides.notes) {
       const existing = this.items.get(guide.id);
       if (existing !== undefined && !existing.gone && existing.kind === 'note') {
         if (this.idx.inTrash(guide.id)) {
@@ -279,6 +326,7 @@ export class Vault {
         ids.push(guide.id);
         continue;
       }
+      const text = renameLinkTargets(guide.text, renames);
       ids.push(
         await this.run(async () => {
           const now = this.clock();
@@ -286,16 +334,42 @@ export class Vault {
           const id = existing === undefined ? guide.id : newId(now);
           const name = suffixedName(guide.name, 'note', this.siblings(''));
           const record = newRecord(
-            { id, kind: 'note', name, parent: '', size: utf8Size(guide.text) },
+            { id, kind: 'note', name, parent: '', size: utf8Size(text) },
             now,
             this.device(),
           );
-          await this.commit([record], [{ id, text: guide.text, baseText: null }]);
+          await this.commit([record], [{ id, text, baseText: null }]);
           return id;
         }),
       );
     }
     return ids;
+  }
+
+  /**
+   * The folder for the guide pictures (`addGuides`): the guides' own, restored from the Trash if
+   * needed; or a live folder at the root named `attachments` (any case); or a new one, with the
+   * fixed id unless it was deleted forever.
+   */
+  private async guideFolder(folder: Guides['folder']): Promise<string> {
+    const existing = this.items.get(folder.id);
+    if (existing !== undefined && !existing.gone && existing.kind === 'folder') {
+      if (!this.idx.inTrash(folder.id)) return folder.id;
+      const restored = await this.restore(folder.id);
+      if (!restored.ok) throw new Error(`addGuides: ${restored.problem}`);
+      return folder.id;
+    }
+    const own = this.siblings('').find(
+      (c) => c.kind === 'folder' && nameKey(c.name) === nameKey(folder.name),
+    );
+    if (own !== undefined) return own.id;
+    return this.run(async () => {
+      const now = this.clock();
+      const id = existing === undefined ? folder.id : newId(now);
+      const name = suffixedName(folder.name, 'folder', this.siblings(''));
+      await this.commit([newRecord({ id, kind: 'folder', name, parent: '' }, now, this.device())]);
+      return id;
+    });
   }
 
   /**

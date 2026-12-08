@@ -166,6 +166,14 @@ export const ICON_PATHS = {
     'M15 3v18',
     'm8 9 3 3-3 3',
   ],
+  // Settings → About (M11 gate): a state that is fine, one to look at, and a tip.
+  'circle-check': ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M8 12.5l2.7 2.7L16 9.8'],
+  'circle-alert': ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M12 7.5v5.5', 'M12 16.5h.01'],
+  lightbulb: [
+    'M9 18h6',
+    'M10 21h4',
+    'M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z',
+  ],
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
   'arrow-right': ['M5 12h14', 'm12 5 7 7-7 7'],
   copy: [
