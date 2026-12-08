@@ -2,7 +2,20 @@
 
 Every release of the stable channel, newest first. Each entry gives the schema version of PLAN 5.3: an older release is safe to put back only if its schema version is the same as the current one.
 
-## 0.8.0 (M10e and M10f: the right-click menu, tables, files from the computer, table of contents, a new theme)
+## 1.0.0 (M11: polish, guides and the first full release)
+
+Schema version: 1, as in 0.8.0 and every release before it, so all are safe to put back. No change to the database rules. If 0.8.0 is put back: the guide notes and their `attachments` folder stay as ordinary notes and pictures; a tab comes back to its scroll in pixels, as before; a device that moved to a new key but could not yet tell the others loses "Tell the other devices now" (the move itself is done).
+
+- Settings → Sync → "Move to a new key": a new sync key and passphrase for the whole vault, which is also how to change the passphrase. Your other devices then show "Moved · new key needed" until you give them the new key and passphrase; their notes merge in, nothing is deleted.
+- Settings → About: the logo, the version, channel, commit and build date, whether storage is persistent and the space used, the advice for Brave, "Install as an app", "Add the guide notes", "Reset app files", "Copy diagnostics" (no note text, name, key or passphrase) and the third-party licences.
+- Two guide notes, "Tamanduá manual" (with four pictures of the window in `attachments`) and "Writing in Markdown", in every new vault. An existing vault gets them only from "Add the guide notes"; they are ordinary notes, to edit or delete.
+- Every section of Settings has a new layout: a heading with what it holds, settings grouped in boxes with a hint under each, warnings and states highlighted. A click outside Settings closes it.
+- The right-click menu highlights only the entry under the pointer, at once; none until the pointer moves.
+- Coming back to a tab shows the same lines at the top, also in notes with tables, headings and formulas (it could land about a page away).
+- Fix: a vault started or resumed from Settings → Sync caught up after a focus or a reconnection only after a reload.
+- Fix: a note made on two devices with the same id before they were connected (the guide notes) keeps both texts, one in a conflict copy, instead of the database's replacing this device's.
+
+M10e and M10f: the right-click menu, tables, files from the computer, table of contents, a new theme)
 
 Schema version: 1, as in 0.7.0 and every release before it, so all are safe to put back. No change to the database rules. If 0.7.0 is put back: the theme setting's new names are not known to it, so it shows its default theme, the cream one; green, yellow and red highlights show as their HTML (`<mark style=…>`); a table without a header row shows an empty header row.
 

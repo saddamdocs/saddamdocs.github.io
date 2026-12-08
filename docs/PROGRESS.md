@@ -25,7 +25,7 @@ Updated at the end of every session (PLAN 10, "Process").
 | M10d | Accepted by Felipe on 5 December 2026, Fedora and Windows; tagged `m10d`, released as `v0.7.0` |
 | M10e | Accepted by Felipe on 6 December 2026, Fedora; F-M10e-2 (spelling) skipped; tagged `m10e`; released as `v0.8.0` |
 | M10f | Accepted by Felipe on 6 December 2026, Fedora and Windows, with a third round of small changes; tagged `m10f`; M10e and M10f released as `v0.8.0` |
-| M11 | Built on branch `m11-polish` (6 December 2026); all checks passed on 8 December; gate fixes on `m11-gate-fixes` passed; Settings restyle on `m11-settings-style`, pending Felipe |
+| M11 | Accepted by Felipe on 8 December 2026, with two rounds of gate changes; tagged `m11`; released as `v1.0.0` |
 
 ## M0: environment, skeleton and deploy
 
@@ -436,12 +436,15 @@ Branch `m11-gate-fixes`. Felipe passed every M11 check and asked for six changes
 | 5 | Coming back to a tab keeps the same line at the top (line and gap, not pixels) | done |
 | 6 | Claude off the contributors list: no co-author line from now on (the old commits need a history rewrite: Felipe's call) | done, old commits open |
 | 7 | Tests (`about.spec.ts`, `editor-menu.spec.ts`, `tabs.spec.ts`, `guides.test.ts`, `whole.test.ts`), docs, gate | done; Felipe passed F-M11-13 to F-M11-18 |
-| 8 | Every Settings section in the About style (`settings.css`, branch `m11-settings-style`; DECISIONS M11 item 8) | done; F-M11-19 pending Felipe |
+| 8 | Every Settings section in the About style (`settings.css`, branch `m11-settings-style`; DECISIONS M11 item 8) | done; Felipe passed F-M11-19 |
+| 9 | Version 1.0.0, CHANGELOG; tag `m11` and `v1.0.0` after the merge (branch `release-v1.0.0`) | done |
+
+Felipe passed F-M11-19 and accepted M11 on 8 December 2026 ("All approved. Go for v1.0.0."), which also confirms the merge rule of M11 decision 17. Released as `v1.0.0`; deploying it to stable is Felipe's (MANUAL_TESTS, "Release v1.0.0", R-1.0-1 to R-1.0-6).
 
 ## Next
 
-- M11 gate fixes: Felipe runs F-M11-19 (`docs/MANUAL_TESTS.md`) and decides whether the 161 old commits should lose their co-author line (a rewrite and force-push of `main`).
-- After acceptance, and only when Felipe asks: tag `m11`, set `package.json` to 1.0.0, tag `v1.0.0`, and follow "Release v1.0.0" in `docs/MANUAL_TESTS.md`.
+- Felipe: "Release v1.0.0" in `docs/MANUAL_TESTS.md`: export first (R-1.0-1), then the stable repository's "Deploy stable" with tag `v1.0.0` (R-1.0-3), then R-1.0-4 to R-1.0-6 on Fedora and Windows.
+- Felipe's call: whether the 161 commits before 8 December 2026 should lose their co-author line (a rewrite and force-push of `main`).
 - Still open: F-M10e-2 (spelling in Brave), skipped by Felipe; F-M9-6 (the calendar moves on to the next day), skipped by Felipe; they report if a problem shows.
 
 ## Blockers
