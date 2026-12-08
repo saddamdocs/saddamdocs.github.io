@@ -37,6 +37,8 @@
   import { DEFAULT_SETTINGS, RANGES } from '../settings/schema.ts';
   import { THEMES, themeIdOf, type ThemeId } from '../settings/themes.ts';
   import AboutSection from './AboutSection.svelte';
+  import Icon from './Icon.svelte';
+  import './settings.css';
   import { byteSize } from './format.ts';
   import KeyReveal from './KeyReveal.svelte';
   import SyncForm from './SyncForm.svelte';
@@ -292,6 +294,21 @@
   }
 </script>
 
+{#snippet disconnectCard()}
+  <h4>{st.disconnectTitle}</h4>
+  <div class="card danger">
+    <div class="row">
+      <div class="row-text">
+        <strong>{st.disconnect}</strong>
+        <span>{st.disconnectHint}</span>
+      </div>
+      <button type="button" class="secondary danger" onclick={disconnect} data-testid="disconnect">
+        {st.disconnectButton}
+      </button>
+    </div>
+  </div>
+{/snippet}
+
 <dialog
   bind:this={dialog}
   onclose={() => (session.settingsSection = null)}
@@ -316,268 +333,383 @@
           </button>
         {/each}
       </nav>
-      <section>
+      <section class="settings-page">
+        {#if session.settingsSection !== 'about'}
+          <header class="page-head">
+            <h3>{t.sections[session.settingsSection]}</h3>
+            <p>{t.intros[session.settingsSection]}</p>
+          </header>
+        {/if}
         {#if session.settingsSection === 'sync'}
           {#if newKey !== null}
+            <h4>{st.keyTitle}</h4>
             <KeyReveal syncKey={newKey} onDone={() => (newKey = null)} />
             {#if moveStatus}
-              <p role="status" data-testid="move-status">{moveStatus}</p>
-              <p class="muted">{st.moveKeyOldData}</p>
+              <div class="status ok">
+                <span class="status-icon"><Icon name="circle-check" size={22} /></span>
+                <div>
+                  <strong role="status" data-testid="move-status">{moveStatus}</strong>
+                  <span>{st.moveKeyOldData}</span>
+                </div>
+              </div>
             {/if}
           {:else if session.syncKey === null}
-            <p>{st.settingsLocal}</p>
+            <h4>{st.stateTitle}</h4>
+            <div class="status">
+              <span class="status-icon"><Icon name="circle-alert" size={22} /></span>
+              <div>
+                <strong>{st.offTitle}</strong>
+                <span>{st.settingsLocal}</span>
+              </div>
+            </div>
             {#if connecting}
-              <SyncForm
-                mode="connect"
-                onSubmit={connectFromHere}
-                onCancel={() => (connecting = false)}
-                progress={connectProgress}
-              />
-              <p class="muted">{st.settingsConnectHint}</p>
+              <div class="card spaced">
+                <div class="row stack">
+                  <SyncForm
+                    mode="connect"
+                    onSubmit={connectFromHere}
+                    onCancel={() => (connecting = false)}
+                    progress={connectProgress}
+                  />
+                </div>
+              </div>
+              <div class="tip">
+                <p class="tip-title">
+                  <Icon name="lightbulb" size={16} />{st.settingsConnectHint}
+                </p>
+              </div>
             {:else}
-              <SyncForm mode="start" onSubmit={startHere} />
-              <p>
-                <button
-                  type="button"
-                  class="secondary"
-                  onclick={() => (connecting = true)}
-                  data-testid="connect-instead"
-                >
-                  {st.connectInstead}
-                </button>
-              </p>
+              <div class="card spaced">
+                <div class="row stack">
+                  <SyncForm mode="start" onSubmit={startHere} />
+                </div>
+              </div>
+              <h4>{st.otherDeviceTitle}</h4>
+              <div class="card">
+                <div class="row">
+                  <div class="row-text">
+                    <strong>{st.connectTitle}</strong>
+                    <span>{st.connectInsteadHint}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="secondary"
+                    onclick={() => (connecting = true)}
+                    data-testid="connect-instead"
+                  >
+                    {st.connectButton}
+                  </button>
+                </div>
+              </div>
             {/if}
           {:else if session.chip.kind === 'moved'}
-            <h3>{st.movedTitle}</h3>
-            <p>{st.movedHint}</p>
-            <SyncForm
-              mode="connect"
-              onSubmit={connectFromHere}
-              progress={connectProgress}
-              currentName={session.deviceName}
-            />
-            <p class="buttons">
-              <button type="button" class="secondary" onclick={disconnect}>{st.disconnect}</button>
-            </p>
+            <h4>{st.stateTitle}</h4>
+            <div class="status warn">
+              <span class="status-icon"><Icon name="circle-alert" size={22} /></span>
+              <div>
+                <strong>{st.movedTitle}</strong>
+                <span>{st.movedHint}</span>
+              </div>
+            </div>
+            <div class="card spaced">
+              <div class="row stack">
+                <SyncForm
+                  mode="connect"
+                  onSubmit={connectFromHere}
+                  progress={connectProgress}
+                  currentName={session.deviceName}
+                />
+              </div>
+            </div>
+            {@render disconnectCard()}
           {:else if session.chip.kind === 'paused'}
-            <h3>{st.pausedTitle}</h3>
-            <p>{st.resumeHint}</p>
-            <form
-              class="inline"
-              onsubmit={(e) => {
-                e.preventDefault();
-                void resume();
-              }}
-            >
-              <input
-                type="password"
-                autocomplete="current-password"
-                bind:value={resumeInput}
-                aria-label={st.passphrase}
-                data-testid="resume-passphrase"
-              />
-              <button type="submit" class="primary">{st.resume}</button>
-            </form>
-            {#if resumeResult}<p role="alert">{resumeResult}</p>{/if}
-            <p class="buttons">
-              <button type="button" class="secondary" onclick={disconnect}>{st.disconnect}</button>
-            </p>
+            <h4>{st.stateTitle}</h4>
+            <div class="status warn">
+              <span class="status-icon"><Icon name="circle-alert" size={22} /></span>
+              <div>
+                <strong>{st.pausedTitle}</strong>
+                <span>{st.resumeHint}</span>
+              </div>
+            </div>
+            <div class="card">
+              <form
+                class="row"
+                onsubmit={(e) => {
+                  e.preventDefault();
+                  void resume();
+                }}
+              >
+                <div class="row-text">
+                  <strong>{st.passphrase}</strong>
+                  {#if resumeResult}<span class="problem" role="alert">{resumeResult}</span>{/if}
+                </div>
+                <div class="controls">
+                  <input
+                    class="field"
+                    type="password"
+                    autocomplete="current-password"
+                    bind:value={resumeInput}
+                    aria-label={st.passphrase}
+                    data-testid="resume-passphrase"
+                  />
+                  <button type="submit" class="primary">{st.resume}</button>
+                </div>
+              </form>
+            </div>
+            {@render disconnectCard()}
           {:else}
-            <h3>{st.syncKey}</h3>
-            <code class="key" data-testid="settings-key">
-              {showKey ? formatSyncKey(session.syncKey) : '•••• •••• •••• •••• •••• •••• •••• ••••'}
-            </code>
-            <p class="buttons">
-              <button type="button" class="secondary" onclick={() => (showKey = !showKey)}>
-                {showKey ? st.hide : st.show}
-              </button>
-              <button
-                type="button"
-                class="secondary"
-                onclick={() => void navigator.clipboard.writeText(session.syncKey ?? '')}
+            <h4>{st.syncKey}</h4>
+            <div class="card">
+              <div class="row stack">
+                <code class="key" data-testid="settings-key">
+                  {showKey
+                    ? formatSyncKey(session.syncKey)
+                    : '•••• •••• •••• •••• •••• •••• •••• ••••'}
+                </code>
+                <div class="controls">
+                  <button type="button" class="secondary" onclick={() => (showKey = !showKey)}>
+                    {showKey ? st.hide : st.show}
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary"
+                    onclick={() => void navigator.clipboard.writeText(session.syncKey ?? '')}
+                  >
+                    {st.copy}
+                  </button>
+                </div>
+              </div>
+            </div>
+            <dl class="facts">
+              <div>
+                <dt>{st.lastSyncLabel}</dt>
+                <dd>
+                  {session.syncDetails?.lastSync == null
+                    ? st.notSyncedYet
+                    : dateFormat.format(session.syncDetails.lastSync)}
+                </dd>
+              </div>
+              <div>
+                <dt>{st.estimateLabel}</dt>
+                <dd data-testid="estimate">
+                  {st.estimate(byteSize(session.databaseEstimate()))}
+                </dd>
+              </div>
+            </dl>
+
+            <h4>{st.thisDevice}</h4>
+            <div class="card">
+              <form
+                class="row"
+                onsubmit={(e) => {
+                  e.preventDefault();
+                  void session.setDeviceName(deviceDraft);
+                }}
               >
-                {st.copy}
-              </button>
-            </p>
-            <p class="muted">
-              {st.lastSync(
-                session.syncDetails?.lastSync == null
-                  ? null
-                  : dateFormat.format(session.syncDetails.lastSync),
-              )}
-            </p>
-            <p class="muted" data-testid="estimate">
-              {st.estimate(byteSize(session.databaseEstimate()))}
-            </p>
+                <div class="row-text">
+                  <strong>{st.deviceName}</strong>
+                  <span>{st.deviceNameHint}</span>
+                </div>
+                <div class="controls">
+                  <input
+                    class="field"
+                    bind:value={deviceDraft}
+                    aria-label={st.deviceName}
+                    data-testid="device-name-edit"
+                  />
+                  <button type="submit" class="secondary" disabled={deviceDraft.trim() === ''}>
+                    {st.rename}
+                  </button>
+                </div>
+              </form>
+            </div>
 
-            <h3>{st.thisDevice}</h3>
-            <form
-              class="inline"
-              onsubmit={(e) => {
-                e.preventDefault();
-                void session.setDeviceName(deviceDraft);
-              }}
-            >
-              <input
-                bind:value={deviceDraft}
-                aria-label={st.deviceName}
-                data-testid="device-name-edit"
-              />
-              <button type="submit" class="secondary" disabled={deviceDraft.trim() === ''}>
-                {st.rename}
-              </button>
-            </form>
-
-            <h3>{st.checkTitle}</h3>
-            <form
-              class="inline"
-              onsubmit={(e) => {
-                e.preventDefault();
-                void check();
-              }}
-            >
-              <input
-                type="password"
-                autocomplete="current-password"
-                bind:value={checkInput}
-                aria-label={st.passphrase}
-                data-testid="check-passphrase"
-              />
-              <button type="submit" class="secondary">{st.check}</button>
-            </form>
-            {#if checkResult}<p role="status" data-testid="check-result">{checkResult}</p>{/if}
-
-            <h3>{st.repair}</h3>
-            <p class="muted">{st.repairHint}</p>
-            <p>
-              <button
-                type="button"
-                class="secondary"
-                disabled={repairing}
-                onclick={() => void repair()}
-                data-testid="repair"
+            <h4>{st.passphrase}</h4>
+            <div class="card">
+              <form
+                class="row"
+                onsubmit={(e) => {
+                  e.preventDefault();
+                  void check();
+                }}
               >
-                {repairing ? st.working : st.repair}
-              </button>
-            </p>
-            {#if repairStatus}<p role="status" data-testid="repair-status">{repairStatus}</p>{/if}
-
-            <h3>{st.forget}</h3>
-            <p class="muted">{st.forgetHint}</p>
-            <p>
-              <button
-                type="button"
-                class="secondary"
-                onclick={() => void forgetPassphrase(session, session.vault.db)}
-                data-testid="forget"
-              >
-                {st.forget}
-              </button>
-            </p>
-
-            <h3>{st.moveKey}</h3>
-            {#if session.pendingMove}
-              <p role="status" data-testid="move-pending">{moveStatus || st.movePending}</p>
-              <p>
+                <div class="row-text">
+                  <strong>{st.checkTitle}</strong>
+                  <span>{st.checkHint}</span>
+                  {#if checkResult}
+                    <span class="result" role="status" data-testid="check-result">
+                      {checkResult}
+                    </span>
+                  {/if}
+                </div>
+                <div class="controls">
+                  <input
+                    class="field"
+                    type="password"
+                    autocomplete="current-password"
+                    bind:value={checkInput}
+                    aria-label={st.passphrase}
+                    data-testid="check-passphrase"
+                  />
+                  <button type="submit" class="secondary">{st.check}</button>
+                </div>
+              </form>
+              <div class="row">
+                <div class="row-text">
+                  <strong>{st.forget}</strong>
+                  <span>{st.forgetHint}</span>
+                </div>
                 <button
                   type="button"
                   class="secondary"
-                  onclick={() => void finishMove()}
-                  data-testid="move-finish"
+                  onclick={() => void forgetPassphrase(session, session.vault.db)}
+                  data-testid="forget"
                 >
-                  {st.moveFinish}
+                  {st.forgetButton}
                 </button>
-              </p>
-            {:else if moving}
-              <p class="muted">{st.moveKeyHint}</p>
-              <SyncForm
-                mode="move"
-                onSubmit={moveKey}
-                onCancel={() => (moving = false)}
-                progress={moveProgress}
-              />
-            {:else}
-              <p class="muted">{st.moveKeyHint}</p>
-              <p class="muted">{st.moveKeyOldData}</p>
-              <p>
+              </div>
+            </div>
+
+            <h4>{st.toolsTitle}</h4>
+            <div class="card">
+              <div class="row">
+                <div class="row-text">
+                  <strong>{st.repair}</strong>
+                  <span>{st.repairHint}</span>
+                  {#if repairStatus}
+                    <span class="result" role="status" data-testid="repair-status">
+                      {repairStatus}
+                    </span>
+                  {/if}
+                </div>
                 <button
                   type="button"
                   class="secondary"
-                  onclick={() => (moving = true)}
-                  data-testid="move-key"
+                  disabled={repairing}
+                  onclick={() => void repair()}
+                  data-testid="repair"
                 >
-                  {st.moveKey}
+                  {repairing ? st.working : st.repair}
                 </button>
-              </p>
-            {/if}
-
-            <h3>{st.disconnect}</h3>
-            <p class="muted">{st.disconnectHint}</p>
-            <p class="buttons">
-              <button type="button" class="secondary" onclick={disconnect} data-testid="disconnect">
-                {st.disconnect}
-              </button>
-            </p>
+              </div>
+              <div class="row" class:stack={moving && !session.pendingMove}>
+                <div class="row-text">
+                  <strong>{st.moveKey}</strong>
+                  {#if session.pendingMove}
+                    <span class="result" role="status" data-testid="move-pending">
+                      {moveStatus || st.movePending}
+                    </span>
+                  {:else}
+                    <span>{st.moveKeyHint}</span>
+                    {#if !moving}<span>{st.moveKeyOldData}</span>{/if}
+                  {/if}
+                </div>
+                {#if session.pendingMove}
+                  <button
+                    type="button"
+                    class="secondary"
+                    onclick={() => void finishMove()}
+                    data-testid="move-finish"
+                  >
+                    {st.moveFinish}
+                  </button>
+                {:else if moving}
+                  <SyncForm
+                    mode="move"
+                    onSubmit={moveKey}
+                    onCancel={() => (moving = false)}
+                    progress={moveProgress}
+                  />
+                {:else}
+                  <button
+                    type="button"
+                    class="secondary"
+                    onclick={() => (moving = true)}
+                    data-testid="move-key"
+                  >
+                    {st.moveKey}
+                  </button>
+                {/if}
+              </div>
+            </div>
+            {@render disconnectCard()}
           {/if}
         {:else if session.settingsSection === 'about'}
           <AboutSection {session} />
         {:else if session.settingsSection === 'files'}
-          <label class="row">
-            <input
-              type="checkbox"
-              checked={session.settings.showAllFiles}
-              onchange={(e) => session.changeSettings({ showAllFiles: e.currentTarget.checked })}
-              data-testid="show-all-files"
-            />
-            <span>
-              {t.showAllFiles}
-              <small>{t.showAllFilesHint}</small>
-            </span>
-          </label>
-          <h3>{t.pastedTitle}</h3>
-          {#each [['note-folder', t.pastedNoteFolder], ['attachments', t.pastedAttachments]] as const as [value, label] (value)}
+          <h4>{t.treeTitle}</h4>
+          <div class="card">
             <label class="row">
               <input
-                type="radio"
-                name="pasted-images-to"
-                checked={session.settings.pastedImagesTo === value}
-                onchange={() => session.changeSettings({ pastedImagesTo: value })}
-                data-testid={`pasted-${value}`}
+                type="checkbox"
+                checked={session.settings.showAllFiles}
+                onchange={(e) => session.changeSettings({ showAllFiles: e.currentTarget.checked })}
+                data-testid="show-all-files"
               />
-              <span>{label}</span>
+              <span class="row-text">
+                <strong>{t.showAllFiles}</strong>
+                <span>{t.showAllFilesHint}</span>
+              </span>
             </label>
-          {/each}
-          <h3>{t.trashSection}</h3>
-          <label class="row">
-            <input
-              type="checkbox"
-              checked={session.settings.confirmDeleteForever}
-              onchange={(e) =>
-                session.changeSettings({ confirmDeleteForever: e.currentTarget.checked })}
-              data-testid="confirm-delete"
-            />
-            <span>
-              {t.confirmDelete}
-              <small>{t.confirmDeleteHint}</small>
-            </span>
-          </label>
-          <div class="row days">
-            <span>{t.trashTitle}</span>
-            <input
-              type="number"
-              min={RANGES.trashDays[0]}
-              max={RANGES.trashDays[1]}
-              step="1"
-              value={session.settings.trashDays}
-              aria-label={t.trashTitle}
-              onchange={(e) => commitDays(e.currentTarget, 'trashDays', RANGES.trashDays)}
-              data-testid="trash-days"
-            />
-            <span>{t.days}</span>
           </div>
-          <p class="muted">{t.trashHint(RANGES.trashDays[0], RANGES.trashDays[1])}</p>
+
+          <h4>{t.pastedTitle}</h4>
+          <div class="card" role="radiogroup" aria-label={t.pastedTitle}>
+            {#each [['note-folder', t.pastedNoteFolder, t.pastedNoteFolderHint], ['attachments', t.pastedAttachments, t.pastedAttachmentsHint]] as const as [value, label, hint] (value)}
+              <label class="row">
+                <input
+                  type="radio"
+                  name="pasted-images-to"
+                  checked={session.settings.pastedImagesTo === value}
+                  onchange={() => session.changeSettings({ pastedImagesTo: value })}
+                  data-testid={`pasted-${value}`}
+                />
+                <span class="row-text">
+                  <strong>{label}</strong>
+                  <span>{hint}</span>
+                </span>
+              </label>
+            {/each}
+          </div>
+
+          <h4>{t.trashSection}</h4>
+          <div class="card">
+            <div class="row">
+              <div class="row-text">
+                <strong>{t.trashTitle}</strong>
+                <span>{t.trashHint(RANGES.trashDays[0], RANGES.trashDays[1])}</span>
+              </div>
+              <div class="controls">
+                <input
+                  class="field days"
+                  type="number"
+                  min={RANGES.trashDays[0]}
+                  max={RANGES.trashDays[1]}
+                  step="1"
+                  value={session.settings.trashDays}
+                  aria-label={t.trashTitle}
+                  onchange={(e) => commitDays(e.currentTarget, 'trashDays', RANGES.trashDays)}
+                  data-testid="trash-days"
+                />
+                <span>{t.days}</span>
+              </div>
+            </div>
+            <label class="row">
+              <input
+                type="checkbox"
+                checked={session.settings.confirmDeleteForever}
+                onchange={(e) =>
+                  session.changeSettings({ confirmDeleteForever: e.currentTarget.checked })}
+                data-testid="confirm-delete"
+              />
+              <span class="row-text">
+                <strong>{t.confirmDelete}</strong>
+                <span>{t.confirmDeleteHint}</span>
+              </span>
+            </label>
+          </div>
         {:else if session.settingsSection === 'appearance'}
-          <h3>{t.themeTitle}</h3>
+          <h4>{t.themeTitle}</h4>
           <div class="themes" role="radiogroup" aria-label={t.themeTitle}>
             {#each themeIds as id (id)}
               {@const theme = THEMES[id]}
@@ -606,18 +738,23 @@
                     abc
                   </span>
                 </span>
-                <span>{t.themes[id]}</span>
+                <span class="theme-name">{t.themes[id]}</span>
               </label>
             {/each}
           </div>
 
-          <h3>{t.fontTitle}</h3>
-          <p class="muted">{t.fontHint}</p>
-          {#if unknownFont}<p class="muted" data-testid="unknown-font">{t.unknownFont}</p>{/if}
-          <div class="fonts" role="radiogroup" aria-label={t.fontTitle}>
+          <h4>{t.fontTitle}</h4>
+          <p class="group-hint">{t.fontHint}</p>
+          {#if unknownFont}
+            <div class="status warn" data-testid="unknown-font">
+              <span class="status-icon"><Icon name="circle-alert" size={22} /></span>
+              <div><span>{t.unknownFont}</span></div>
+            </div>
+          {/if}
+          <div class="card fonts" role="radiogroup" aria-label={t.fontTitle}>
             {#each NOTE_FONT_IDS as id (id)}
               {@const font = FONTS[id]}
-              <label class="row font">
+              <label class="row" class:chosen={session.settings.noteFont === id}>
                 <input
                   type="radio"
                   name="note-font"
@@ -625,215 +762,240 @@
                   onchange={() => session.changeSettings({ noteFont: id })}
                   data-testid={`font-${id}`}
                 />
-                <span style:font-family={font.stack}>
-                  <span class="font-name">{font.label}</span>
-                  <span class="sample">{t.fontSample}</span>
+                <span class="row-text" style:font-family={font.stack}>
+                  <strong class="font-name">{font.label}</strong>
+                  <span>{t.fontSample}</span>
                 </span>
               </label>
             {/each}
           </div>
 
-          <h3>{t.fontSize}</h3>
-          <div class="slider">
-            <input
-              type="range"
-              min={RANGES.fontSize[0]}
-              max={RANGES.fontSize[1]}
-              step="1"
-              value={session.settings.fontSize}
-              aria-label={t.fontSize}
-              oninput={(e) => session.changeSettings({ fontSize: e.currentTarget.valueAsNumber })}
-              data-testid="font-size"
-            />
-            <output data-testid="font-size-value">{t.px(session.settings.fontSize)}</output>
-          </div>
-          <p class="muted">{t.fontSizeHint}</p>
-
-          <h3>{t.lineHeight}</h3>
-          <div class="slider">
-            <input
-              type="range"
-              min={RANGES.lineHeight[0]}
-              max={RANGES.lineHeight[1]}
-              step="0.1"
-              value={session.settings.lineHeight}
-              aria-label={t.lineHeight}
-              oninput={(e) =>
-                session.changeSettings({
-                  lineHeight: Math.round(e.currentTarget.valueAsNumber * 10) / 10,
-                })}
-              data-testid="line-height"
-            />
-            <output data-testid="line-height-value">
-              {session.settings.lineHeight.toFixed(1)}
-            </output>
-          </div>
-
-          <label class="row spaced">
-            <input
-              type="checkbox"
-              checked={session.settings.readableLineWidth}
-              onchange={(e) =>
-                session.changeSettings({ readableLineWidth: e.currentTarget.checked })}
-              data-testid="readable-width"
-            />
-            <span>
-              {t.readableWidth}
-              <small>{t.readableWidthHint(READABLE_WIDTH_PX)}</small>
-            </span>
-          </label>
-          <label class="row spaced">
-            <input
-              type="checkbox"
-              checked={session.settings.weekChip}
-              onchange={(e) => session.changeSettings({ weekChip: e.currentTarget.checked })}
-              data-testid="week-chip-setting"
-            />
-            <span>
-              {t.weekChip}
-              <small>{t.weekChipHint}</small>
-            </span>
-          </label>
-        {:else if session.settingsSection === 'editor'}
-          <h3>{t.newTabTitle}</h3>
-          {#each [['preview', t.newTabPreview], ['source', t.newTabSource]] as const as [value, label] (value)}
+          <h4>{t.textTitle}</h4>
+          <div class="card">
+            <div class="row">
+              <div class="row-text">
+                <strong>{t.fontSize}</strong>
+                <span>{t.fontSizeHint}</span>
+              </div>
+              <div class="controls slider">
+                <input
+                  type="range"
+                  min={RANGES.fontSize[0]}
+                  max={RANGES.fontSize[1]}
+                  step="1"
+                  value={session.settings.fontSize}
+                  aria-label={t.fontSize}
+                  oninput={(e) =>
+                    session.changeSettings({ fontSize: e.currentTarget.valueAsNumber })}
+                  data-testid="font-size"
+                />
+                <output data-testid="font-size-value">{t.px(session.settings.fontSize)}</output>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <strong>{t.lineHeight}</strong>
+                <span>{t.lineHeightHint}</span>
+              </div>
+              <div class="controls slider">
+                <input
+                  type="range"
+                  min={RANGES.lineHeight[0]}
+                  max={RANGES.lineHeight[1]}
+                  step="0.1"
+                  value={session.settings.lineHeight}
+                  aria-label={t.lineHeight}
+                  oninput={(e) =>
+                    session.changeSettings({
+                      lineHeight: Math.round(e.currentTarget.valueAsNumber * 10) / 10,
+                    })}
+                  data-testid="line-height"
+                />
+                <output data-testid="line-height-value">
+                  {session.settings.lineHeight.toFixed(1)}
+                </output>
+              </div>
+            </div>
             <label class="row">
               <input
-                type="radio"
-                name="new-tab-mode"
-                checked={session.settings.newTabMode === value}
-                onchange={() => session.changeSettings({ newTabMode: value })}
-                data-testid={`new-tab-${value}`}
-              />
-              <span>{label}</span>
-            </label>
-          {/each}
-          <label class="row spaced">
-            <input
-              type="checkbox"
-              checked={session.settings.alwaysOpenInNewTab}
-              onchange={(e) =>
-                session.changeSettings({ alwaysOpenInNewTab: e.currentTarget.checked })}
-              data-testid="always-new-tab"
-            />
-            <span>
-              {t.alwaysNewTab}
-              <small>{t.alwaysNewTabHint}</small>
-            </span>
-          </label>
-          <label class="row spaced">
-            <input
-              type="checkbox"
-              checked={session.settings.strikeCheckedItems}
-              onchange={(e) =>
-                session.changeSettings({ strikeCheckedItems: e.currentTarget.checked })}
-              data-testid="strike-checked"
-            />
-            <span>
-              {t.strikeChecked}
-              <small>{t.strikeCheckedHint}</small>
-            </span>
-          </label>
-          <label class="row spaced">
-            <input
-              type="checkbox"
-              checked={session.settings.showNoteTitle}
-              onchange={(e) => session.changeSettings({ showNoteTitle: e.currentTarget.checked })}
-              data-testid="show-note-title"
-            />
-            <span>
-              {t.showNoteTitle}
-              <small>{t.showNoteTitleHint}</small>
-            </span>
-          </label>
-        {:else}
-          <h3>{t.exportTitle}</h3>
-          <p class="warning">{t.exportWarning}</p>
-          <label class="row">
-            <input type="checkbox" bind:checked={includeTrash} />
-            <span>{t.includeTrash}</span>
-          </label>
-          <p>
-            <button
-              type="button"
-              class="primary"
-              disabled={session.transferBusy}
-              onclick={() => void session.exportZip('', includeTrash)}
-              data-testid="export-vault"
-            >
-              {session.transferBusy ? t.busy : t.exportVault}
-            </button>
-          </p>
-          <p class="muted" data-testid="last-export">
-            {t.lastExport(
-              session.lastExport === null ? null : dateFormat.format(session.lastExport),
-            )}
-          </p>
-
-          <h3>{t.reminderTitle}</h3>
-          <div class="row days">
-            <input
-              type="number"
-              min="1"
-              max={RANGES.exportReminderDays[1]}
-              step="1"
-              value={session.settings.exportReminderDays === 0
-                ? DEFAULT_REMINDER_DAYS
-                : session.settings.exportReminderDays}
-              disabled={session.settings.exportReminderDays === 0}
-              aria-label={t.reminderTitle}
-              onchange={(e) =>
-                commitDays(e.currentTarget, 'exportReminderDays', [
-                  1,
-                  RANGES.exportReminderDays[1],
-                ])}
-              data-testid="reminder-days"
-            />
-            <span>{t.days}</span>
-            <label class="never">
-              <input
                 type="checkbox"
-                checked={session.settings.exportReminderDays === 0}
+                checked={session.settings.readableLineWidth}
                 onchange={(e) =>
-                  session.changeSettings({
-                    exportReminderDays: e.currentTarget.checked ? 0 : DEFAULT_REMINDER_DAYS,
-                  })}
-                data-testid="reminder-never"
+                  session.changeSettings({ readableLineWidth: e.currentTarget.checked })}
+                data-testid="readable-width"
               />
-              {t.reminderNever}
+              <span class="row-text">
+                <strong>{t.readableWidth}</strong>
+                <span>{t.readableWidthHint(READABLE_WIDTH_PX)}</span>
+              </span>
             </label>
           </div>
-          <p class="muted">{t.reminderHint(1, RANGES.exportReminderDays[1])}</p>
 
-          <h3>{t.importTitle}</h3>
-          <p class="muted">{t.importHint}</p>
-          <label class="row">
-            <span>{t.importTarget}</span>
-            <select bind:value={session.importTarget} data-testid="import-target">
-              <option value="">{t.topLevel}</option>
-              {#each folders as folder (folder.id)}
-                <option value={folder.id}>{folder.path}</option>
-              {/each}
-            </select>
-          </label>
-          <p class="buttons">
-            <button
-              type="button"
-              class="secondary"
-              disabled={session.transferBusy}
-              onclick={() => filesInput?.click()}
-            >
-              {t.chooseFiles}
-            </button>
-            <button
-              type="button"
-              class="secondary"
-              disabled={session.transferBusy}
-              onclick={() => folderInput?.click()}
-            >
-              {t.chooseFolder}
-            </button>
+          <h4>{t.statusBarTitle}</h4>
+          <div class="card">
+            <label class="row">
+              <input
+                type="checkbox"
+                checked={session.settings.weekChip}
+                onchange={(e) => session.changeSettings({ weekChip: e.currentTarget.checked })}
+                data-testid="week-chip-setting"
+              />
+              <span class="row-text">
+                <strong>{t.weekChip}</strong>
+                <span>{t.weekChipHint}</span>
+              </span>
+            </label>
+          </div>
+        {:else if session.settingsSection === 'editor'}
+          <h4>{t.newTabTitle}</h4>
+          <div class="card" role="radiogroup" aria-label={t.newTabTitle}>
+            {#each [['preview', t.newTabPreview, t.newTabPreviewHint], ['source', t.newTabSource, t.newTabSourceHint]] as const as [value, label, hint] (value)}
+              <label class="row">
+                <input
+                  type="radio"
+                  name="new-tab-mode"
+                  checked={session.settings.newTabMode === value}
+                  onchange={() => session.changeSettings({ newTabMode: value })}
+                  data-testid={`new-tab-${value}`}
+                />
+                <span class="row-text">
+                  <strong>{label}</strong>
+                  <span>{hint}</span>
+                </span>
+              </label>
+            {/each}
+          </div>
+
+          <h4>{t.notesTitle}</h4>
+          <div class="card">
+            {#each [['alwaysOpenInNewTab', t.alwaysNewTab, t.alwaysNewTabHint, 'always-new-tab'], ['strikeCheckedItems', t.strikeChecked, t.strikeCheckedHint, 'strike-checked'], ['showNoteTitle', t.showNoteTitle, t.showNoteTitleHint, 'show-note-title']] as const as [key, label, hint, testid] (key)}
+              <label class="row">
+                <input
+                  type="checkbox"
+                  checked={session.settings[key]}
+                  onchange={(e) => session.changeSettings({ [key]: e.currentTarget.checked })}
+                  data-testid={testid}
+                />
+                <span class="row-text">
+                  <strong>{label}</strong>
+                  <span>{hint}</span>
+                </span>
+              </label>
+            {/each}
+          </div>
+        {:else}
+          <h4>{t.exportTitle}</h4>
+          <p class="warn-box">
+            <Icon name="circle-alert" size={18} /><span>{t.exportWarning}</span>
           </p>
+          <div class="card">
+            <div class="row">
+              <div class="row-text">
+                <strong>{t.exportVault}</strong>
+                <span data-testid="last-export">
+                  {t.lastExport(
+                    session.lastExport === null ? null : dateFormat.format(session.lastExport),
+                  )}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="primary"
+                disabled={session.transferBusy}
+                onclick={() => void session.exportZip('', includeTrash)}
+                data-testid="export-vault"
+              >
+                {session.transferBusy ? t.busy : t.exportVault}
+              </button>
+            </div>
+            <label class="row">
+              <input type="checkbox" bind:checked={includeTrash} />
+              <span class="row-text">
+                <strong>{t.includeTrash}</strong>
+                <span>{t.includeTrashHint}</span>
+              </span>
+            </label>
+            <div class="row">
+              <div class="row-text">
+                <strong>{t.reminderTitle}</strong>
+                <span>{t.reminderHint(1, RANGES.exportReminderDays[1])}</span>
+              </div>
+              <div class="controls">
+                <input
+                  class="field days"
+                  type="number"
+                  min="1"
+                  max={RANGES.exportReminderDays[1]}
+                  step="1"
+                  value={session.settings.exportReminderDays === 0
+                    ? DEFAULT_REMINDER_DAYS
+                    : session.settings.exportReminderDays}
+                  disabled={session.settings.exportReminderDays === 0}
+                  aria-label={t.reminderTitle}
+                  onchange={(e) =>
+                    commitDays(e.currentTarget, 'exportReminderDays', [
+                      1,
+                      RANGES.exportReminderDays[1],
+                    ])}
+                  data-testid="reminder-days"
+                />
+                <span>{t.days}</span>
+                <label class="never">
+                  <input
+                    type="checkbox"
+                    checked={session.settings.exportReminderDays === 0}
+                    onchange={(e) =>
+                      session.changeSettings({
+                        exportReminderDays: e.currentTarget.checked ? 0 : DEFAULT_REMINDER_DAYS,
+                      })}
+                    data-testid="reminder-never"
+                  />
+                  {t.reminderNever}
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <h4>{t.importTitle}</h4>
+          <p class="group-hint">{t.importHint}</p>
+          <div class="card">
+            <div class="row">
+              <div class="row-text">
+                <strong>{t.importTarget}</strong>
+                <span>{t.importTargetHint}</span>
+              </div>
+              <select bind:value={session.importTarget} data-testid="import-target">
+                <option value="">{t.topLevel}</option>
+                {#each folders as folder (folder.id)}
+                  <option value={folder.id}>{folder.path}</option>
+                {/each}
+              </select>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <strong>{t.importWhat}</strong>
+                <span>{t.importWhatHint}</span>
+              </div>
+              <div class="controls column">
+                <button
+                  type="button"
+                  class="secondary"
+                  disabled={session.transferBusy}
+                  onclick={() => filesInput?.click()}
+                >
+                  {t.chooseFiles}
+                </button>
+                <button
+                  type="button"
+                  class="secondary"
+                  disabled={session.transferBusy}
+                  onclick={() => folderInput?.click()}
+                >
+                  {t.chooseFolder}
+                </button>
+              </div>
+            </div>
+          </div>
           <input
             bind:this={filesInput}
             type="file"
@@ -851,18 +1013,24 @@
             onchange={(e) => void pickedFolder(e.currentTarget.files)}
             data-testid="import-folder"
           />
-          <h3>{t.removeTitle}</h3>
-          <p class="warning">{t.removeWarning}</p>
-          <p>
-            <button
-              type="button"
-              class="secondary"
-              onclick={removeEverything}
-              data-testid="remove-all"
-            >
-              {t.remove}
-            </button>
-          </p>
+
+          <h4>{t.dangerTitle}</h4>
+          <div class="card danger">
+            <div class="row">
+              <div class="row-text">
+                <strong>{t.removeTitle}</strong>
+                <span>{t.removeWarning}</span>
+              </div>
+              <button
+                type="button"
+                class="secondary danger"
+                onclick={removeEverything}
+                data-testid="remove-all"
+              >
+                {t.removeButton}
+              </button>
+            </div>
+          </div>
         {/if}
       </section>
     </div>
@@ -875,23 +1043,9 @@
 </dialog>
 
 <style>
-  /* Fields in the Sync section look like the sync form's (SyncForm.svelte). */
-  .inline {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .inline input {
-    width: 16rem;
-    padding: 6px 8px;
-    border: 1.5px solid var(--text-muted);
-    border-radius: 4px;
-    background: var(--paper);
-    color: var(--text);
-    font: inherit;
-  }
+  /* The parts every section shares (cards, rows, status cards, tips) are in settings.css. */
   dialog {
-    width: min(720px, 92vw);
+    width: min(760px, 92vw);
     padding: 0;
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -906,7 +1060,7 @@
   /* One height for every section, so the dialog does not jump when the section changes. */
   .layout {
     display: flex;
-    height: min(72vh, 620px);
+    height: min(76vh, 660px);
   }
   nav {
     display: flex;
@@ -940,78 +1094,57 @@
     box-shadow: inset 3px 0 0 var(--accent);
     font-weight: 600;
   }
+  section {
+    flex: 1;
+    padding: 20px 24px 24px;
+    overflow-y: auto;
+  }
+  /* Text fields, number fields and lists: the sync form's look (SyncForm.svelte). */
+  .field,
+  select {
+    padding: 5px 8px;
+    border: 1.5px solid var(--text-muted);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--text);
+    font: inherit;
+  }
+  .field {
+    width: 11rem;
+  }
+  .field.days {
+    width: 5rem;
+  }
+  select {
+    max-width: 16rem;
+  }
   .key {
     display: block;
     padding: 8px 10px;
     border-radius: 6px;
     background: var(--panel);
     font-family: var(--font-mono);
+    font-size: 15px;
+    letter-spacing: 0.02em;
     white-space: nowrap;
     overflow-x: auto;
-  }
-  section {
-    flex: 1;
-    padding: 16px 20px;
-    overflow-y: auto;
-  }
-  h3 {
-    margin: 4px 0 6px;
-    font-size: 14px;
-    color: var(--heading);
-  }
-  h3:not(:first-child) {
-    margin-top: 20px;
-  }
-  .row {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 6px 0;
-  }
-  .row small {
-    display: block;
-    color: var(--text-muted);
-  }
-  .warning {
-    padding: 8px 10px;
-    border-left: 4px solid var(--accent);
-    background: var(--panel);
-  }
-  .muted {
-    color: var(--text-muted);
-  }
-  .buttons {
-    display: flex;
-    gap: 8px;
-  }
-  select {
-    padding: 3px 6px;
-    border: 1.5px solid var(--text-muted);
-    border-radius: 4px;
-    background: var(--paper);
-    color: var(--text);
-    font: inherit;
-  }
-  .row.spaced {
-    margin-top: 16px;
-  }
-  .days input[type='number'] {
-    width: 5rem;
-    padding: 3px 6px;
-    border: 1.5px solid var(--text-muted);
-    border-radius: 4px;
-    background: var(--paper);
-    color: var(--text);
-    font: inherit;
-  }
-  .days {
-    align-items: center;
   }
   .never {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-left: 12px;
+    margin-left: 8px;
+  }
+  .slider input {
+    width: 10rem;
+  }
+  .slider output {
+    min-width: 3.5rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  dd[data-testid='estimate'] {
+    font-weight: 400;
   }
   /* Theme choices: a small picture of each theme in its own colours, from themes.ts. */
   .themes {
@@ -1026,9 +1159,13 @@
     padding: 8px;
     border: 1px solid var(--border);
     border-radius: 8px;
+    cursor: pointer;
   }
   .theme.chosen {
     box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .theme-name {
+    font-weight: 600;
   }
   .theme input {
     position: absolute;
@@ -1073,31 +1210,13 @@
     padding: 0 4px;
     font-size: 13px;
   }
-  .fonts {
-    display: flex;
-    flex-direction: column;
-  }
-  .font span {
-    display: block;
+  /* The chosen font's row, marked as the chosen theme is. */
+  .fonts .chosen {
+    background: var(--sidebar);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
   .font-name {
     font-size: 15px;
-  }
-  .sample {
-    color: var(--text-muted);
-    font-size: 13px;
-  }
-  .slider {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .slider input {
-    width: 16rem;
-  }
-  .slider output {
-    min-width: 3.5rem;
-    font-variant-numeric: tabular-nums;
   }
   footer {
     display: flex;

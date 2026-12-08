@@ -1,0 +1,239 @@
+/*
+ * The look of every section of the Settings dialog (PLAN 4.13; Felipe, M11 gate: "the same style
+ * as About"). Scoped to `.settings-page`, the dialog's scrolling section, and shared by
+ * `SettingsDialog.svelte` and `AboutSection.svelte`.
+ *
+ * The parts, from the top of a page: a heading with one line on what the section holds
+ * (`.page-head`); group titles in small capitals (`h4`), with an optional line under them
+ * (`.group-hint`); cards (`.card`) holding rows (`.row`), each with its text at the left (`.row-text`:
+ * a bold name and a muted hint) and its control at the right (`.controls`), or a tick box at the
+ * left; status cards (`.status`, `.ok`, `.warn`); tips (`.tip`, the callouts' note colours);
+ * warnings (`.warn-box`, the callouts' warning colours); a card for what cannot be undone
+ * (`.card.danger`); and facts as label and value rows (`.facts`). Every colour is a theme variable.
+ */
+
+.settings-page .page-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-page .page-head h3 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 22px;
+  line-height: 1.2;
+}
+.settings-page .page-head p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+
+/* Group titles: small capitals, as the sidebar's NOTES. */
+.settings-page h4 {
+  margin: 26px 0 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.settings-page .group-hint {
+  margin: -4px 0 10px;
+  color: var(--text-muted);
+}
+
+/* Cards of rows: what a row does at the left, its control at the right. */
+.settings-page .card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.settings-page .card + .card,
+.settings-page .card + .tip,
+.settings-page .warn-box + .card,
+.settings-page .status + .card,
+.settings-page .status + .facts {
+  margin-top: 10px;
+}
+.settings-page .card.spaced {
+  margin-top: 18px;
+}
+.settings-page .row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px;
+}
+.settings-page .card > .row + .row {
+  border-top: 1px solid var(--border);
+}
+/* A row whose content is laid out below its text (a form, a key). */
+.settings-page .row.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+/* A tick box or a radio button at the left of its text; the whole row is its label. */
+.settings-page label.row {
+  cursor: pointer;
+  align-items: flex-start;
+  gap: 10px;
+}
+.settings-page label.row > input {
+  flex: none;
+  margin: 3px 0 0;
+}
+.settings-page .row-text {
+  flex: 1;
+  min-width: 0;
+}
+.settings-page .row-text strong {
+  display: block;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+.settings-page .row-text > span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+.settings-page .row-text .result {
+  color: var(--text);
+  font-weight: 600;
+}
+.settings-page .row-text .problem {
+  color: var(--danger);
+}
+.settings-page .controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.settings-page .controls.column {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* A state: its icon, a bold line saying it, and what it means. */
+.settings-page .status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--sidebar);
+}
+.settings-page .status.ok {
+  border-left-color: var(--check);
+}
+.settings-page .status.warn {
+  border-color: var(--callout-warning-bar);
+  background: var(--callout-warning-bg);
+}
+.settings-page .status-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+}
+.settings-page .ok .status-icon {
+  color: var(--check);
+}
+.settings-page .warn .status-icon {
+  color: var(--callout-warning-title);
+}
+.settings-page .status strong {
+  display: block;
+  color: var(--heading);
+  font-size: 14px;
+}
+.settings-page .status span:not(.status-icon) {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+
+/* Tips: the callouts' note colours (PLAN 4.17). */
+.settings-page .tip {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--callout-note-bar);
+  border-radius: 6px;
+  background: var(--callout-note-bg);
+}
+.settings-page .tip-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--callout-note-title);
+  font-weight: 600;
+}
+.settings-page .tip-title svg {
+  flex: none;
+  margin-top: 1px;
+}
+.settings-page .tip ul {
+  margin: 6px 0 0;
+  padding-left: 22px;
+}
+.settings-page .tip li + li {
+  margin-top: 4px;
+}
+
+/* Warnings: the callouts' warning colours. */
+.settings-page .warn-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--callout-warning-bar);
+  border-radius: 6px;
+  background: var(--callout-warning-bg);
+}
+.settings-page .warn-box svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--callout-warning-title);
+}
+
+/* What cannot be undone: a red edge and a red button. */
+.settings-page .card.danger {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  border-left: 4px solid var(--danger);
+}
+.settings-page button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Facts: a label column and a value column, one fact per row. */
+.settings-page .facts {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+}
+.settings-page .facts div {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 12px;
+}
+.settings-page .facts dt {
+  color: var(--text-muted);
+}
+.settings-page .facts dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.settings-page .facts code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+}

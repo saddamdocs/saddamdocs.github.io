@@ -160,21 +160,23 @@
     <div><strong>{at.installed}</strong></div>
   </div>
 {:else}
-  <div class="action single">
-    <div class="action-text">
-      <strong>{at.notInstalled}</strong>
-      <span>{at.installHint}</span>
+  <div class="card">
+    <div class="row">
+      <div class="row-text">
+        <strong>{at.notInstalled}</strong>
+        <span>{at.installHint}</span>
+      </div>
+      {#if install.available}
+        <button
+          type="button"
+          class="primary"
+          onclick={() => void installApp()}
+          data-testid="install-app"
+        >
+          {at.installButton}
+        </button>
+      {/if}
     </div>
-    {#if install.available}
-      <button
-        type="button"
-        class="primary"
-        onclick={() => void installApp()}
-        data-testid="install-app"
-      >
-        {at.installButton}
-      </button>
-    {/if}
   </div>
   {#if !install.available}
     <aside class="tip" data-testid="install-menu">
@@ -185,9 +187,9 @@
 {/if}
 
 <h4>{at.toolsTitle}</h4>
-<div class="tools">
-  <div class="action">
-    <div class="action-text">
+<div class="card tools">
+  <div class="row">
+    <div class="row-text">
       <strong>{at.guidesTitle}</strong>
       <span>{at.guidesHint}</span>
     </div>
@@ -200,8 +202,8 @@
       {at.guidesButton}
     </button>
   </div>
-  <div class="action">
-    <div class="action-text">
+  <div class="row">
+    <div class="row-text">
       <strong>{at.resetTitle}</strong>
       <span>{at.resetHint}</span>
       {#if !online}<span class="offline">{at.resetOffline}</span>{/if}
@@ -218,12 +220,14 @@
       {at.resetButton}
     </button>
   </div>
-  <div class="action">
-    <div class="action-text">
+  <div class="row">
+    <div class="row-text">
       <strong>{at.diagnosticsTitle}</strong>
       <span>{at.diagnosticsHint}</span>
       {#if diagnosticsStatus}
-        <span class="done" role="status" data-testid="diagnostics-status">{diagnosticsStatus}</span>
+        <span class="result" role="status" data-testid="diagnostics-status">
+          {diagnosticsStatus}
+        </span>
       {/if}
     </div>
     <button
@@ -243,7 +247,7 @@
 </p>
 
 <style>
-  /* The logo and name: the page's one large element. */
+  /* Cards, rows, status cards, tips and facts are in settings.css, shared with every section. */
   .hero {
     display: flex;
     align-items: center;
@@ -280,150 +284,13 @@
     background: var(--callout-warning-bg);
     color: var(--callout-warning-title);
   }
-  /* Facts: a label column and a value column, one fact per row. */
-  .facts {
-    display: grid;
-    gap: 6px;
-    margin: 14px 0 0;
-  }
-  .facts div {
-    display: grid;
-    grid-template-columns: 11rem 1fr;
-    gap: 12px;
-  }
-  dt {
-    color: var(--text-muted);
-  }
-  dd {
-    margin: 0;
-    color: var(--text);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  code {
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: var(--panel);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 400;
-  }
-  /* Section titles: small capitals over the groups, as the sidebar's NOTES. */
-  h4 {
-    margin: 26px 0 10px;
-    color: var(--text-muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  /* A state: its icon, a bold line saying it, and what it means. */
-  .status {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-left-width: 4px;
-    border-radius: 6px;
-    background: var(--sidebar);
-  }
-  .status.ok {
-    border-color: var(--border);
-    border-left-color: var(--check);
-  }
-  .status.warn {
-    border-color: var(--callout-warning-bar);
-    background: var(--callout-warning-bg);
-  }
-  .status-icon {
-    display: inline-flex;
-    flex: none;
-    color: var(--text-muted);
-  }
-  .ok .status-icon {
-    color: var(--check);
-  }
-  .warn .status-icon {
-    color: var(--callout-warning-title);
-  }
-  .status strong,
-  .action-text strong {
-    display: block;
-    color: var(--heading);
-    font-size: 14px;
-  }
-  .status span,
-  .action-text span {
-    display: block;
-    margin-top: 2px;
-    color: var(--text-muted);
-  }
-  /* Tips: the callouts' note colours (PLAN 4.17). */
-  .tip {
-    margin-top: 12px;
-    padding: 10px 12px;
-    border-left: 4px solid var(--callout-note-bar);
-    border-radius: 6px;
-    background: var(--callout-note-bg);
-  }
-  .tip-title {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin: 0;
-    color: var(--callout-note-title);
-    font-weight: 600;
-  }
-  .tip-title :global(svg) {
-    flex: none;
-    margin-top: 1px;
-  }
-  .tip ul {
-    margin: 6px 0 0;
-    padding-left: 22px;
-  }
-  .tip li + li {
-    margin-top: 4px;
-  }
-  /* Actions: what it does at the left, its button at the right. */
-  .tools {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-  }
-  .action {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 10px 12px;
-  }
-  .tools .action + .action {
-    border-top: 1px solid var(--border);
-  }
-  .action.single {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-  }
-  .action-text {
-    flex: 1;
-    min-width: 0;
-  }
-  .action button {
-    flex: none;
-  }
   /* The tools' buttons share one width, so they line up. */
-  .tools .action button {
+  .tools button {
+    flex: none;
     min-width: 11.5rem;
   }
-  .action-text .offline {
+  .row-text .offline {
     color: var(--accent-text);
-  }
-  .action-text .problem {
-    color: var(--danger);
-  }
-  .action-text .done {
-    color: var(--text);
-    font-weight: 600;
   }
   .note {
     margin: 8px 0 0;
