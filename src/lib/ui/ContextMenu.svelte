@@ -9,12 +9,17 @@
   shows ✓ (at the left in a menu without icons, such as "All tabs", where it also takes the focus
   when the menu opens; at the right otherwise, as Paragraph ▸ marks the line's type).
 
+  One entry per menu is highlighted: the one under the pointer, or the one the keys moved to; the
+  entry whose submenu is open stays highlighted while the pointer is in that submenu. A menu opened
+  with the keys (Shift+F10, the Menu key) starts on its first entry; one opened with the mouse
+  starts with none, its keys still working (M11 gate).
+
   Keys: Up and Down move (wrapping), Home and End go to the ends, Right or Enter opens a submenu,
   Left or Escape closes it, Enter runs, Escape closes the menu, Tab closes it. The mouse: moving
-  onto an entry focuses it and opens its submenu after a short pause (`MENU_SUBMENU_DELAY_MS`), so
-  a pointer on its way to the submenu can cross other entries. A menu that appears under a resting
-  pointer leaves the focus where the keys put it. It closes on a press outside, on scrolling anywhere, and
-  when the window loses focus.
+  onto an entry highlights and focuses it at once, and opens its submenu after a short pause
+  (`MENU_SUBMENU_DELAY_MS`), so a pointer on its way to the submenu can cross other entries. A menu
+  that appears under a resting pointer leaves the focus where the keys put it. It closes on a press
+  outside, on scrolling anywhere, and when the window loses focus.
 
   Talks to: `Icon.svelte`, `menu.ts` (the entries' type), `config.ts`; the parent passes the
   entries and closes it.
@@ -27,6 +32,8 @@
 
   /** Where the pointer last was, and whether its last move event moved it. */
   const pointer = { x: Number.NaN, y: Number.NaN, moved: false };
+  /** Whether the last key or press before a menu opened was a key: it then starts on an entry. */
+  const input = { keys: false };
   // Chromium sends pointer events when a menu appears under a resting pointer; only a real move
   // may take the keyboard's focus or open a submenu. Recorded before any element sees the event.
   if (typeof window !== 'undefined') {
@@ -39,6 +46,11 @@
       },
       { capture: true, passive: true },
     );
+    window.addEventListener('keydown', () => (input.keys = true), { capture: true, passive: true });
+    window.addEventListener('pointerdown', () => (input.keys = false), {
+      capture: true,
+      passive: true,
+    });
   }
 </script>
 
@@ -73,12 +85,18 @@
   let hoverTimer: ReturnType<typeof setTimeout> | undefined;
   let hoverLevel = -1;
   let hoverIndex = -1;
+  /** The highlighted entry of each level, by index; -1 for none. */
+  let active: number[] = $state([]);
+  /** Whether the keys, not the pointer, moved the highlight last: it then gets the gold line. */
+  let byKeys = $state(false);
 
   /** The edge kept free between a menu and the window's edge, in px. */
   const MARGIN = 4;
 
   $effect(() => {
     levels = [{ entries, owner: -1, left: x, top: y }];
+    active = [];
+    byKeys = input.keys;
     void tick().then(() => {
       const menu = elements[0];
       if (menu === undefined || menu === null) return;
@@ -92,10 +110,12 @@
       top = Math.max(MARGIN, Math.min(top, window.innerHeight - rect.height - MARGIN));
       root.left = left;
       root.top = top;
-      (
+      // The current choice ("All tabs"), or with the keys the first entry; otherwise the menu
+      // itself takes the focus, so its keys work with nothing highlighted under a still pointer.
+      const start =
         menu.querySelector<HTMLButtonElement>('button.left-mark[aria-checked="true"]') ??
-        menu.querySelector<HTMLButtonElement>('button:not(:disabled)')
-      )?.focus();
+        (byKeys ? menu.querySelector<HTMLButtonElement>('button:not(:disabled)') : null);
+      (start ?? menu).focus();
     });
     return () => clearTimeout(hoverTimer);
   });
@@ -125,6 +145,12 @@
   /** Closes the submenus below a level. */
   function closeBelow(level: number): void {
     if (levels.length > level + 1) levels = levels.slice(0, level + 1);
+    if (active.length > level + 1) active = active.slice(0, level + 1);
+  }
+
+  /** An entry took the focus (keys or pointer): it is its level's highlighted entry. */
+  function onFocus(level: number, index: number): void {
+    active[level] = index;
   }
 
   /**
@@ -178,7 +204,11 @@
     const button = event.currentTarget as HTMLButtonElement;
     // Only a real move, and once per entry: moving within it changes nothing.
     if (!pointer.moved || (hoverLevel === level && hoverIndex === index)) return;
+    byKeys = false;
     button.focus({ preventScroll: true });
+    // The highlight follows the pointer at once, a disabled entry included (it takes no focus);
+    // only the submenu waits for the pause.
+    active[level] = index;
     clearTimeout(hoverTimer);
     hoverLevel = level;
     hoverIndex = index;
@@ -205,10 +235,12 @@
     hoverLevel = -1;
     hoverIndex = -1;
     clearTimeout(hoverTimer);
+    byKeys = true;
     const list = buttons(level);
-    const active = document.activeElement as HTMLButtonElement;
-    const at = list.indexOf(active);
-    const index = Number(active.dataset.index ?? -1);
+    const focused = document.activeElement as HTMLElement;
+    // -1 when the menu itself has the focus (opened with the mouse, nothing highlighted yet).
+    const at = list.indexOf(focused as HTMLButtonElement);
+    const index = Number(focused.dataset.index ?? -1);
     const entry = levels[level]?.entries[index];
     const back = (): void => {
       const owner = levels[level]?.owner ?? -1;
@@ -220,7 +252,7 @@
         list[(at + 1) % list.length]?.focus();
         break;
       case 'ArrowUp':
-        list[(at - 1 + list.length) % list.length]?.focus();
+        list[at < 0 ? list.length - 1 : (at - 1 + list.length) % list.length]?.focus();
         break;
       case 'Home':
         list[0]?.focus();
@@ -278,11 +310,14 @@
           aria-keyshortcuts={entry.shortcut}
           class:danger={entry.danger}
           class:open={levels[l + 1]?.owner === i}
+          class:active={active[l] === i}
+          class:keys={byKeys}
           class:left-mark={!icons && entry.checked !== undefined}
           disabled={entry.disabled}
           data-index={i}
           title={entry.checked === undefined || icons ? undefined : entry.label}
           onpointermove={(e) => onMove(l, i, e)}
+          onfocus={() => onFocus(l, i)}
           onclick={(e) => activate(l, i, e.detail === 0)}
         >
           {#if !icons && entry.checked !== undefined}<span class="mark" aria-hidden="true">
@@ -340,16 +375,20 @@
     color: var(--text);
     text-align: left;
   }
-  button:hover:not(:disabled),
-  button:focus-visible,
-  button.open {
-    background: var(--hover);
-  }
-  /* In a menu the focused entry is the highlighted one, as in the system's menus; a thin gold
-     line inside it replaces the app's wider focus ring (PLAN 4.9), which crowded the entries. */
+  /* One highlighted entry per menu (M11 gate): the pointer's or the keys'. The focus ring is
+     replaced by it; when the keys moved it, a thin gold line inside it replaces the app's wider
+     focus ring (PLAN 4.9), which crowded the entries. */
   button:focus-visible {
     outline: none;
+  }
+  button.active:not(:disabled) {
+    background: var(--hover);
+  }
+  button.active.keys:focus-visible {
     box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .menu:focus {
+    outline: none;
   }
   button:disabled {
     color: var(--text-muted);

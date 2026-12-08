@@ -6,7 +6,7 @@
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { newNote, startLocal, treeRow, typeName } from '../support/app.ts';
-import { withPaneView } from '../support/editor.ts';
+import { nextFrames, withPaneView, withView } from '../support/editor.ts';
 
 /** The tab bar of a pane. */
 function bar(page: Page, pane: number): Locator {
@@ -259,6 +259,40 @@ test('the workspace is restored after a reload: panes, divider, tabs, cursors (P
   expect(await withPaneView(page, 1, (view) => view.state.selection.main.head, null)).toBe(14);
   // The focused pane is restored too: the right one.
   await expect(page.getByTestId('status-path')).toHaveText('A.md');
+});
+
+/** The number of the line at the top of the focused editor, and its scroll offset. */
+async function topLine(page: Page): Promise<{ line: number; scroll: number }> {
+  return withView(
+    page,
+    (view) => {
+      const box = view.scrollDOM.getBoundingClientRect();
+      const pos = view.posAtCoords({ x: box.left + 100, y: box.top + 40 }, false);
+      return { line: view.state.doc.lineAt(pos).number, scroll: view.scrollDOM.scrollTop };
+    },
+    null,
+  );
+}
+
+test('a tab shown again comes back to the same line, in a note with tables and images (M11 gate)', async ({
+  page,
+}) => {
+  // The guide has headings, code, tables and formulas, whose drawn heights differ from the
+  // estimates of an editor built again: a pixel offset alone lands pages away.
+  await treeRow(page, 'Writing in Markdown').click();
+  await treeRow(page, 'Tamanduá manual').click({ modifiers: ['Control'] });
+  for (const y of [900, 1800, 2800]) {
+    await tab(page, 'Writing in Markdown').click();
+    await expect(page.locator('.cm-content')).toContainText('Markdown');
+    await page.locator('.cm-scroller').evaluate((s, to) => s.scrollTo(0, to), y);
+    await nextFrames(page);
+    await page.waitForTimeout(200);
+    const before = await topLine(page);
+    await tab(page, 'Tamanduá manual').click();
+    await expect(page.locator('.cm-content')).toContainText('notebook');
+    await tab(page, 'Writing in Markdown').click();
+    await expect.poll(() => topLine(page).then((t) => t.line)).toBe(before.line);
+  }
 });
 
 test("a tab's undo history lasts until it closes: across tab switches and pane moves (PLAN 4.2)", async ({
